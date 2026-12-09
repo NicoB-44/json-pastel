@@ -12,11 +12,11 @@ export function createFileLoader({ onLoad, onError }) {
       const request = ++revision;
       try {
         if (file.size > MAX_FILE_BYTES) {
-          throw new Error("Ce fichier est trop volumineux. La limite est de 1 000 000 de caractères (3 Mo maximum en UTF-8).");
+          throw new Error("This file is too large. The limit is 1,000,000 characters (up to 3 MB in UTF-8).");
         }
         const text = await file.text();
         if (request !== revision) return;
-        if (text.length > MAX_LENGTH) throw new Error("Le JSON dépasse la limite de 1 000 000 de caractères.");
+        if (text.length > MAX_LENGTH) throw new Error("The JSON exceeds the 1,000,000-character limit.");
         onLoad(text);
       } catch (error) {
         // A later drop, edit or clear supersedes both the result and its errors.

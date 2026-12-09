@@ -11,7 +11,7 @@ export class JsonError extends Error {
     const before = source.slice(0, position);
     const line = before.split("\n").length;
     const column = position - before.lastIndexOf("\n");
-    super(t("{message} — ligne {line}, colonne {column}.", { message: t(message), line, column }));
+    super(t("{message} — line {line}, column {column}.", { message: t(message), line, column }));
     this.name = "JsonError";
     this.position = position;
   }
@@ -19,7 +19,7 @@ export class JsonError extends Error {
 
 // Keep original lexemes: JSON.parse/stringify would round large numbers and drop duplicate keys.
 export function parseJson(source) {
-  if (source.length > MAX_LENGTH) throw new Error("Le JSON dépasse la limite de 1 000 000 de caractères.");
+  if (source.length > MAX_LENGTH) throw new Error("The JSON exceeds the 1,000,000-character limit.");
   let position = 0;
   let nodes = 0;
   const fail = (message) => { throw new JsonError(message, source, position); };
@@ -29,21 +29,21 @@ export function parseJson(source) {
     while (position < source.length) {
       const character = source[position++];
       if (character === '"') return source.slice(start, position);
-      if (character.charCodeAt(0) < 32) fail("Caractère de contrôle interdit dans une chaîne");
+      if (character.charCodeAt(0) < 32) fail("Control characters are not allowed in strings");
       if (character === "\\") {
         const escape = source[position++];
         if (escape === "u") {
-          if (!/^[0-9a-fA-F]{4}$/.test(source.slice(position, position + 4))) fail("Échappement Unicode invalide");
+          if (!/^[0-9a-fA-F]{4}$/.test(source.slice(position, position + 4))) fail("Invalid Unicode escape");
           position += 4;
-        } else if (!escape || !'"\\/bfnrt'.includes(escape)) fail("Échappement invalide");
+        } else if (!escape || !'"\\/bfnrt'.includes(escape)) fail("Invalid escape sequence");
       }
     }
-    fail("Chaîne non terminée");
+    fail("Unterminated string");
   };
   const value = (depth) => {
     whitespace();
-    if (depth > MAX_DEPTH) fail(t("La profondeur dépasse {n} niveaux", { n: MAX_DEPTH }));
-    if (++nodes > MAX_LINES) fail(t("Le JSON dépasse la limite de {n} valeurs", { n: MAX_LINES.toLocaleString(language) }));
+    if (depth > MAX_DEPTH) fail(t("Depth exceeds {n} levels", { n: MAX_DEPTH }));
+    if (++nodes > MAX_LINES) fail(t("The JSON exceeds the limit of {n} values", { n: MAX_LINES.toLocaleString(language) }));
     const character = source[position];
     if (character === "{" || character === "[") {
       const type = character === "{" ? "object" : "array";
@@ -58,10 +58,10 @@ export function parseJson(source) {
       while (position < source.length) {
         let key;
         if (type === "object") {
-          if (source[position] !== '"') fail("Une clé entre guillemets est attendue");
+          if (source[position] !== '"') fail("Expected a quoted key");
           key = string();
           whitespace();
-          if (source[position++] !== ":") fail("Un deux-points est attendu après la clé");
+          if (source[position++] !== ":") fail("Expected a colon after the key");
         }
         const child = value(depth + 1);
         children.push({ key, node: child });
@@ -70,25 +70,25 @@ export function parseJson(source) {
           position++;
           return { type, children, height: 1 + Math.max(...children.map((child) => child.node.height)) };
         }
-        if (source[position++] !== ",") fail(t("Une virgule ou « {closing} » est attendue", { closing: close }));
+        if (source[position++] !== ",") fail(t("Expected a comma or “{closing}”", { closing: close }));
         whitespace();
-        if (source[position] === close) fail("Les virgules finales ne sont pas autorisées en JSON");
+        if (source[position] === close) fail("Trailing commas are not allowed in JSON");
       }
-      fail(t("Le bloc doit se terminer par « {closing} »", { closing: close }));
+      fail(t("The block must end with “{closing}”", { closing: close }));
     }
     if (character === '"') return { type: "string", text: string(), height: 0 };
     const remainder = source.slice(position);
     const match = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/.exec(remainder);
-    if (!match) fail(position >= source.length ? "Une valeur JSON est attendue" : "Valeur JSON invalide");
+    if (!match) fail(position >= source.length ? "Expected a JSON value" : "Invalid JSON value");
     const text = match[0];
     position += text.length;
     return { type: text === "null" ? "null" : text === "true" || text === "false" ? "boolean" : "number", text, height: 0 };
   };
   whitespace();
-  if (position === source.length) fail("Collez une valeur JSON");
+  if (position === source.length) fail("Paste a JSON value");
   const root = value(0);
   whitespace();
-  if (position !== source.length) fail("Caractères inattendus après la valeur");
+  if (position !== source.length) fail("Unexpected characters after the value");
   return root;
 }
 
@@ -122,7 +122,7 @@ function hslToRgb(hue, saturation, lightness) {
 
 export function randomPalette(random = Math.random, count = 5) {
   if (!Number.isInteger(count) || count < 1 || count > 24) {
-    throw new Error("Un nuancier aléatoire doit contenir entre 1 et 24 couleurs.");
+    throw new Error("A random palette must contain 1 to 24 colors.");
   }
   let hueValue = random() * 255;
   const baseStep = 24 + random() * 103;
@@ -214,7 +214,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     if (roundBottom) lines[lines.length - 1].roundBottom = true;
   };
   const add = (tokens, context, ancestors, path, kind = "value", container = null) => {
-    if (lines.length >= MAX_LINES) throw new Error(t("L’aperçu dépasse la limite de {n} lignes.", { n: MAX_LINES.toLocaleString(language) }));
+    if (lines.length >= MAX_LINES) throw new Error(t("The preview exceeds the limit of {n} lines.", { n: MAX_LINES.toLocaleString(language) }));
     const background = config.hierarchicalColors === false
       ? surfaceColor(theme)
       : backgroundColor(context.base, intensityAt(context.level, context.maxDepth, config), theme);
@@ -254,7 +254,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
       depth: ancestors.length,
       expanded: !folded,
       count: node.children.length,
-      label: key === undefined ? path === "0" ? t("racine") : t("élément {n}", { n: Number(path.split(".").at(-1)) + 1 }) : JSON.parse(key),
+      label: key === undefined ? path === "0" ? t("root") : t("item {n}", { n: Number(path.split(".").at(-1)) + 1 }) : JSON.parse(key),
     };
     if (folded) {
       add([...prefix, token(`${open} … ${close}`), ...suffix], context, ancestors, path, "collapsed", container);

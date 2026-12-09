@@ -151,7 +151,7 @@ h1 > span { color: var(--muted); }
 .depth-control input:disabled { opacity: .4; }
 .depth-control input[aria-invalid="true"] { border-color: var(--error); }
 .source-area { position: relative; flex: 1; min-height: 440px; }
-.source-area.drag-over::after { content: "Déposez un fichier contenant du JSON"; position: absolute; z-index: 2; inset: 12px; display: grid; place-items: center; border: 1px dashed var(--accent); border-radius: 10px; background: var(--panel); color: var(--text); font-size: 12px; font-weight: 600; pointer-events: none; }
+.source-area.drag-over::after { content: attr(data-drop-hint); position: absolute; z-index: 2; inset: 12px; display: grid; place-items: center; border: 1px dashed var(--accent); border-radius: 10px; background: var(--panel); color: var(--text); font-size: 12px; font-weight: 600; pointer-events: none; }
 textarea { resize: none; position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 22px 23px; background: transparent; color: var(--muted); font: 12px/1.95 Consolas, "Liberation Mono", monospace; tab-size: 2; outline: 0; }
 textarea:focus { box-shadow: inset 0 0 0 2px #cfe6ff35; color: var(--text); }
 textarea::placeholder { color: transparent; }

@@ -4,7 +4,7 @@ export async function pngBlob(snapshot, selectedTheme) {
   await document.fonts.ready;
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Votre navigateur ne permet pas l’export PNG.");
+  if (!context) throw new Error("Your browser cannot export PNG images.");
   const font = `${snapshot.fontSize}px Consolas, "Liberation Mono", monospace`;
   const lineHeight = snapshot.lineHeight;
   context.font = font;
@@ -12,7 +12,7 @@ export async function pngBlob(snapshot, selectedTheme) {
   const height = snapshot.lines.length * lineHeight + 96;
   const scale = 2;
   if (width * scale > 16384 || height * scale > 16384 || width * height * scale * scale > 32_000_000) {
-    throw new Error("Ce JSON est trop grand pour un PNG 2× complet. Exportez en HTML pour conserver toutes les lignes et les couleurs.");
+    throw new Error("This JSON is too large for a full 2× PNG. Export HTML to keep all lines and colors.");
   }
   canvas.width = width * scale;
   canvas.height = height * scale;
@@ -61,7 +61,7 @@ export async function pngBlob(snapshot, selectedTheme) {
     });
   });
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("La création du PNG a échoué. Essayez l’export HTML.")), "image/png");
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not create the PNG. Try exporting HTML.")), "image/png");
   });
 }
 

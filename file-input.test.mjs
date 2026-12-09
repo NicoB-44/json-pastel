@@ -16,7 +16,7 @@ test("oversized files are rejected before reading their contents", async () => {
   await loader.load({ size: MAX_FILE_BYTES + 1, text() { read = true; return Promise.resolve('{}'); } });
   assert.equal(read, false);
   assert.deepEqual(loaded, []);
-  assert.match(errors[0], /volumineux/);
+  assert.match(errors[0], /too large/);
 });
 
 test("file loading enforces decoded characters while accepting valid multibyte UTF-8", async () => {
@@ -26,7 +26,7 @@ test("file loading enforces decoded characters while accepting valid multibyte U
   assert.deepEqual(loaded, [text]);
   await loader.load(new Blob([' '.repeat(MAX_LENGTH + 1)]));
   assert.equal(loaded.length, 1);
-  assert.match(errors[0], /caractères/);
+  assert.match(errors[0], /character/);
 });
 
 test("typing or clearing during a file read prevents a stale replacement", async () => {

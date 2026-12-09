@@ -12,12 +12,14 @@ const files = new Map([
   ["/language.mjs", ["language.mjs", "text/javascript; charset=utf-8"]],
   ["/engine.mjs", ["engine.mjs", "text/javascript; charset=utf-8"]],
   ["/config.mjs", ["config.mjs", "text/javascript; charset=utf-8"]],
+  ["/example.fr.mjs", ["example.fr.mjs", "text/javascript; charset=utf-8"]],
   ["/example.mjs", ["example.mjs", "text/javascript; charset=utf-8"]],
   ["/file-input.mjs", ["file-input.mjs", "text/javascript; charset=utf-8"]],
   ["/png-export.mjs", ["png-export.mjs", "text/javascript; charset=utf-8"]],
   ["/about.html", ["about.html", "text/html; charset=utf-8"]],
   ["/about.mjs", ["about.mjs", "text/javascript; charset=utf-8"]],
   ["/LICENSE", ["LICENSE", "text/plain; charset=utf-8"]],
+  ["/docs/images/json-pastel.fr.png", ["docs/images/json-pastel.fr.png", "image/png"]],
   ["/docs/images/json-pastel.png", ["docs/images/json-pastel.png", "image/png"]],
 ]);
 export function createPreviewServer() {
@@ -50,7 +52,7 @@ export function createPreviewServer() {
       });
       response.end(request.method === "HEAD" ? undefined : content);
     } catch (error) {
-      console.error("Impossible de servir le fichier :", error);
+      console.error("Could not serve file:", error);
       response.writeHead(500);
       response.end("Internal server error");
     }
@@ -60,16 +62,16 @@ export function createPreviewServer() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 4173);
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
-    console.error("PORT doit être un entier entre 0 et 65535.");
+    console.error("PORT must be an integer between 0 and 65535.");
     process.exitCode = 1;
   } else {
     const server = createPreviewServer();
     server.on("error", (error) => {
-      console.error(`Impossible de démarrer JSON pastel sur le port ${port} : ${error.message}`);
+      console.error(`Could not start JSON pastel on port ${port}: ${error.message}`);
       process.exitCode = 1;
     });
     server.listen(port, "127.0.0.1", () => {
-      console.log(`JSON pastel : http://localhost:${server.address().port}`);
+      console.log(`JSON pastel: http://localhost:${server.address().port}`);
     });
   }
 }

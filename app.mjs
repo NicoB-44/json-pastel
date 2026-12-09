@@ -1,5 +1,6 @@
 import { language, t, localizedUrl, setupLanguage } from "./language.mjs";
-import { EXAMPLE_JSON, EXAMPLE_JSON_EN } from "./example.mjs";
+import { EXAMPLE_JSON } from "./example.mjs";
+import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
 import { parseJson, formatTree, filterTreeLines, richHtml, randomPalette } from "./engine.mjs";
@@ -44,7 +45,7 @@ const fileLoader = createFileLoader({
     input.value = text;
     update({ loadedDocument: true });
   },
-  onError(error) { notify(t("Lecture du fichier impossible : {message}", { message: t(error.message) }), true); },
+  onError(error) { notify(t("Could not read the file: {message}", { message: t(error.message) }), true); },
 });
 
 function notify(message, error = false) {
@@ -77,7 +78,7 @@ function setAvailable(available) {
 function updateSearchControl() {
   const hasQuery = lineSearch.value.length > 0;
   const button = $("search-toggle");
-  const label = t(hasQuery ? "Effacer la recherche" : "Placer le curseur dans la recherche");
+  const label = t(hasQuery ? "Clear search" : "Focus search");
   button.setAttribute("aria-label", label);
   button.title = label;
   button.innerHTML = hasQuery
@@ -114,7 +115,7 @@ function renderPreviewLines() {
       button.className = "fold-toggle";
       button.dataset.collapsePath = line.container.path;
       button.setAttribute("aria-expanded", String(line.container.expanded));
-      const label = `${t(line.container.expanded ? "Replier" : "Déplier")} ${line.container.label} — ${line.container.count} ${t(line.container.count === 1 ? "élément" : "éléments")}`;
+      const label = `${t(line.container.expanded ? "Collapse" : "Expand")} ${line.container.label} — ${line.container.count} ${t(line.container.count === 1 ? "item" : "items")}`;
       button.setAttribute("aria-label", label);
       button.title = label;
       button.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>';
@@ -146,7 +147,7 @@ function renderPreviewLines() {
   preview.replaceChildren(fragment);
   $("empty-preview").hidden = true;
   $("search-empty").hidden = !searching || matchCount > 0;
-  $("search-count").textContent = `${matchCount.toLocaleString(language)} ${t(matchCount === 1 ? "résultat" : "résultats")}`;
+  $("search-count").textContent = `${matchCount.toLocaleString(language)} ${t(matchCount === 1 ? "result" : "results")}`;
   $("search-count").hidden = !searching;
 }
 
@@ -170,11 +171,11 @@ function render({ rebuildFullModel = true } = {}) {
   preview.style.setProperty("--code-line-height", `${config.lineHeight}px`);
   preview.style.setProperty("--corner-radius", `${config.cornerRadius}px`);
   renderPreviewLines();
-  $("depth-status").textContent = `${model.depth} ${t(model.depth === 1 ? "niveau" : "niveaux")}`;
+  $("depth-status").textContent = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   const lineCount = model.lines.length === fullModel.lines.length
-    ? `${model.lines.length.toLocaleString(language)} ${t(fullModel.lines.length === 1 ? "ligne" : "lignes")}`
-    : `${model.lines.length.toLocaleString(language)} / ${fullModel.lines.length.toLocaleString(language)} ${t(fullModel.lines.length === 1 ? "ligne" : "lignes")}`;
-  setStatus(`${t("JSON valide")} · ${lineCount}`, "valid");
+    ? `${model.lines.length.toLocaleString(language)} ${t(fullModel.lines.length === 1 ? "line" : "lines")}`
+    : `${model.lines.length.toLocaleString(language)} / ${fullModel.lines.length.toLocaleString(language)} ${t(fullModel.lines.length === 1 ? "line" : "lines")}`;
+  setStatus(`${t("Valid JSON")} · ${lineCount}`, "valid");
   setAvailable(true);
   updateColorControls();
   updateConfigLink();
@@ -182,7 +183,7 @@ function render({ rebuildFullModel = true } = {}) {
 
 function updateSize(source) {
   const bytes = new TextEncoder().encode(source).length;
-  $("input-size").textContent = bytes > 999 ? `${(bytes / 1000).toLocaleString(language, { maximumFractionDigits: 1 })} ${t("Ko")}` : `${bytes} ${t(bytes === 1 ? "octet" : "octets")}`;
+  $("input-size").textContent = bytes > 999 ? `${(bytes / 1000).toLocaleString(language, { maximumFractionDigits: 1 })} ${t("kB")}` : `${bytes} ${t(bytes === 1 ? "byte" : "bytes")}`;
 }
 
 function update({ loadedDocument = false } = {}) {
@@ -205,7 +206,7 @@ function update({ loadedDocument = false } = {}) {
   setAvailable(false);
   if (empty) {
     $("empty-preview").hidden = false;
-    setStatus("Prêt à accueillir votre JSON");
+    setStatus("Ready for your JSON");
     setSourceHidden(false);
     return;
   }
@@ -228,7 +229,7 @@ function update({ loadedDocument = false } = {}) {
     $("error-message").textContent = t(error.message);
     $("error-message").hidden = false;
     setAvailable(false);
-    setStatus("JSON à corriger", "invalid");
+    setStatus("Invalid JSON", "invalid");
     setSourceHidden(false);
   }
   updateConfigLink();
@@ -238,9 +239,9 @@ function applyTheme() {
   theme = themeMode === "system" ? systemTheme.matches ? "dark" : "light" : themeMode;
   document.documentElement.dataset.theme = theme;
   const labels = {
-    dark: "Thème sombre. Passer au thème clair.",
-    light: "Thème clair. Suivre le thème du système.",
-    system: "Thème automatique. Passer au thème sombre.",
+    dark: "Dark theme. Switch to light theme.",
+    light: "Light theme. Switch to system theme.",
+    system: "System theme. Switch to dark theme.",
   };
   themeToggle.title = t(labels[themeMode]);
   themeToggle.setAttribute("aria-label", themeToggle.title);
@@ -286,8 +287,8 @@ function updatePalettePreview() {
       return swatch;
     }));
   }
-  $("palette-card").setAttribute("aria-label", t("Palette : {colors}", { colors: config.palette.join(", ") }));
-  $("palette-caption").textContent = t(config.palette.length === 1 ? "{n} teinte. Une infinité de nuances." : "{n} teintes. Une infinité de nuances.", { n: config.palette.length });
+  $("palette-card").setAttribute("aria-label", t("Palette: {colors}", { colors: config.palette.join(", ") }));
+  $("palette-caption").textContent = t(config.palette.length === 1 ? "{n} color. Endless shades." : "{n} colors. Endless shades.", { n: config.palette.length });
   $("palette-hex").value = config.palette.join(", ");
   $("palette-hex").removeAttribute("aria-invalid");
   $("add-color").disabled = config.palette.length >= 24;
@@ -306,29 +307,29 @@ function renderPaletteEditor() {
     handle.draggable = config.palette.length > 1;
     handle.disabled = config.palette.length === 1;
     handle.dataset.paletteDrag = String(index);
-    handle.setAttribute("aria-label", t("Déplacer la couleur {n} ({color})", { n: index + 1, color }));
+    handle.setAttribute("aria-label", t("Move color {n} ({color})", { n: index + 1, color }));
     handle.setAttribute("aria-describedby", "palette-reorder-help");
     handle.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End");
-    handle.title = t("Glisser pour déplacer. Au clavier : flèches gauche / droite.");
+    handle.title = t("Drag to move. Use the left and right arrow keys on the keyboard.");
     handle.innerHTML = '<svg viewBox="0 0 12 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1"/><circle cx="8" cy="4" r="1"/><circle cx="4" cy="9" r="1"/><circle cx="8" cy="9" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8" cy="14" r="1"/></svg>';
     const picker = document.createElement("input");
     picker.type = "color";
     picker.value = color;
     picker.dataset.paletteColor = String(index);
-    picker.setAttribute("aria-label", t("Modifier la couleur {n}", { n: index + 1 }));
+    picker.setAttribute("aria-label", t("Edit color {n}", { n: index + 1 }));
     const hex = document.createElement("input");
     hex.type = "text";
     hex.value = color;
     hex.className = "color-hex";
     hex.dataset.paletteHex = String(index);
-    hex.setAttribute("aria-label", t("Valeur HEX de la couleur {n}", { n: index + 1 }));
+    hex.setAttribute("aria-label", t("HEX value for color {n}", { n: index + 1 }));
     hex.spellcheck = false;
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "remove-color";
     remove.textContent = "×";
     remove.dataset.removeColor = String(index);
-    remove.setAttribute("aria-label", t("Supprimer la couleur {n}", { n: index + 1 }));
+    remove.setAttribute("aria-label", t("Remove color {n}", { n: index + 1 }));
     remove.disabled = config.palette.length === 1;
     item.append(handle, picker, hex, remove);
     return item;
@@ -341,8 +342,8 @@ function renderPaletteEditor() {
   addButton.type = "button";
   addButton.className = "palette-add";
   addButton.textContent = "+";
-  addButton.setAttribute("aria-label", t("Ajouter une couleur"));
-  addButton.title = t("Ajouter une couleur");
+  addButton.setAttribute("aria-label", t("Add a color"));
+  addButton.title = t("Add a color");
   addButton.disabled = config.palette.length >= 24;
   addItem.append(addButton);
   $("palette-editor").replaceChildren(...items, addItem);
@@ -408,7 +409,7 @@ function commitPaletteMove(from, slot) {
   renderPaletteEditor();
   settingsChanged();
   $("palette-editor").querySelector(`[data-palette-drag="${moved.index}"]`).focus({ preventScroll: true });
-  notify(t("Couleur {color} déplacée en position {n}.", { color: config.palette[moved.index], n: moved.index + 1 }));
+  notify(t("Color {color} moved to position {n}.", { color: config.palette[moved.index], n: moved.index + 1 }));
 }
 
 function finishPaletteDrag() {
@@ -418,8 +419,8 @@ function finishPaletteDrag() {
 }
 
 function renderSyntaxEditor() {
-  const labels = { key: "Clés", string: "Chaînes", number: "Nombres", boolean: "Booléens", null: "Null", punctuation: "Ponctuation" };
-  $("syntax-theme-label").textContent = t(theme === "dark" ? "Thème sombre" : "Thème clair");
+  const labels = { key: "Keys", string: "Strings", number: "Numbers", boolean: "Booleans", null: "Null", punctuation: "Punctuation" };
+  $("syntax-theme-label").textContent = t(theme === "dark" ? "Dark theme" : "Light theme");
   $("syntax-editor").replaceChildren(...Object.entries(config.syntax[theme]).map(([type, color]) => {
     const label = document.createElement("label");
     label.className = "syntax-color";
@@ -427,7 +428,7 @@ function renderSyntaxEditor() {
     picker.type = "color";
     picker.value = color;
     picker.dataset.syntaxType = type;
-    picker.setAttribute("aria-label", t("Couleur syntaxique : {type}", { type: t(labels[type]) }));
+    picker.setAttribute("aria-label", t("Syntax color: {type}", { type: t(labels[type]) }));
     const text = document.createElement("span");
     text.textContent = t(labels[type]);
     label.append(picker, text);
@@ -459,7 +460,7 @@ function updateIntensityRanges() {
       const thumb = range.querySelector(`[data-intensity-endpoint="${endpoint}"]`);
       thumb.style.setProperty("--position", `${value / 250 * 100}%`);
       thumb.setAttribute("aria-valuenow", String(value));
-      thumb.setAttribute("aria-valuetext", t("{n} % — {endpoint}", { n: value, endpoint: t(endpoint === "start" ? "Départ" : "Fin") }));
+      thumb.setAttribute("aria-valuetext", t("{n}% — {endpoint}", { n: value, endpoint: t(endpoint === "start" ? "Start" : "End") }));
       return value / 250 * 100;
     });
     range.style.setProperty("--fill-start", `${Math.min(...values)}%`);
@@ -470,8 +471,8 @@ function updateIntensityRanges() {
 function updateColorControls() {
   const enabled = config.hierarchicalColors;
   $("hierarchy-toggle").setAttribute("aria-checked", String(enabled));
-  $("hierarchy-toggle").title = t(enabled ? "Désactiver les fonds hiérarchiques" : "Activer les fonds hiérarchiques");
-  preview.setAttribute("aria-label", t(enabled ? "JSON formaté avec coloration hiérarchique" : "JSON formaté avec coloration syntaxique, sans fonds hiérarchiques"));
+  $("hierarchy-toggle").title = t(enabled ? "Turn off hierarchical backgrounds" : "Turn on hierarchical backgrounds");
+  preview.setAttribute("aria-label", t(enabled ? "Formatted JSON with hierarchical colors" : "Formatted JSON with syntax highlighting only"));
 }
 
 function settingsChanged({ palette = false } = {}) {
@@ -488,7 +489,7 @@ function applySourcePanelVisibility(hidden, focusInput = false) {
   panel.inert = hidden;
   panel.setAttribute("aria-hidden", String(hidden));
   $("source-toggle").setAttribute("aria-expanded", String(!hidden));
-  const label = t(hidden ? "Modifier le JSON" : "Masquer Votre JSON");
+  const label = t(hidden ? "Edit JSON" : "Hide JSON source");
   $("source-toggle").setAttribute("aria-label", label);
   $("source-toggle").title = label;
   $("source-toggle").innerHTML = hidden
@@ -545,7 +546,7 @@ function updateFullscreenButton() {
   const enabled = workspaceFullscreen;
   const button = $("workspace-fullscreen");
   button.setAttribute("aria-pressed", String(enabled));
-  const label = t(enabled ? "Quitter le plein écran (Échap)" : "Activer le plein écran");
+  const label = t(enabled ? "Exit full screen (Esc)" : "Enter full screen");
   button.setAttribute("aria-label", label);
   button.title = label;
   button.innerHTML = enabled
@@ -557,14 +558,14 @@ function updateFullscreenButton() {
 async function copySetting(text, success, errorId) {
   try {
     if (!navigator.clipboard?.writeText) throw new Error(errorId === "config-error"
-      ? "Utilisez le menu du lien pour copier son adresse."
-      : "Sélectionnez le champ et copiez son contenu manuellement.");
+      ? "Use the link’s context menu to copy its address."
+      : "Select the field and copy its contents manually.");
     await navigator.clipboard.writeText(text);
     fieldError(errorId);
     notify(success);
     return true;
   } catch (error) {
-    console.error("Copie de configuration :", error);
+    console.error("Settings copy failed:", error);
     fieldError(errorId, error.message);
     return false;
   }
@@ -593,27 +594,27 @@ async function performExport(kind) {
   closeMenu();
   try {
     if (kind === "png") {
-      notify("Création du PNG haute résolution…");
+      notify("Creating a high-resolution PNG…");
       download(await pngBlob(snapshot, selectedTheme), "json-pastel.png");
-      notify("PNG exporté, en résolution 2×.");
+      notify("PNG exported at 2× resolution.");
     } else if (kind === "html") {
       download(new Blob([richHtml(snapshot, selectedTheme)], { type: "text/html;charset=utf-8" }), "json-pastel.html");
-      notify("HTML exporté : texte et couleurs préservés.");
+      notify("HTML exported with text and colors preserved.");
     } else if (kind === "json") {
       download(new Blob([snapshot.text + "\n"], { type: "application/json;charset=utf-8" }), "json-pastel.json");
-      notify("JSON formaté exporté.");
+      notify("Formatted JSON exported.");
     } else if (kind === "rich") {
       if (!navigator.clipboard?.write || !window.ClipboardItem) {
-        throw new Error("La copie enrichie n’est pas disponible ici. Utilisez l’export HTML pour conserver les couleurs.");
+        throw new Error("Rich text copying is unavailable. Export HTML to keep the colors.");
       }
       await navigator.clipboard.write([new ClipboardItem({
         "text/html": new Blob([richHtml(snapshot, selectedTheme, false)], { type: "text/html" }),
         "text/plain": new Blob([snapshot.text], { type: "text/plain" }),
       })]);
-      notify("Texte enrichi copié. Les styles conservés dépendent de l’application de destination.");
+      notify("Rich text copied. The receiving app determines which styles are kept.");
     }
   } catch (error) {
-    console.error("Export JSON pastel :", error);
+    console.error("JSON pastel export failed:", error);
     notify(error.message, true);
   }
 }
@@ -644,7 +645,7 @@ sourceArea.addEventListener("drop", async (event) => {
   if (!files.length) return;
   event.preventDefault();
   if (files.length !== 1) {
-    notify("Déposez un seul fichier à la fois.", true);
+    notify("Drop one file at a time.", true);
     return;
   }
   await fileLoader.load(files[0]);
@@ -667,7 +668,7 @@ input.addEventListener("input", (event) => {
     $("error-message").hidden = true;
     $("depth-status").textContent = "";
     setAvailable(false);
-    setStatus("Formatage en cours…");
+    setStatus("Formatting…");
     formatTimer = setTimeout(() => update({ loadedDocument }), 100);
   }
 });
@@ -700,7 +701,7 @@ $("clear").addEventListener("click", () => {
 });
 $("example").addEventListener("click", () => {
   fileLoader.cancel();
-  input.value = language === "en" ? EXAMPLE_JSON_EN : EXAMPLE_JSON;
+  input.value = language === "fr" ? EXAMPLE_JSON_FR : EXAMPLE_JSON;
   update({ loadedDocument: true });
   input.setSelectionRange(0, 0);
   input.scrollTop = 0;
@@ -739,18 +740,18 @@ $("hierarchy-toggle").addEventListener("click", () => {
 $("copy-json").addEventListener("click", async () => {
   if (!fullModel) return;
   try {
-    if (!navigator.clipboard?.writeText) throw new Error("Le presse-papiers n’est pas disponible. Utilisez l’export JSON.");
+    if (!navigator.clipboard?.writeText) throw new Error("The clipboard is unavailable. Use the JSON export.");
     await navigator.clipboard.writeText(fullModel.text);
-    notify("JSON formaté copié.");
+    notify("Formatted JSON copied.");
   } catch (error) {
-    console.error("Copie JSON pastel :", error);
-    notify(t("Copie impossible : {message}", { message: t(error.message) }), true);
+    console.error("JSON copy failed:", error);
+    notify(t("Could not copy: {message}", { message: t(error.message) }), true);
   }
 });
 function setMaxLevel(value) {
   if (!tree) return;
   if (!Number.isInteger(value) || value < 0 || value > tree.height) {
-    maxLevelInput.setCustomValidity(t("Choisissez un niveau entier entre 0 et {max}.", { max: tree.height }));
+    maxLevelInput.setCustomValidity(t("Enter a whole number between 0 and {max}.", { max: tree.height }));
     maxLevelInput.setAttribute("aria-invalid", "true");
     return;
   }
@@ -782,7 +783,7 @@ preview.addEventListener("click", (event) => {
 themeToggle.addEventListener("click", () => {
   themeMode = themeMode === "dark" ? "light" : themeMode === "light" ? "system" : "dark";
   applyTheme();
-  notify(themeMode === "system" ? "Thème automatique : suit votre système." : themeMode === "dark" ? "Thème sombre." : "Thème clair.");
+  notify(themeMode === "system" ? "Using your system theme." : themeMode === "dark" ? "Dark theme." : "Light theme.");
 });
 systemTheme.addEventListener("change", () => { if (themeMode === "system") applyTheme(); });
 exportToggle.addEventListener("click", () => {
@@ -1003,7 +1004,7 @@ $("randomize-palette").addEventListener("click", () => {
   fieldError("palette-error");
   renderPaletteEditor();
   settingsChanged();
-  notify(t(count === 1 ? "Nuancier aléatoire généré : {n} couleur." : "Nuancier aléatoire généré : {n} couleurs.", { n: count }));
+  notify(t(count === 1 ? "Generated a palette with {n} color." : "Generated a palette with {n} colors.", { n: count }));
 });
 function applyPalette() {
   try {
@@ -1020,7 +1021,7 @@ function applyPalette() {
 }
 $("apply-palette").addEventListener("click", applyPalette);
 $("palette-hex").addEventListener("keydown", (event) => { if (event.key === "Enter") applyPalette(); });
-$("copy-palette").addEventListener("click", () => copySetting(config.palette.join(", "), "Liste HEX copiée.", "palette-error"));
+$("copy-palette").addEventListener("click", () => copySetting(config.palette.join(", "), "HEX list copied.", "palette-error"));
 $("syntax-editor").addEventListener("input", (event) => {
   const type = event.target.dataset.syntaxType;
   if (!type) return;
@@ -1055,11 +1056,11 @@ let copyFeedbackTimer;
 function showCopyFeedback(copied) {
   const button = $("copy-config");
   button.classList.toggle("copied", copied);
-  button.title = t(copied ? "Lien de configuration copié." : "Copier le lien de configuration");
+  button.title = t(copied ? "Configuration link copied." : "Copy configuration link");
   button.setAttribute("aria-label", button.title);
 }
 $("copy-config").addEventListener("click", async () => {
-  const copied = await copySetting($("config-link").href, "Lien de configuration copié.", "config-error");
+  const copied = await copySetting($("config-link").href, "Configuration link copied.", "config-error");
   clearTimeout(copyFeedbackTimer);
   showCopyFeedback(copied);
   if (copied) copyFeedbackTimer = setTimeout(() => showCopyFeedback(false), 2200);
@@ -1070,7 +1071,7 @@ $("reset-settings").addEventListener("click", () => {
   const reset = freshConfig();
   reset.sourceHidden = sourceHidden;
   loadConfiguration(reset);
-  notify("Paramètres réinitialisés.");
+  notify("Settings reset.");
 });
 
 function openConfigLink() {
@@ -1091,7 +1092,7 @@ function openConfigLink() {
   loadConfiguration(pendingView ? { ...linked, sourceHidden: false, collapsed: [] } : linked);
   setWorkspaceFullscreen(fullscreen);
   if (fullscreen && !tree) setSourceHidden(false);
-  if (invalid) notify("Lien de configuration invalide. Réglages par défaut chargés.", true);
+  if (invalid) notify("Invalid configuration link. Default settings loaded.", true);
 }
 
 setupLanguage(() => {
@@ -1105,7 +1106,7 @@ setupLanguage(() => {
   updateSize(input.value);
   if (!tree) {
     if (!$("error-message").hidden) update();
-    else setStatus(input.value.trim() ? "Formatage en cours…" : "Prêt à accueillir votre JSON");
+    else setStatus(input.value.trim() ? "Formatting…" : "Ready for your JSON");
   }
 });
 update();

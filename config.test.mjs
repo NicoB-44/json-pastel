@@ -27,8 +27,8 @@ test("palette insertion moves colors in both directions without losing or duplic
   assert.deepEqual(movePaletteColor(["#FFFFFF"], 0, 1), { palette: ["#FFFFFF"], index: 0 });
   assert.deepEqual(movePaletteColor(["#AAAAAA", "#AAAAAA", "#BBBBBB"], 0, 3).palette, ["#AAAAAA", "#BBBBBB", "#AAAAAA"]);
   assert.deepEqual(palette, ["#111111", "#222222", "#333333", "#444444"]);
-  assert.throws(() => movePaletteColor(palette, -1, 0), /invalide/);
-  assert.throws(() => movePaletteColor(palette, 0, 5), /invalide/);
+  assert.throws(() => movePaletteColor(palette, -1, 0), /Invalid/);
+  assert.throws(() => movePaletteColor(palette, 0, 5), /Invalid/);
 });
 
 test("random palettes humanize a repeated 24-to-127 hue step and vary saturation and lightness", () => {
@@ -68,7 +68,7 @@ test("random palettes preserve any supported size from one to twenty-four colors
       assert.ok(hueSteps.every((step) => step >= 18 && step <= 133));
     }
   }
-  for (const count of [0, 25, 1.5]) assert.throws(() => randomPalette(Math.random, count), /entre 1 et 24/);
+  for (const count of [0, 25, 1.5]) assert.throws(() => randomPalette(Math.random, count), /1 to 24/);
 });
 
 test("configuration codes round-trip all settings and manual overrides without JSON document content", () => {

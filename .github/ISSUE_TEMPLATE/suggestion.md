@@ -1,17 +1,17 @@
 ---
-name: Proposer une amélioration
-about: Une idée pour rendre l’outil plus utile ou plus agréable.
+name: Suggest an improvement
+about: An idea that would make JSON pastel easier or more useful to work with.
 title: ""
 ---
 
-## Le besoin
+## What would you like to do?
 
-Que souhaitez-vous faire ? Quelle difficulté rencontrez-vous ?
+Describe your use case and the difficulty you face.
 
-## La proposition
+## Proposed behavior
 
-Décrivez le comportement souhaité et, si possible, un exemple d’utilisation.
+Describe the change and, if possible, give an example.
 
-## Autres possibilités envisagées
+## Alternatives considered
 
-Cette discussion est publique : utilisez des exemples fictifs, sans données confidentielles.
+This discussion is public. Use fictional examples and omit confidential information.

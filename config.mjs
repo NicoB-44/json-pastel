@@ -32,23 +32,23 @@ export const freshConfig = () => structuredClone(DEFAULT_CONFIG);
 
 export function normalizeHex(value) {
   if (typeof value !== "string" || !/^#?(?:[\da-f]{3}|[\da-f]{6})$/i.test(value.trim())) {
-    throw new Error("Une couleur doit être au format HEX : #RVB ou #RRVVBB.");
+    throw new Error("Enter a HEX color in #RGB or #RRGGBB format.");
   }
   const hex = value.trim().replace(/^#/, "");
   return "#" + (hex.length === 3 ? [...hex].map((character) => character.repeat(2)).join("") : hex).toUpperCase();
 }
 
 export function parsePalette(text) {
-  if (text.length > 2000) throw new Error("La liste de couleurs est trop longue.");
+  if (text.length > 2000) throw new Error("The color list is too long.");
   const values = text.trim().split(/[\s,;]+/).filter(Boolean);
-  if (!values.length || values.length > 24) throw new Error("Le nuancier doit contenir entre 1 et 24 couleurs.");
+  if (!values.length || values.length > 24) throw new Error("The palette must contain 1 to 24 colors.");
   return values.map(normalizeHex);
 }
 
 export function movePaletteColor(palette, from, slot) {
   if (!Number.isInteger(from) || from < 0 || from >= palette.length
     || !Number.isInteger(slot) || slot < 0 || slot > palette.length) {
-    throw new Error("Position de déplacement de couleur invalide.");
+    throw new Error("Invalid palette move.");
   }
   const index = slot > from ? slot - 1 : slot;
   const reordered = [...palette];
@@ -58,11 +58,11 @@ export function movePaletteColor(palette, from, slot) {
 }
 
 export function validateConfig(value) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Configuration invalide.");
-  if (![1, 2, 3, 4, 5, 6].includes(value.version)) throw new Error("Version de configuration non prise en charge.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid configuration.");
+  if (![1, 2, 3, 4, 5, 6].includes(value.version)) throw new Error("Unsupported configuration version.");
   if (value.version === 1) {
     if (Object.hasOwn(value, "saturationStart") || Object.hasOwn(value, "saturationEnd") || Object.hasOwn(value, "depthMode")) {
-      throw new Error("Une configuration JP1 ne peut pas contenir les nouveaux réglages de saturation ou de profondeur.");
+      throw new Error("A JP1 configuration cannot contain the newer saturation or depth settings.");
     }
     const legacy = { ...value };
     delete legacy.contrastStart;
@@ -75,7 +75,7 @@ export function validateConfig(value) {
     };
   }
   if (value.version === 2) {
-    if (Object.hasOwn(value, "depthMode")) throw new Error("Une configuration JP2 ne peut pas contenir le nouveau mode de profondeur.");
+    if (Object.hasOwn(value, "depthMode")) throw new Error("A JP2 configuration cannot contain the newer depth mode.");
     const legacy = { ...value };
     delete legacy.contrastStart;
     delete legacy.contrastEnd;
@@ -93,14 +93,14 @@ export function validateConfig(value) {
   const keys = Object.keys(DEFAULT_CONFIG);
   if (Object.keys(value).some((key) => !keys.includes(key))
     || keys.some((key) => key !== "hierarchicalColors" && !Object.hasOwn(value, key))) {
-    throw new Error("La configuration contient des paramètres manquants ou inconnus.");
+    throw new Error("Missing or unknown configuration fields.");
   }
   if (!Array.isArray(value.palette) || value.palette.length < 1 || value.palette.length > 24) {
-    throw new Error("Le nuancier doit contenir entre 1 et 24 couleurs.");
+    throw new Error("The palette must contain 1 to 24 colors.");
   }
   const config = { hierarchicalColors: true, ...value, palette: value.palette.map(normalizeHex) };
-  if (typeof config.hierarchicalColors !== "boolean") throw new Error("Le réglage de coloration hiérarchique doit être activé ou désactivé.");
-  if (!["dynamic", "consistent"].includes(config.depthMode)) throw new Error("Le mode de profondeur doit être dynamique ou cohérent.");
+  if (typeof config.hierarchicalColors !== "boolean") throw new Error("Hierarchical colors must be enabled or disabled.");
+  if (!["dynamic", "consistent"].includes(config.depthMode)) throw new Error("Depth mode must be dynamic or consistent.");
   config.depthMode = "consistent";
   const ranges = {
     saturationStart: [0, 250], saturationEnd: [0, 250],
@@ -109,34 +109,34 @@ export function validateConfig(value) {
   };
   for (const [key, [min, max]] of Object.entries(ranges)) {
     if (!Number.isInteger(config[key]) || config[key] < min || config[key] > max) {
-      throw new Error(t("Le paramètre {key} doit être un entier entre {min} et {max}.", { key, min, max }));
+      throw new Error(t("{key} must be a whole number between {min} and {max}.", { key, min, max }));
     }
   }
   // Keep the legacy field in configuration codes, but no longer allow it to reduce the hue range.
   config.hueSpread = 100;
-  if (config.lineHeight < config.fontSize) throw new Error("L’interligne doit être au moins égal à la taille du texte.");
-  if (!["dark", "light", "system"].includes(config.themeMode)) throw new Error("Thème invalide.");
+  if (config.lineHeight < config.fontSize) throw new Error("Line height must be at least as large as text size.");
+  if (!["dark", "light", "system"].includes(config.themeMode)) throw new Error("Invalid theme.");
   if (config.maxLevel !== null && (!Number.isInteger(config.maxLevel) || config.maxLevel < 0 || config.maxLevel > 100)) {
-    throw new Error("Le niveau maximal doit être un entier entre 0 et 100, ou automatique.");
+    throw new Error("Maximum depth must be automatic or an integer from 0 to 100.");
   }
   if (typeof config.autoMinimize !== "boolean" || typeof config.sourceHidden !== "boolean" || typeof config.roundedLines !== "boolean") {
-    throw new Error("Les paramètres d’affichage sont invalides.");
+    throw new Error("Invalid display settings.");
   }
-  if (!Array.isArray(config.collapsed) || config.collapsed.length > 20_000) throw new Error("Liste de replis invalide.");
+  if (!Array.isArray(config.collapsed) || config.collapsed.length > 20_000) throw new Error("Invalid fold list.");
   const paths = new Set();
   config.collapsed = config.collapsed.map((entry) => {
     if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== "string"
       || entry[0].length > 610 || !/^0(?:\.(?:0|[1-9]\d{0,4})){0,100}$/.test(entry[0])
-      || typeof entry[1] !== "boolean" || paths.has(entry[0])) throw new Error("Réglage de repli invalide ou dupliqué.");
+      || typeof entry[1] !== "boolean" || paths.has(entry[0])) throw new Error("Invalid or duplicate fold setting.");
     paths.add(entry[0]);
     return [...entry];
   });
-  if (!config.syntax || Object.keys(config.syntax).length !== 2) throw new Error("Couleurs syntaxiques invalides.");
+  if (!config.syntax || Object.keys(config.syntax).length !== 2) throw new Error("Invalid syntax colors.");
   config.syntax = Object.fromEntries(["dark", "light"].map((theme) => {
     const colors = config.syntax[theme];
     const types = Object.keys(DEFAULT_CONFIG.syntax[theme]);
     if (!colors || Object.keys(colors).length !== types.length || types.some((type) => !Object.hasOwn(colors, type))) {
-      throw new Error(`Couleurs syntaxiques du thème ${theme} invalides.`);
+      throw new Error(t("Invalid syntax colors for the {theme} theme.", { theme }));
     }
     return [theme, Object.fromEntries(types.map((type) => [type, normalizeHex(colors[type])]))];
   }));
@@ -165,9 +165,9 @@ function overrides(value, defaults) {
 }
 
 function restoreOverrides(defaults, changes) {
-  if (!changes || typeof changes !== "object" || Array.isArray(changes)) throw new Error("Configuration invalide.");
+  if (!changes || typeof changes !== "object" || Array.isArray(changes)) throw new Error("Invalid configuration.");
   for (const [key, item] of Object.entries(changes)) {
-    if (!Object.hasOwn(defaults, key)) throw new Error("Paramètre de configuration inconnu.");
+    if (!Object.hasOwn(defaults, key)) throw new Error("Unknown configuration field.");
     const baseline = defaults[key];
     if (baseline && typeof baseline === "object" && !Array.isArray(baseline)) restoreOverrides(baseline, item);
     else defaults[key] = item;
@@ -184,16 +184,16 @@ export function encodeConfig(value) {
 }
 
 export function decodeConfig(token) {
-  if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Code de configuration trop long ou invalide.");
+  if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Configuration code is too long or invalid.");
   const match = /^JP([1-7])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
-  if (!match || checksum(match[2]) !== match[3]) throw new Error("Code de configuration invalide ou incomplet.");
+  if (!match || checksum(match[2]) !== match[3]) throw new Error("Invalid or incomplete configuration code.");
   let value;
   try { value = JSON.parse(atob(match[2].replace(/-/g, "+").replace(/_/g, "/"))); }
-  catch { throw new Error("Le code ne contient pas une configuration lisible."); }
+  catch { throw new Error("The code does not contain a readable configuration."); }
   if (match[1] === "7") {
-    if (value && Object.hasOwn(value, "version")) throw new Error("Version de configuration invalide.");
+    if (value && Object.hasOwn(value, "version")) throw new Error("Invalid configuration version.");
     return validateConfig(restoreOverrides(structuredClone(JP7_DEFAULTS), value));
   }
-  if (value?.version !== Number(match[1])) throw new Error("La version du code ne correspond pas à sa configuration.");
+  if (value?.version !== Number(match[1])) throw new Error("The code version does not match the configuration version.");
   return validateConfig(value);
 }

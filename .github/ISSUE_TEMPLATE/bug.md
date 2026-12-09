@@ -1,27 +1,25 @@
 ---
-name: Signaler un problème
-about: Un comportement inattendu ou une difficulté avec JSON pastel.
+name: Report a bug
+about: Unexpected behavior or a problem using JSON pastel.
 title: ""
 ---
 
-## Le problème
+## What went wrong?
 
-Décrivez ce qui ne fonctionne pas.
+## Steps to reproduce
 
-## Pour reproduire
+1.
+2.
+3.
 
-1. 
-2. 
-3. 
+## Expected and actual results
 
-## Résultat attendu et résultat obtenu
+## Environment
 
-## Environnement
+- Browser and version:
+- Operating system and device:
+- Hosted site or local server:
 
-- Navigateur et version :
-- Système et appareil :
-- Site en ligne ou serveur local :
+## Example or screenshot
 
-## Exemple ou capture
-
-Si utile, ajoutez un petit JSON fictif et une capture. Cette issue est publique : ne publiez ni données personnelles ni secrets.
+If helpful, include a small fictional JSON document or a screenshot. Issues are public. Remove personal data and secrets.
