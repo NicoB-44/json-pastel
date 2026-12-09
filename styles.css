@@ -55,7 +55,25 @@ button svg { width: 18px; height: 18px; flex-shrink: 0; }
 .brand-mark i:nth-child(3) { background: #d7f7f0; }
 .brand-mark i:nth-child(4) { background: #fff1c9; }
 .topbar-actions { display: flex; align-items: center; gap: 14px; }
-.language-select { font-family: inherit; font-size: 12px; font-weight: 600; height: 38px; padding: 0 5px; background: var(--page); border: 1px solid var(--border); border-radius: 9px; color: var(--muted); cursor: pointer; }
+.language-select {
+  appearance: none;
+  width: 54px;
+  height: 38px;
+  padding: 0 18px 0 0;
+  text-align: center;
+  text-align-last: center;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%237c8594' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 10px center / 8px 5px no-repeat;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  cursor: pointer;
+}
+@media (forced-colors: active) {
+  .language-select { appearance: auto; padding: 0; background-image: none; }
+}
 .language-select:hover { background-color: var(--hover); color: var(--text); }
 .local-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-right: 8px; }
 .local-badge > span { width: 5px; height: 5px; background: var(--green); border-radius: 50%; }
@@ -180,7 +198,8 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .invalid { color: var(--error); }
 .invalid .status-dot { background: var(--error); }
 .settings { padding: 30px 0 45px; border-top: 1px solid var(--border); margin-top: 10px; }
-.settings-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; cursor: pointer; list-style: none; border-radius: 5px; }
+.settings-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 44px; padding: 8px 12px; cursor: pointer; list-style: none; border-radius: 7px; transition: background-color .15s; }
+.settings-heading:hover, .settings-heading:focus-visible { background-color: var(--hover); }
 .settings-heading-label { display: flex; align-items: baseline; gap: 12px; }
 .settings-heading::-webkit-details-marker { display: none; }
 .settings-chevron { width: 22px; height: 22px; color: var(--muted); transition: transform .2s; }
