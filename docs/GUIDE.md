@@ -1,81 +1,75 @@
-# Guide de JSON pastel
+# JSON pastel user guide
 
-[Retour à la présentation](../README.md) · [Ouvrir l’outil](https://nicob-44.github.io/json-pastel/)
+[Français](GUIDE.fr.md) · [Project overview](../README.md) · [Open the editor](https://nicob-44.github.io/json-pastel/)
 
-Les réglages, les nuances et les exports en détail.
+## Enter JSON or open a file
 
-## Saisie et fichiers
+Paste a document, drop one file onto the source panel, or select **Try an example**. The sample expedition includes objects, arrays, and seven levels of nesting, counting the root as level 0. With automatic source hiding enabled, a valid paste, file drop, or example opens the full-screen preview on mobile. Select **Edit JSON** to return to the source.
 
-L’anglais est la langue initiale. Le sélecteur **EN / FR** de l’en-tête garde le document ouvert et mémorise la préférence sur cet appareil lorsque le stockage du navigateur est disponible. Un paramètre `lang=fr` ou `lang=en` dans l’URL a priorité sur cette préférence. Le lien dans **Votre configuration** reprend le choix explicite de langue.
+The editor rejects files over **3 MB** before reading them and enforces a limit of **1 million characters** after UTF-8 decoding. Typing, clearing the editor, or dropping another file cancels the effect of any earlier read still in progress.
 
-Le bouton **Essayer un exemple** charge une expédition fictive avec des objets, des tableaux et sept niveaux de profondeur (racine au niveau 0). Sur mobile, lorsque la rétraction automatique est activée, l’exemple, un collage valide ou un dépôt de fichier valide ouvrent l’aperçu en plein écran. Touchez **Modifier le JSON** pour reprendre la saisie.
+In the source field, **Tab** inserts one indentation step. **Shift+Tab** moves to the previous control. Press **Esc**, then **Tab** to move to the next control.
 
-Un fichier de plus de **3 Mo** est refusé avant lecture. Après décodage UTF-8, le document reste limité à **1 million de caractères**. Une saisie, un effacement ou un nouveau dépôt annule l’effet d’une lecture précédente encore en cours : son résultat ne peut pas écraser le contenu plus récent.
+English is the initial language. Select **EN / FR** in the header to change languages while editing. The browser remembers the choice when storage is available. The URL parameters `lang=en` and `lang=fr` override that preference. An explicit language selection carries over into the configuration link.
 
-Dans la zone JSON, **Tab** insère une indentation. **Maj+Tab** revient au contrôle précédent ; **Échap puis Tab** passe au contrôle suivant. Les autres contrôles utilisent la navigation habituelle du navigateur.
+## How the colors work
 
-## Nuances
+The default palette is `#F7C8D8`, `#FAD7F0`, `#CFE6FF`, `#D7F7F0`, and `#FFF1C9`. The root always uses its first color. For a parent with N children, JSON pastel divides the parent’s color interval into N segments with N+1 boundaries. Each child takes the starting color of its own segment, and its children subdivide that segment in turn. A single child takes the starting color of its parent’s range.
 
-Palette : `#F7C8D8`, `#FAD7F0`, `#CFE6FF`, `#D7F7F0`, `#FFF1C9`.
+Intermediate hues follow a red–yellow–blue color wheel mapped to RGB hues. For example, the path from yellow to blue passes through green. Saturation and brightness interpolate linearly. The last palette color does not wrap back to the first, and nested branches stay within their own intervals.
 
-La racine utilise toujours la première couleur du nuancier. Pour N enfants, l’intervalle de couleur du parent est partagé en N segments à l’aide de N+1 bornes ; chaque enfant reçoit la couleur de départ de son segment. Les teintes intermédiaires utilisent une roue RYB définie par correspondance de hue avec la roue RVB : rouge → orange → jaune → vert → bleu → violet. Le jaune et le bleu passent ainsi par le vert plutôt que par le rouge/magenta. La saturation et la luminosité s’interpolent linéairement en HSL.
+The **Depth** settings use the deepest point in the whole document to scale color intensity across every branch. The default saturation range is 100% to 50% and the brightness range is 100% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
 
-Chaque enfant hérite du segment qui lui est attribué, et ses propres enfants le subdivisent à leur tour. Cela répartit les couleurs sur toute l’échelle sans reboucler de la dernière couleur à la première. Avec un seul enfant, il reçoit la couleur au début de l’intervalle de son parent. Saturation et luminosité suivent les mêmes positions sur l’échelle ; aucun sous-bloc ne repart sur le nuancier complet.
+The default theme is dark. The header button cycles through dark, light, and system. The **Hierarchy** switch turns colored backgrounds on or off, including indentation. Syntax colors, folding, and export remain available. Turning the backgrounds back on restores the same shades.
 
-Le réglage **Profondeur** utilise l’échelle **globale** : la profondeur maximale absolue du JSON détermine les pas d’intensité pour toutes les branches. Par défaut : saturation (100 % → 50 %) et luminosité (100 % → 200 %). La luminosité est remappée dans une plage adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
+## Settings
 
-Le thème est sombre par défaut. Le bouton alterne sombre, clair et automatique (réagit au système). Le lien de configuration reprend ce choix.
+Open **Settings** by clicking its heading or pressing **Enter** or **Space** with the heading focused. It starts closed. **Reset** restores the default settings and preserves the current source-panel visibility.
 
-Le toggle **Hiérarchie** de la barre d’aperçu active ou désactive tous les fonds hiérarchiques, indentation comprise. La coloration syntaxique et les replis restent actifs. Les exports reprennent ce choix ; réactiver le toggle restaure les mêmes nuances.
+### Palette and intensity
 
-## Paramétrage et sauvegarde
+- Use the color pickers or HEX fields to edit individual colors. The **+** button adds a color. A palette can contain 1 to 24 colors.
+- Copy the HEX list or replace it and select **Apply**. The field accepts `#RGB` and `#RRGGBB` values separated by spaces, commas, or semicolons. Invalid input leaves the active palette intact.
+- Drag a handle with the mouse or touch. A vertical line marks the insertion point across rows. On the keyboard, use the arrow keys on a handle, or **Home** and **End** to move it to an edge. A drop outside the palette or **Esc** cancels the drag. The preview and configuration link reflect the new order after the drop.
+- **Randomize** keeps the current number of colors. It chooses a starting hue and a base step on a cyclic 0–255 scale, varying the step within 24–127. Nearby successive colors stay distinct. Saturation starts in the 44–84% range with up to 11 percentage points of variation, and brightness in the 73–90% range with up to 6 points of variation.
+- Set independent **Start** and **End** values from 0 to 250% for saturation and brightness. The sliders and numeric fields stay in sync. The handles can cross to reverse a ramp. Saturation at 0% produces gray and 100% uses the base value. Brightness adapts to the theme. The ranges affect backgrounds independently of syntax colors. Check text contrast when using custom values.
+- Each child uses its full assigned hue interval. Older configuration codes containing `hueSpread` are normalized to 100 when loaded or saved.
 
-La section **Paramétrage**, en bas de page, est **repliée par défaut**. Cliquer sur son en-tête (ou Entrée/Espace au clavier) ouvre les réglages sans réinitialiser leurs valeurs. Le bouton **Réinitialiser** remet les paramètres à leurs valeurs par défaut sans modifier le mode d’affichage choisi (panneau source ouvert ou sortie seule).
+### Display and the source panel
 
-Le nuancier se visualise et se modifie directement : sélecteurs de couleur, champs HEX, ajout via le bouton **+** après la dernière couleur et suppression (1 à 24 couleurs, une couleur au minimum). La liste HEX se copie ou se remplace ; **Appliquer** accepte les formats `#RVB`, `#RRVVBB` et les séparateurs espace, virgule ou point-virgule. Une liste invalide ne modifie pas la palette active.
+Adjust indentation (1–8 spaces), text size, line height, corner radius (2–12 px, default 5), syntax colors for each theme, automatic source hiding, and rounded blocks. A 4 px inset separates the colored block’s left edge from its first character, including at the root. Only the outer left corners of a group are rounded. The parent color shows through those corners, and right edges stay square. PNG and HTML exports include the chosen radius.
 
-Glisser-déposer une **poignée** change l’ordre des couleurs. Un **trait vertical** prévisualise l’emplacement d’insertion avant le lâcher, y compris si les couleurs occupent plusieurs lignes. Le déplacement fonctionne aussi au tactile ; au clavier, utiliser les flèches gauche/droite sur une poignée (Début/Fin pour les extrémités). Le nouvel ordre est appliqué à l’aperçu JSON, au nuancier, à la liste HEX et au code de configuration seulement après le dépôt. Un dépôt à l’extérieur ou Échap annule le déplacement.
+On desktop, automatic source hiding collapses the source after a valid paste, file drop, or example load. Invalid input keeps the source available for correction. The left-pointing chevron at the right of the source header hides the panel manually. The panel icon at the left of the preview reopens it with the original text. The animation respects the system’s reduced-motion preference.
 
-Le bouton **Aléatoire** remplace les couleurs par le **même nombre de teintes pastel**. Il choisit un offset et un pas de hue de base sur une échelle cyclique de 0 à 255, puis applique ce pas à chaque couleur modulo 255. Le pas est humanisé à chaque étape tout en restant entre 24 et 127 : les hues peuvent se répéter et ne sont pas forcés à couvrir tout le cercle, mais deux couleurs successives ne deviennent pas trop proches. La saturation (base 44 à 84 %, variation de ±11 %) et la luminosité (base 73 à 90 %, variation de ±6 %) ont aussi de petites variations par couleur. L’aperçu, la liste HEX et le lien de configuration se mettent à jour ensemble ; les autres réglages ne changent pas.
+### Use a configuration on another device
 
-La saturation et la luminosité ont chacune deux valeurs indépendantes **Départ / Fin de 0 à 250 %**. Le curseur double et les champs numériques sont synchronisés ; ses poignées Départ et Fin sont distinctes et peuvent se croiser (elles ne représentent pas un minimum et un maximum). Le mode d’échelle détermine la profondeur utilisée pour calculer les pas linéaires. La saturation règle l’intensité HSL des couleurs (0 % = gris, 100 % = valeur de base). La luminosité est adaptée au thème ; 0 % produit du noir. Les valeurs sont bornées à la plage d’affichage des couleurs. Les couleurs syntaxiques ne sont pas filtrées. Les réglages personnalisés peuvent diminuer le contraste de lecture.
+The base address opens the default editor configuration. Under **Settings → Your configuration**, select **Open in full screen by default** if desired. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
 
-L’amplitude des nuances enfants est fixe à **100 %** et n’apparaît plus dans les réglages. L’interpolation reste limitée au segment attribué à chaque bloc ; elle ne repart jamais sur le nuancier complet. Les anciens codes de configuration restent compatibles : leur ancien champ `hueSpread` est normalisé à 100 au chargement comme à la sauvegarde.
+The checkbox adds `?fullscreen=1`. Customized settings add a `#config=JP7.…` fragment containing the differences from the versioned defaults. The editor restores the exact values and checks a corruption checksum. Links containing JP1 through JP6 codes are also supported. An invalid code displays a message and loads the defaults.
 
-Indentation (1 à 8 espaces), taille de texte, interligne, rayon des coins (2 à 12 px, 5 px par défaut), couleurs syntaxiques de chaque thème, thème, rétraction automatique et arrondi des blocs colorés sont également réglables dans **Affichage**. Un retrait fixe de 4 px sépare la couleur du premier caractère, y compris au niveau 0. L’arrondi suit le bord d’indentation des lignes ; les angles ne sont appliqués qu’aux limites extérieures des groupes de frères, jamais entre deux éléments du même niveau. Les creux prennent la couleur du parent et le bord droit reste carré. L’arrondi est activé par défaut et repris dans les exports HTML et PNG.
+The link includes visual settings, maximum depth, source-panel visibility, and manual folds. Folds refer to positions in the tree. Opening the link leaves the source accessible, and the first valid document restores folds at matching positions.
 
-Sur ordinateur, la rétraction automatique masque le panneau « Votre JSON » après un collage valide, un dépôt de fichier valide ou le chargement de l’exemple. Pour le réduire manuellement, cliquez sur le chevron orienté vers la gauche, à droite de son en-tête. L’icône de panneau latéral, tout à gauche de l’aperçu, permet de le rouvrir avec son contenu. Le bouton reste accessible dans les deux états. Les collages et fichiers JSON invalides gardent le panneau ouvert pour correction. Déposez un seul fichier à la fois dans la zone de saisie ; son contenu est lu localement et passe par la même validation que le texte collé. L’animation utilise une accélération et une décélération souples et respecte la préférence système de réduction des animations. La rétraction automatique peut être désactivée.
+## Full screen
 
-### Ouvrir ses réglages sur un autre appareil
+The expand button in the preview header makes the editor fill the page. Use the source-panel button to edit the document. Click expand again or press **Esc** to restore the previous panel layout and scroll position. The checkbox in **Your configuration** controls how its link opens.
 
-L’adresse d’accueil ouvre l’éditeur avec les réglages par défaut. Dans **Paramétrage → Votre configuration**, le lien reprend vos choix. Cochez **Ouvrir en plein écran par défaut** pour que ce lien lance l’éditeur en plein écran. Cliquez sur **Copier** pour enregistrer le lien dans vos favoris ou le coller dans le navigateur d’un autre appareil. Cliquez directement sur le lien pour l’essayer dans un nouvel onglet.
+## Search and folding
 
-Le lien par défaut utilise l’adresse d’accueil. La case ajoute `?fullscreen=1`. Une personnalisation ajoute le fragment `#config=JP7.…`, qui encode les écarts par rapport aux réglages de référence. Le navigateur reconstitue les valeurs exactes et vérifie une somme de contrôle. Les liens contenant un ancien code JP1 à JP6 restent lisibles. Un code invalide à l’ouverture charge les réglages par défaut et affiche un message.
+Search is a case-insensitive literal match across the complete document, including collapsed branches. The results include their parent lines and delimiters for context. Clearing the search restores the previous view and folds.
 
-Le lien contient les réglages visuels, le niveau maximal, la visibilité du panneau source et les replis manuels. Les replis utilisent la position des branches dans l’arbre. À l’ouverture, la saisie est accessible. Le premier document JSON valide retrouve les replis aux positions correspondantes. Le document lui-même reste dans l’onglet d’origine.
+Enter a whole number under **Depth** or use **− / +**, from 0 to the document’s actual depth. The root is level 0. Nonempty containers at or below the selected level expand. Deeper containers appear as `{ … }` or `[ … ]`. Simple values and empty containers stay visible.
 
-## Plein écran de l’éditeur
+Use the arrow on any nonempty container to override its fold state, including by keyboard. Expanding one branch beyond the maximum affects that branch only. Its children still follow the depth limit or their own overrides. Folding and reopening a parent preserves its children’s overrides, as does changing the theme.
 
-Le bouton d’agrandissement dans l’en-tête du JSON active un mode plein écran **dans la page**. L’éditeur occupe toute la surface disponible. Le bouton du panneau source permet de le rouvrir pour modifier le JSON. Cliquer à nouveau sur le bouton d’agrandissement ou appuyer sur **Échap** restaure le panneau et le défilement précédents. La case de **Votre configuration** détermine le mode à l’ouverture du lien.
+Changing the depth limit clears all manual overrides, including those in hidden branches. Editing the JSON also clears manual overrides. Folds change the preview only. Copies and exports contain the full document with its indentation and colors.
 
-## Replis
+## Exports and limits
 
-Le champ de recherche dans l’en-tête de l’aperçu filtre les lignes sur une correspondance littérale, insensible à la casse. Les résultats incluent leurs lignes parentes et les délimiteurs de leurs blocs pour garder le contexte ; la recherche parcourt aussi les éléments repliés sans changer leurs replis. Effacer ou fermer la recherche restaure l’affichage habituel.
+| Format | Result |
+| --- | --- |
+| PNG at 2× | Every line, including backgrounds, syntax colors, and rounded corners. Images exceeding 16,384 px per dimension or 32 million pixels in total are rejected. |
+| Standalone HTML | Selectable text, indentation, backgrounds, corners, and syntax colors with inline styles. The file opens directly in a browser and uses no scripts or remote resources. |
+| Rich text | HTML and plain JSON on the clipboard. Requires browser support and HTTPS or localhost. The receiving app may strip styles. Use the HTML file when exact appearance matters. |
+| JSON | Complete formatted text, without colors. |
 
-Le contrôle **Profondeur** accepte une saisie entière ou les boutons **− / +**, de 0 à la profondeur du JSON. La racine compte comme niveau 0. Les objets et tableaux non vides de niveau inférieur ou égal au maximum sont ouverts ; ceux au-delà sont repliés en `{ … }` ou `[ … ]`. Les valeurs simples et les blocs vides restent visibles.
-
-Chaque bloc possède une flèche de repli individuelle, utilisable aussi au clavier. Un dépliage manuel au-delà du maximum ouvre seulement ce bloc ; ses enfants suivent toujours le niveau maximal, sauf réglage manuel propre. Les replis des descendants sont conservés lorsqu’on replie puis déplie leur parent, et lors d’un changement de thème.
-
-Modifier le maximum efface **tous** les réglages manuels et réapplique la règle à tout l’arbre, y compris aux blocs masqués. Modifier le JSON efface également les réglages manuels. Aucun repli ne change les nuances, l’indentation, le JSON d’origine ni les exports : les copies et fichiers exportés restent complets.
-
-## Exports
-
-- **PNG 2×** : toutes les lignes, fonds hiérarchiques, arrondis activés et couleurs syntaxiques. Les grandes images sont refusées explicitement plutôt que tronquées : dimensions maximales 16 384 px et 32 millions de pixels.
-- **HTML autonome** : export texte non destructeur, sans script, avec styles intégrés. Texte sélectionnable, fonds, arrondis activés, couleurs syntaxiques et espaces préservés ; ouvrir dans un navigateur. Aucune ressource distante.
-- **Copie enrichie** : HTML et JSON brut dans le presse-papiers. Nécessite un navigateur compatible et un contexte sécurisé (localhost ou HTTPS). L’application de destination peut supprimer certains styles : le fichier HTML reste le format de référence.
-- **JSON** : texte formaté sans couleurs.
-
-Le BBCode n’a pas de prise en charge standard et universelle des couleurs de fond. Il n’est donc pas adapté à cet export fidèle.
-
-Les nombres (y compris les entiers dépassant la précision JavaScript), clés répétées et échappements conservent leurs caractères d’origine. L’outil valide le JSON strict, avec limites explicites de 1 million de caractères, 100 niveaux et 20 000 valeurs/lignes. Aucun JSON n’est enregistré ni transmis.
-
+BBCode has no universal standard for background colors. JSON pastel uses HTML for rich text. Strict JSON is limited to 1 million characters, 100 levels, and 20,000 values or output lines. Numbers (including integers beyond JavaScript’s safe precision), duplicate keys, and escape sequences retain their original spelling. JSON stays in browser memory.

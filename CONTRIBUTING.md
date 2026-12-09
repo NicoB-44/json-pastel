@@ -1,44 +1,43 @@
-# Contribuer à JSON pastel
+# Contributing to JSON pastel
 
-Merci de prendre le temps d’améliorer l’outil. Les signalements, suggestions et pull requests sont les bienvenus. Pour un changement important, ouvrez d’abord une issue pour discuter du besoin.
+[Français](CONTRIBUTING.fr.md)
 
-## Signaler un problème ou proposer une idée
+Bug reports, suggestions, and pull requests are welcome. For a substantial change, open an issue first so the intended behavior can be discussed.
 
-Utilisez les [issues du dépôt](https://github.com/NicoB-44/json-pastel/issues) et choisissez le modèle adapté. Pour un problème, précisez votre navigateur, les étapes, le résultat attendu et le résultat obtenu. Fournissez si possible un petit exemple JSON fictif.
+## Report an issue
 
-Les issues, captures et pull requests sont publiques. Retirez les données personnelles, clés d’accès et informations confidentielles de vos exemples.
+Choose a template in [GitHub Issues](https://github.com/NicoB-44/json-pastel/issues). For a bug, include the browser and version, steps to reproduce it, and the expected and actual results. A small fictional JSON document makes a good test case. Issues, screenshots, and pull requests are public. Remove personal data, access keys, and confidential information before posting.
 
-## Proposer du code
+## Propose a change
 
-1. Créez un fork du dépôt et une branche pour votre modification.
-2. Lancez `node server.mjs`, puis ouvrez <http://localhost:4173>.
-3. Faites une modification ciblée, en conservant les conventions du projet.
-4. Lancez `node --test`. Pour une modification visuelle, vérifiez aussi les thèmes sombre et clair, une fenêtre étroite et la navigation au clavier.
-5. Ouvrez une pull request vers `main` avec le problème résolu, les changements et les vérifications effectuées. Joignez une capture pour une modification d’interface.
+1. Fork the repository and create a branch.
+2. Run `node server.mjs` and open <http://localhost:4173>. Node.js 20 or later is sufficient. There are no packages to install.
+3. Keep the change focused and follow the existing project conventions.
+4. Run `node --test`. For interface changes, check both themes, English and French, a narrow viewport, and keyboard navigation.
+5. Open a pull request against `main`. Describe the problem, your changes, and how you checked them. Include a screenshot for a visual change.
 
-Node.js 20 ou supérieur suffit ; aucun paquet n’est à installer. Les tests automatiques s’exécutent sur les pull requests et les push sur `main` une fois le dépôt publié et GitHub Actions actif. Ils ne remplacent pas la vérification du rendu dans le navigateur.
+GitHub Actions runs the automated tests on pull requests and pushes to `main`. Check the browser rendering separately.
 
-## Repères du projet
+## Project map
 
-| Fichier | Rôle |
+| File | Purpose |
 | --- | --- |
-| `index.html`, `styles.css`, `app.mjs` | Interface et interactions de l’éditeur |
-| `engine.mjs` | Validation JSON, arbre, couleurs et exports HTML |
-| `config.mjs` | Réglages, palettes et codes de configuration |
-| `example.mjs` | Document de démonstration fictif, à sept niveaux de profondeur |
-| `file-input.mjs` | Lecture bornée des fichiers et abandon des résultats périmés |
-| `png-export.mjs` | Rendu PNG à partir d’un modèle complet et d’un thème |
-| `engine.test.mjs`, `config.test.mjs` | Tests du moteur et de la configuration |
-| `file-input.test.mjs`, `server.test.mjs` | Limites et concurrence de lecture, routes et robustesse du serveur |
-| `about.html`, `about.mjs` | Présentation du projet et lecture du thème sauvegardé |
-| `server.mjs` | Serveur statique local |
+| `index.html`, `styles.css`, `app.mjs` | Editor interface and interactions |
+| `engine.mjs` | JSON validation, tree model, colors, and HTML exports |
+| `config.mjs` | Settings, palettes, and configuration codes |
+| `language.mjs` | French translations and language selection |
+| `example.mjs`, `example.fr.mjs` | English and French editions of the seven-level sample |
+| `file-input.mjs` | File-size limits and cancellation of stale reads |
+| `png-export.mjs` | PNG rendering from a complete model and theme |
+| `engine.test.mjs`, `config.test.mjs` | Engine and configuration tests |
+| `file-input.test.mjs`, `server.test.mjs` | File limits, concurrent reads, and preview server routes |
+| `about.html`, `about.mjs` | Project information, language, and theme |
+| `server.mjs` | Local static server |
 
-Préservez le traitement local du JSON, la conservation de son écriture et l’absence de dépendances externes. Gardez les chemins relatifs compatibles avec une publication sous `/json-pastel/`. Mettez à jour le [guide](docs/GUIDE.md) si le comportement change.
+Keep JSON processing local, preserve the original spelling of values, and use relative paths that work under `/json-pastel/`. Use English for source strings, comments, and default documentation. Put French strings in the translation catalog or a French-specific file. Update the [user guide](docs/GUIDE.md) and its [French edition](docs/GUIDE.fr.md) when behavior changes.
 
-## Licence des contributions
+## Contribution license
 
-Le projet utilise **MIT assortie de la Commons Clause 1.0**, et non MIT seule. En soumettant une contribution destinée à être intégrée, vous acceptez qu’elle soit distribuée sous les mêmes conditions, décrites dans [LICENSE](LICENSE), et confirmez disposer des droits nécessaires pour la proposer.
+By submitting a contribution for inclusion, you confirm that you have the rights to submit it and agree that it can be distributed under the project’s **MIT License with the Commons Clause 1.0**. [Full license](LICENSE)
 
-Vous conservez vos droits d’auteur. Cette contribution ne constitue pas une cession de droits ni une autorisation générale de changer sa licence. Toute autorisation commerciale distincte portant sur des contributions tierces devra tenir compte des droits de leurs auteurs.
-
-Le mainteneur examine les propositions et décide de leur intégration. Une pull request ne modifie pas à elle seule le site officiel.
+You retain your copyright. A contribution does not transfer ownership or grant blanket permission to relicense it. Separate commercial permission involving third-party contributions must take the contributors’ rights into account. The maintainer decides which proposals to merge into the official site.

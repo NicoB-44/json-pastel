@@ -18,15 +18,15 @@ test("accepts every JSON root type, CRLF and nested empty containers", () => {
 
 test("rejects invalid JSON instead of rendering stale or partially parsed data", () => {
   for (const source of ['', ' ', '{"x":1,}', '[1,]', '{"x" 1}', '{x:1}', '[01]', '+1', 'NaN', 'Infinity', 'true false', '"\\x"', '"\\u00fg"', '"unterminated', '"a\nb"', '{"x":', '[1 2]', '\u00a0null']) {
-    assert.throws(() => parseJson(source), /ligne \d+, colonne \d+/);
+    assert.throws(() => parseJson(source), /line \d+, column \d+/);
   }
 });
 
 test("bounds depth, source size and rendered line count", () => {
   assert.doesNotThrow(() => parseJson("[".repeat(MAX_DEPTH) + "0" + "]".repeat(MAX_DEPTH)));
-  assert.throws(() => parseJson("[".repeat(MAX_DEPTH + 1) + "0" + "]".repeat(MAX_DEPTH + 1)), /profondeur/);
-  assert.throws(() => parseJson(" ".repeat(MAX_LENGTH + 1)), /caractères/);
-  assert.throws(() => formatTree(parseJson("[" + Array(7000).fill('{"x":0}').join(",") + "]")), /lignes/);
+  assert.throws(() => parseJson("[".repeat(MAX_DEPTH + 1) + "0" + "]".repeat(MAX_DEPTH + 1)), /Depth/);
+  assert.throws(() => parseJson(" ".repeat(MAX_LENGTH + 1)), /character/);
+  assert.throws(() => formatTree(parseJson("[" + Array(7000).fill('{"x":0}').join(",") + "]")), /lines/);
 });
 
 test("palette interpolates anchors and follows the RYB green path from yellow to blue", () => {

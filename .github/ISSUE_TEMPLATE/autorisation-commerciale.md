@@ -1,5 +1,5 @@
 ---
-name: Demander une autorisation commerciale
+name: (FR) Demander une autorisation commerciale
 about: Discuter d’un usage soumis à une autorisation distincte de la licence.
 title: "Demande d’autorisation commerciale : "
 ---

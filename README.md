@@ -1,86 +1,75 @@
 # JSON pastel
 
-**Votre JSON. Un peu plus clair.**
+[Français](README.fr.md)
 
-Un outil web pour lire, explorer et partager du JSON avec des couleurs pastel qui révèlent sa structure. Sans installation, sans compte, sans dépendance : le traitement se fait dans votre navigateur.
+**Your JSON. A little clearer.**
 
-**[Essayer JSON pastel](https://nicob-44.github.io/json-pastel/)** · [Guide détaillé](docs/GUIDE.md) · [Contribuer](CONTRIBUTING.md) · [À propos](https://nicob-44.github.io/json-pastel/about.html)
+Explore JSON with pastel backgrounds that show how objects and arrays fit together. Paste a document, drop a file, or choose **Try an example** to explore the Shade Observatory, a fictional expedition with seven levels of nesting. Everything runs in your browser, with no installation, account, or external dependencies.
 
-L’interface s’ouvre en anglais. Choisissez **FR** dans l’en-tête ou ouvrez le site avec `?lang=fr`. Le lien de configuration reprend la langue choisie.
+**[Open JSON pastel](https://nicob-44.github.io/json-pastel/)** · [User guide](docs/GUIDE.md) · [Contributing](CONTRIBUTING.md) · [About](https://nicob-44.github.io/json-pastel/about.html)
 
-![JSON pastel en thème sombre, avec le sélecteur EN/FR réglé sur FR en haut à droite et l’exemple JSON affiché à côté de son aperçu coloré.](docs/images/json-pastel.png)
+![JSON pastel in the dark theme, with EN selected in the header and the example document beside its color-coded preview.](docs/images/json-pastel.png)
 
-## Ce que vous pouvez faire
+## What you can do
 
-- **Lire la structure** : couleurs hiérarchiques, indentation et repli des objets et tableaux.
-- **Explorer un document** : recherche, profondeur d’affichage réglable et mode plein écran.
-- **Personnaliser le rendu** : palettes, nuances, typographie et thèmes sombre, clair ou automatique.
-- **Partager le résultat** : export PNG 2×, HTML autonome, JSON formaté ou copie enrichie.
-- **Retrouver vos réglages** sur un autre appareil avec le lien de **Votre configuration**. Une case permet de choisir le plein écran à l’ouverture.
+- Read the structure with colored indentation, fold individual branches, or set a maximum expansion depth.
+- Search the entire document, including folded branches, and switch to full screen.
+- Customize the palette, shading, typography, syntax colors, and theme.
+- Export a 2× PNG, a standalone HTML file, or formatted JSON. You can also copy rich text.
+- Bookmark **Your configuration** to use your settings on another device. Its checkbox controls whether the link opens in full screen.
 
-Collez votre JSON, déposez un fichier ou cliquez sur **Essayer un exemple** : une expédition fictive mêlant objets, tableaux et sept niveaux de profondeur. Les grands nombres, les clés répétées et les échappements conservent leur écriture d’origine.
+English is the initial language. Select **FR** in the header or open the site with `?lang=fr` to use French. An explicit language choice is included in your configuration link.
 
-## Vos données restent chez vous
+## Privacy and document limits
 
-Le navigateur traite le document JSON en mémoire. Le lien de configuration contient uniquement vos réglages. L’adresse d’accueil ouvre l’éditeur avec ses valeurs par défaut.
+The editor processes JSON in memory. Reloading clears the document, so export it if you want to keep it. Configuration links contain settings only. The app loads no external resources and includes no analytics. GitHub Pages handles the requests that load the site. [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 
-L’application n’intègre ni outil d’analyse d’audience ni ressource distante. L’hébergement sur GitHub Pages implique toutefois des requêtes pour charger les fichiers du site ; voir la [politique de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+| Operation | Limit or behavior |
+| --- | --- |
+| Read JSON | Strict JSON, up to 1 million characters, 100 levels, and 20,000 values or output lines |
+| Drop a file | Up to 3 MB before reading, followed by the character limit after decoding |
+| Export PNG | Up to 16,384 pixels per dimension and 32 million pixels in total |
+| Copy rich text | Requires clipboard support and HTTPS or localhost |
 
-## Lancer en local
+Large numbers, duplicate keys, and escape sequences retain their original spelling. See the [user guide](docs/GUIDE.md) for details.
 
-Avec **Node.js 20 ou supérieur**, depuis le dossier du projet :
+## Run locally
+
+From the repository directory, use Node.js 20 or later:
 
 ```sh
 node server.mjs
 ```
 
-Ouvrez <http://localhost:4173>. Aucune installation de paquet n’est nécessaire. Le serveur écoute uniquement sur votre ordinateur.
-
-Pour choisir un autre port sous PowerShell :
+Open <http://localhost:4173>. The server listens only on your computer. To choose another port in PowerShell:
 
 ```powershell
 $env:PORT = "4174"
 node server.mjs
 ```
 
-## Tests et contributions
+## Tests and contributions
 
 ```sh
 node --test
 ```
 
-Les tests couvrent notamment la validation JSON, la conservation des valeurs, les couleurs, les replis, les exports HTML et les codes de configuration. Le workflow [Tests](.github/workflows/tests.yml) est prévu pour les pull requests et les push sur `main`.
+Tests cover validation, exact JSON values, colors, folding, exports, and configuration codes. GitHub Actions runs them on pull requests and pushes to `main`. [Test workflow](.github/workflows/tests.yml)
 
-Une idée ou un problème ? [Ouvrez une issue](https://github.com/NicoB-44/json-pastel/issues). Pour proposer une modification, consultez le [guide de contribution](CONTRIBUTING.md). Les contributions passent par une pull request ; leur intégration reste à la décision du mainteneur.
+Report bugs or suggestions in [GitHub Issues](https://github.com/NicoB-44/json-pastel/issues). To propose a change, open a pull request. The maintainer reviews and decides which changes to merge. [Contribution guide](CONTRIBUTING.md)
 
-## Limites utiles
+## GitHub Pages
 
-- JSON strict : jusqu’à 1 million de caractères, 100 niveaux et 20 000 valeurs/lignes.
-- Fichiers déposés : 3 Mo maximum avant lecture, puis contrôle de la limite de caractères.
-- Export PNG : jusqu’à 16 384 pixels par dimension et 32 millions de pixels au total.
-- La copie enrichie dépend du navigateur et nécessite HTTPS ou localhost.
-- Le document JSON n’est pas restauré au rechargement : pensez à l’exporter.
+The site deploys from **Settings → Pages → Deploy from a branch → main → / (root)**. The `.nojekyll` file lets Pages serve static files directly. The Node.js server is for local use. Each push to `main` triggers deployment. The test workflow runs separately and does not itself block deployment.
 
-Voir le [guide détaillé](docs/GUIDE.md) pour le fonctionnement complet.
+## Author and license
 
-## Publication sur GitHub Pages
+Created by [NicoB-44](https://github.com/NicoB-44). [Source code](https://github.com/NicoB-44/json-pastel)
 
-Configuration prévue : **Settings → Pages → Deploy from a branch → main → / (root)**. Le fichier `.nojekyll` permet de servir directement les fichiers statiques, sans compilation. Le serveur Node.js est réservé à l’usage local.
+Copyright (c) 2026 NicoB-44. JSON pastel is source-available under the **MIT License with the Commons Clause 1.0**. The Commons Clause places a restriction on selling the software, so this license does not meet the OSI definition of open source. [Full license](LICENSE)
 
-Après activation de Pages, chaque push sur `main` déclenchera une publication. Le workflow de tests est distinct : il ne bloque pas à lui seul un déploiement Pages.
+Personal and professional use is free. You may modify and share the software subject to the license, including retaining the required notices and the Commons Clause.
 
-## Auteur
+Selling a product or service for a fee or other consideration whose value derives entirely or substantially from the software’s functionality requires separate permission. This can include hosting, consulting, or support. Some integrations in a larger product with independent value are permitted. The license governs the precise scope. [License terms](LICENSE) · [Commons Clause explanation](https://commonsclause.com/)
 
-Créé par **[NicoB-44](https://github.com/NicoB-44)**. [Code source](https://github.com/NicoB-44/json-pastel).
-
-## Licence
-
-Copyright (c) 2026 NicoB-44. JSON pastel est proposé sous **licence MIT assortie de la Commons Clause 1.0**, dont le texte complet figure dans [LICENSE](LICENSE). Il s’agit d’un projet à **code source disponible**, et non d’un logiciel libre ou open source au sens de l’OSI.
-
-L’utilisation personnelle et professionnelle est autorisée gratuitement. La modification et le partage sont autorisés sous réserve de respecter la licence et de conserver les mentions requises, y compris la Commons Clause.
-
-La licence n’accorde pas le droit de vendre le logiciel au sens de la Commons Clause : fournir à des tiers, contre rémunération ou autre contrepartie, un produit ou service dont la valeur provient entièrement ou substantiellement de ses fonctionnalités. Cela peut inclure l’hébergement et certaines prestations de conseil ou de support. Ces activités nécessitent une autorisation distincte du titulaire des droits. Certaines intégrations dans un produit plus large doté de sa propre valeur restent permises ; toute activité commerciale utilisant le code n’est donc pas interdite.
-
-Pour un usage nécessitant une autorisation distincte, ouvrez une [demande d’autorisation commerciale](https://github.com/NicoB-44/json-pastel/issues/new?template=autorisation-commerciale.md). Les demandes sont publiques : n’y partagez pas d’informations confidentielles. Une demande ne vaut pas autorisation.
-
-Ce résumé explique la licence sans la remplacer. Voir également les [explications officielles de la Commons Clause](https://commonsclause.com/).
+To request permission, open a public issue describing the intended use. Keep confidential information out of the request. Permission requires an explicit agreement. [Request commercial permission](https://github.com/NicoB-44/json-pastel/issues/new?template=commercial-permission.md)
