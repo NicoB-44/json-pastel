@@ -6,7 +6,7 @@ Les réglages, les nuances et les exports en détail.
 
 ## Saisie et fichiers
 
-Le bouton **Essayer un exemple** charge une expédition fictive avec des objets, des tableaux et sept niveaux de profondeur (racine au niveau 0). Sur mobile, l’exemple ouvre l’aperçu en plein écran. Avec le réglage automatique activé, un collage ou un dépôt de fichier valide fait de même. Touchez **Modifier le JSON** pour reprendre la saisie.
+Le bouton **Essayer un exemple** charge une expédition fictive avec des objets, des tableaux et sept niveaux de profondeur (racine au niveau 0). Sur mobile, lorsque la rétraction automatique est activée, l’exemple, un collage valide ou un dépôt de fichier valide ouvrent l’aperçu en plein écran. Touchez **Modifier le JSON** pour reprendre la saisie.
 
 Un fichier de plus de **3 Mo** est refusé avant lecture. Après décodage UTF-8, le document reste limité à **1 million de caractères**. Une saisie, un effacement ou un nouveau dépôt annule l’effet d’une lecture précédente encore en cours : son résultat ne peut pas écraser le contenu plus récent.
 
@@ -46,7 +46,7 @@ Le code `JP6.…` est un **encodage réversible versionné**, accompagné d’un
 
 La sauvegarde automatique utilise **localStorage**, plutôt que des cookies : les réglages ne sont pas joints aux requêtes HTTP, restent sur cet appareil pour cette origine (adresse et port), et sont restaurés au rechargement. Le statut de sauvegarde est visible dans les paramètres. Si le navigateur bloque le stockage ou si son quota est atteint, un message explicite invite à copier le code de configuration.
 
-Après un **collage valide** ou le dépôt d’un fichier, le panneau « Votre JSON » se rétracte vers la droite. Un **unique bouton à l’extrémité gauche de l’éditeur** permet de le masquer/restaurer sans perdre le texte : chevron lorsque le panneau est ouvert, icône de panneau latéral lorsqu’il est masqué. Le bouton reste accessible dans les deux états. Les collages et fichiers JSON invalides gardent le panneau ouvert pour correction. Déposez un seul fichier à la fois dans la zone de saisie ; son contenu est lu localement et passe par la même validation que le texte collé. L’animation utilise une accélération et une décélération souples et respecte la préférence système de réduction des animations. La rétraction automatique peut être désactivée.
+Sur ordinateur, la rétraction automatique masque le panneau « Votre JSON » après un collage valide, un dépôt de fichier valide ou le chargement de l’exemple. Pour le réduire manuellement, cliquez sur le chevron orienté vers la gauche, à droite de son en-tête. L’icône de panneau latéral, tout à gauche de l’aperçu, permet de le rouvrir avec son contenu. Le bouton reste accessible dans les deux états. Les collages et fichiers JSON invalides gardent le panneau ouvert pour correction. Déposez un seul fichier à la fois dans la zone de saisie ; son contenu est lu localement et passe par la même validation que le texte collé. L’animation utilise une accélération et une décélération souples et respecte la préférence système de réduction des animations. La rétraction automatique peut être désactivée.
 
 ## Plein écran de l’éditeur
 

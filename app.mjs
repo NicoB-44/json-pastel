@@ -28,7 +28,7 @@ let maxLevel = null;
 const collapsed = new Map();
 let toastTimer;
 let formatTimer;
-let minimizeAfterPaste = false;
+let pastePending = false;
 let sourceHidden = false;
 let storageWarningShown = false;
 let paletteDrag = null;
@@ -40,8 +40,7 @@ let tabLeavesInput = false;
 const fileLoader = createFileLoader({
   onLoad(text) {
     input.value = text;
-    minimizeAfterPaste = true;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
+    update({ loadedDocument: true });
   },
   onError(error) { notify(`Lecture du fichier impossible : ${error.message}`, true); },
 });
@@ -179,7 +178,7 @@ function render({ rebuildFullModel = true } = {}) {
   syncConfigCode();
 }
 
-function update() {
+function update({ loadedDocument = false } = {}) {
   clearTimeout(formatTimer);
   const source = input.value;
   const empty = source.trim().length === 0;
@@ -201,7 +200,6 @@ function update() {
   if (empty) {
     $("empty-preview").hidden = false;
     setStatus("Prêt à accueillir votre JSON");
-    minimizeAfterPaste = false;
     setSourceHidden(false);
     return;
   }
@@ -209,7 +207,7 @@ function update() {
   try {
     tree = parseJson(source);
     render();
-    if (minimizeAfterPaste && config.autoMinimize) showDocumentPreview();
+    if (loadedDocument && config.autoMinimize) showDocumentPreview();
   } catch (error) {
     tree = null;
     model = null;
@@ -222,7 +220,6 @@ function update() {
     setStatus("JSON à corriger", "invalid");
     setSourceHidden(false);
   }
-  minimizeAfterPaste = false;
   syncConfigCode();
 }
 
@@ -494,7 +491,7 @@ function applySourcePanelVisibility(hidden, focusInput = false) {
   $("source-toggle").title = label;
   $("source-toggle").innerHTML = hidden
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
   if (hidden) {
     const caption = document.createElement("span");
     caption.className = "edit-source-label";
@@ -610,7 +607,11 @@ async function performExport(kind) {
   }
 }
 
-input.addEventListener("paste", () => { minimizeAfterPaste = true; });
+input.addEventListener("paste", () => {
+  pastePending = true;
+  // Ignore a paste that produces no input (for example an empty clipboard).
+  setTimeout(() => { pastePending = false; }, 0);
+});
 const draggingFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
 sourceArea.addEventListener("dragenter", (event) => {
   if (!draggingFiles(event)) return;
@@ -639,10 +640,11 @@ sourceArea.addEventListener("drop", async (event) => {
 });
 input.addEventListener("input", (event) => {
   fileLoader.cancel();
-  if (event.inputType === "insertFromPaste") minimizeAfterPaste = true;
+  const loadedDocument = pastePending || event.inputType === "insertFromPaste";
+  pastePending = false;
   clearTimeout(formatTimer);
   // Small inputs update immediately; debounce larger documents without exposing a stale export.
-  if (input.value.length < 30_000) update();
+  if (input.value.length < 30_000) update({ loadedDocument });
   else {
     tree = null;
     model = null;
@@ -655,7 +657,7 @@ input.addEventListener("input", (event) => {
     $("depth-status").textContent = "";
     setAvailable(false);
     setStatus("Formatage en cours…");
-    formatTimer = setTimeout(update, 100);
+    formatTimer = setTimeout(() => update({ loadedDocument }), 100);
   }
 });
 input.addEventListener("keydown", (event) => {
@@ -688,11 +690,11 @@ $("clear").addEventListener("click", () => {
 $("example").addEventListener("click", () => {
   fileLoader.cancel();
   input.value = EXAMPLE_JSON;
-  update();
+  update({ loadedDocument: true });
   input.setSelectionRange(0, 0);
   input.scrollTop = 0;
-  if (mobileLayout.matches) showDocumentPreview();
-  else input.focus();
+  if (!config.autoMinimize) input.focus();
+  else if (!workspaceFullscreen) $("source-toggle").focus({ preventScroll: true });
 });
 $("source-toggle").addEventListener("click", () => {
   const hidden = workspaceFullscreen ? fullscreenSourceHidden : sourceHidden;
