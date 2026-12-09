@@ -20,6 +20,7 @@
         </a>
         <div class="topbar-actions">
           <span class="local-badge"><span></span>Tout reste dans votre navigateur</span>
+          <select id="language" class="language-select" aria-label="Langue" title="Langue"><option value="fr" lang="fr" aria-label="Français">FR</option><option value="en" lang="en" aria-label="English">EN</option></select>
           <button id="theme-toggle" class="icon-button" type="button" aria-label="Thème sombre. Passer au thème clair." title="Thème sombre. Passer au thème clair.">
             <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"></svg>
           </button>
@@ -131,7 +132,6 @@
           </summary>
           <div class="settings-content">
           <div class="settings-utility">
-            <p id="save-status" class="save-status" role="status">Sauvegarde automatique sur cet appareil</p>
             <button id="reset-settings" class="button secondary" type="button">Réinitialiser</button>
           </div>
           <div class="settings-grid">
@@ -200,10 +200,15 @@
             </div>
           </div>
           <div class="settings-card config-card">
-            <div class="settings-card-title"><h3>Votre configuration, en un code</h3><span class="config-version">JP6</span></div>
-            <p class="field-hint">Palette, intensités, affichage, thème et replis. Aucun contenu JSON. Copiez ce code pour sauvegarder ; collez-en un puis chargez-le pour tout restaurer.</p>
-            <label class="sr-only" for="config-code">Code de configuration</label>
-            <div class="field-with-button"><input id="config-code" class="settings-input mono" type="text" spellcheck="false" autocomplete="off" aria-describedby="config-error"><button id="copy-config" class="button secondary" type="button">Copier</button><button id="load-config" class="button primary" type="button">Charger</button></div>
+            <div class="settings-card-title"><h3>Votre configuration</h3></div>
+            <p class="field-hint">Ouvrez ce lien pour retrouver vos réglages sur un autre appareil. Votre JSON reste ici.</p>
+            <label class="checkbox-field"><input id="link-fullscreen" type="checkbox">Ouvrir en plein écran par défaut</label>
+            <div class="config-link-row">
+              <a id="config-link" href="./" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir votre configuration dans un nouvel onglet"></a>
+              <button id="copy-config" class="icon-button" type="button" aria-label="Copier le lien de configuration" title="Copier le lien de configuration">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
             <p id="config-error" class="field-error" role="alert" hidden></p>
           </div>
           </div>
@@ -214,7 +219,7 @@
         <nav aria-label="Liens du projet">
           <a href="https://github.com/NicoB-44/json-pastel" target="_blank" rel="noopener noreferrer">Code source <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/NicoB-44/json-pastel/issues" target="_blank" rel="noopener noreferrer">Signaler un problème <span aria-hidden="true">↗</span></a>
-          <a href="./about.html" target="_blank" rel="noopener noreferrer" aria-label="À propos (nouvel onglet)">À propos <span aria-hidden="true">↗</span></a>
+          <a id="about-link" href="./about.html" target="_blank" rel="noopener noreferrer" aria-label="À propos (nouvel onglet)">À propos <span aria-hidden="true">↗</span></a>
         </nav>
       </footer>
     </div>

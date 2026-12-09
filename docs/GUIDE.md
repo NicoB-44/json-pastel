@@ -6,6 +6,8 @@ Les réglages, les nuances et les exports en détail.
 
 ## Saisie et fichiers
 
+L’anglais est la langue initiale. Le sélecteur **EN / FR** de l’en-tête garde le document ouvert et mémorise la préférence sur cet appareil lorsque le stockage du navigateur est disponible. Un paramètre `lang=fr` ou `lang=en` dans l’URL a priorité sur cette préférence. Le lien dans **Votre configuration** reprend le choix explicite de langue.
+
 Le bouton **Essayer un exemple** charge une expédition fictive avec des objets, des tableaux et sept niveaux de profondeur (racine au niveau 0). Sur mobile, lorsque la rétraction automatique est activée, l’exemple, un collage valide ou un dépôt de fichier valide ouvrent l’aperçu en plein écran. Touchez **Modifier le JSON** pour reprendre la saisie.
 
 Un fichier de plus de **3 Mo** est refusé avant lecture. Après décodage UTF-8, le document reste limité à **1 million de caractères**. Une saisie, un effacement ou un nouveau dépôt annule l’effet d’une lecture précédente encore en cours : son résultat ne peut pas écraser le contenu plus récent.
@@ -22,7 +24,7 @@ Chaque enfant hérite du segment qui lui est attribué, et ses propres enfants l
 
 Le réglage **Profondeur** utilise l’échelle **globale** : la profondeur maximale absolue du JSON détermine les pas d’intensité pour toutes les branches. Par défaut : saturation (100 % → 50 %) et luminosité (100 % → 200 %). La luminosité est remappée dans une plage adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
 
-Le thème est sombre par défaut. Le bouton alterne sombre, clair et automatique (réagit au système). La préférence est mémorisée localement, si le navigateur le permet.
+Le thème est sombre par défaut. Le bouton alterne sombre, clair et automatique (réagit au système). Le lien de configuration reprend ce choix.
 
 Le toggle **Hiérarchie** de la barre d’aperçu active ou désactive tous les fonds hiérarchiques, indentation comprise. La coloration syntaxique et les replis restent actifs. Les exports reprennent ce choix ; réactiver le toggle restaure les mêmes nuances.
 
@@ -34,7 +36,7 @@ Le nuancier se visualise et se modifie directement : sélecteurs de couleur, cha
 
 Glisser-déposer une **poignée** change l’ordre des couleurs. Un **trait vertical** prévisualise l’emplacement d’insertion avant le lâcher, y compris si les couleurs occupent plusieurs lignes. Le déplacement fonctionne aussi au tactile ; au clavier, utiliser les flèches gauche/droite sur une poignée (Début/Fin pour les extrémités). Le nouvel ordre est appliqué à l’aperçu JSON, au nuancier, à la liste HEX et au code de configuration seulement après le dépôt. Un dépôt à l’extérieur ou Échap annule le déplacement.
 
-Le bouton **Aléatoire** remplace les couleurs par le **même nombre de teintes pastel**. Il choisit un offset et un pas de hue de base sur une échelle cyclique de 0 à 255, puis applique ce pas à chaque couleur modulo 255. Le pas est humanisé à chaque étape tout en restant entre 24 et 127 : les hues peuvent se répéter et ne sont pas forcés à couvrir tout le cercle, mais deux couleurs successives ne deviennent pas trop proches. La saturation (base 44 à 84 %, variation de ±11 %) et la luminosité (base 73 à 90 %, variation de ±6 %) ont aussi de petites variations par couleur. L’aperçu, la liste HEX et la sauvegarde se mettent à jour ensemble ; les autres réglages ne changent pas.
+Le bouton **Aléatoire** remplace les couleurs par le **même nombre de teintes pastel**. Il choisit un offset et un pas de hue de base sur une échelle cyclique de 0 à 255, puis applique ce pas à chaque couleur modulo 255. Le pas est humanisé à chaque étape tout en restant entre 24 et 127 : les hues peuvent se répéter et ne sont pas forcés à couvrir tout le cercle, mais deux couleurs successives ne deviennent pas trop proches. La saturation (base 44 à 84 %, variation de ±11 %) et la luminosité (base 73 à 90 %, variation de ±6 %) ont aussi de petites variations par couleur. L’aperçu, la liste HEX et le lien de configuration se mettent à jour ensemble ; les autres réglages ne changent pas.
 
 La saturation et la luminosité ont chacune deux valeurs indépendantes **Départ / Fin de 0 à 250 %**. Le curseur double et les champs numériques sont synchronisés ; ses poignées Départ et Fin sont distinctes et peuvent se croiser (elles ne représentent pas un minimum et un maximum). Le mode d’échelle détermine la profondeur utilisée pour calculer les pas linéaires. La saturation règle l’intensité HSL des couleurs (0 % = gris, 100 % = valeur de base). La luminosité est adaptée au thème ; 0 % produit du noir. Les valeurs sont bornées à la plage d’affichage des couleurs. Les couleurs syntaxiques ne sont pas filtrées. Les réglages personnalisés peuvent diminuer le contraste de lecture.
 
@@ -42,15 +44,19 @@ L’amplitude des nuances enfants est fixe à **100 %** et n’apparaît plus da
 
 Indentation (1 à 8 espaces), taille de texte, interligne, rayon des coins (2 à 12 px, 5 px par défaut), couleurs syntaxiques de chaque thème, thème, rétraction automatique et arrondi des blocs colorés sont également réglables dans **Affichage**. Un retrait fixe de 4 px sépare la couleur du premier caractère, y compris au niveau 0. L’arrondi suit le bord d’indentation des lignes ; les angles ne sont appliqués qu’aux limites extérieures des groupes de frères, jamais entre deux éléments du même niveau. Les creux prennent la couleur du parent et le bord droit reste carré. L’arrondi est activé par défaut et repris dans les exports HTML et PNG.
 
-Le code `JP6.…` est un **encodage réversible versionné**, accompagné d’une somme de contrôle de corruption (pas un chiffrement ni une signature de sécurité). Il représente la totalité des réglages, y compris le mode d’échelle, coloration hiérarchique, arrondi et son rayon, niveau maximal, replis manuels et visibilité du panneau source, **jamais le document JSON**. Les codes JP1 à JP5 restent chargeables : les anciens codes sans rayon adoptent 5 px par défaut ; ceux antérieurs à JP5 activent aussi l’arrondi. Les anciens codes JP1 conservent leur migration de « contraste » vers saturation ; JP1 et JP2 adoptent « Dynamique ». **Copier** sauvegarde le code actuel ; coller un code et cliquer **Charger** restaure les réglages après validation complète. Un code invalide ne change rien. Les réglages sont aussi mémorisés dans le navigateur, sans sauvegarde du JSON ; au rechargement sans document, le panneau source est ouvert et les replis manuels sont effacés.
-
-La sauvegarde automatique utilise **localStorage**, plutôt que des cookies : les réglages ne sont pas joints aux requêtes HTTP, restent sur cet appareil pour cette origine (adresse et port), et sont restaurés au rechargement. Le statut de sauvegarde est visible dans les paramètres. Si le navigateur bloque le stockage ou si son quota est atteint, un message explicite invite à copier le code de configuration.
-
 Sur ordinateur, la rétraction automatique masque le panneau « Votre JSON » après un collage valide, un dépôt de fichier valide ou le chargement de l’exemple. Pour le réduire manuellement, cliquez sur le chevron orienté vers la gauche, à droite de son en-tête. L’icône de panneau latéral, tout à gauche de l’aperçu, permet de le rouvrir avec son contenu. Le bouton reste accessible dans les deux états. Les collages et fichiers JSON invalides gardent le panneau ouvert pour correction. Déposez un seul fichier à la fois dans la zone de saisie ; son contenu est lu localement et passe par la même validation que le texte collé. L’animation utilise une accélération et une décélération souples et respecte la préférence système de réduction des animations. La rétraction automatique peut être désactivée.
+
+### Ouvrir ses réglages sur un autre appareil
+
+L’adresse d’accueil ouvre l’éditeur avec les réglages par défaut. Dans **Paramétrage → Votre configuration**, le lien reprend vos choix. Cochez **Ouvrir en plein écran par défaut** pour que ce lien lance l’éditeur en plein écran. Cliquez sur **Copier** pour enregistrer le lien dans vos favoris ou le coller dans le navigateur d’un autre appareil. Cliquez directement sur le lien pour l’essayer dans un nouvel onglet.
+
+Le lien par défaut utilise l’adresse d’accueil. La case ajoute `?fullscreen=1`. Une personnalisation ajoute le fragment `#config=JP7.…`, qui encode les écarts par rapport aux réglages de référence. Le navigateur reconstitue les valeurs exactes et vérifie une somme de contrôle. Les liens contenant un ancien code JP1 à JP6 restent lisibles. Un code invalide à l’ouverture charge les réglages par défaut et affiche un message.
+
+Le lien contient les réglages visuels, le niveau maximal, la visibilité du panneau source et les replis manuels. Les replis utilisent la position des branches dans l’arbre. À l’ouverture, la saisie est accessible. Le premier document JSON valide retrouve les replis aux positions correspondantes. Le document lui-même reste dans l’onglet d’origine.
 
 ## Plein écran de l’éditeur
 
-Le bouton d’agrandissement dans l’en-tête du JSON active un mode plein écran **dans la page** : l’éditeur occupe tout le viewport, le reste de l’interface est masqué et l’aperçu utilise toute la hauteur disponible. Le panneau source est masqué par défaut dans cette vue, mais reste affichable avec son bouton. En quittant le plein écran, la visibilité choisie avant d’y entrer est restaurée. Cliquer à nouveau ou appuyer sur **Échap** revient à la page et à son défilement précédents, sans modifier le JSON, les replis ni la configuration. Ce mode d’affichage est temporaire et n’est pas enregistré.
+Le bouton d’agrandissement dans l’en-tête du JSON active un mode plein écran **dans la page**. L’éditeur occupe toute la surface disponible. Le bouton du panneau source permet de le rouvrir pour modifier le JSON. Cliquer à nouveau sur le bouton d’agrandissement ou appuyer sur **Échap** restaure le panneau et le défilement précédents. La case de **Votre configuration** détermine le mode à l’ouverture du lien.
 
 ## Replis
 

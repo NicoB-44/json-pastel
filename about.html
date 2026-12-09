@@ -18,7 +18,10 @@
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span>json<span class="brand-soft">pastel</span><span class="brand-dot">.</span></span>
         </a>
-        <a class="button secondary" href="./">Ouvrir l’outil <span aria-hidden="true">↗</span></a>
+        <div class="topbar-actions">
+          <select id="language" class="language-select" aria-label="Langue" title="Langue"><option value="fr" lang="fr" aria-label="Français">FR</option><option value="en" lang="en" aria-label="English">EN</option></select>
+          <a class="button secondary" href="./">Ouvrir l’outil <span aria-hidden="true">↗</span></a>
+        </div>
       </header>
       <main class="about-main" id="contenu">
         <section class="about-intro" aria-labelledby="about-title">
@@ -33,7 +36,7 @@
           <section class="about-card" aria-labelledby="privacy-title">
             <span class="about-card-number" aria-hidden="true">01 / Vos données</span>
             <h2 id="privacy-title">Votre JSON reste chez vous.</h2>
-            <p>Le document est traité localement. L’application ne transmet pas votre JSON et ne le sauvegarde pas. Seuls vos réglages sont mémorisés dans le navigateur.</p>
+            <p>Le document est traité dans votre navigateur. Le lien de configuration contient uniquement vos réglages. Vous pouvez le conserver dans vos favoris.</p>
             <p>Aucun compte, outil d’analyse d’audience ou service externe n’est intégré à l’application.</p>
             <p class="about-detail">Le chargement du site nécessite une connexion à son hébergeur, GitHub Pages, qui peut traiter des données de connexion. Consultez la <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">politique de confidentialité de GitHub</a>.</p>
           </section>

@@ -6,6 +6,8 @@ Un outil web pour lire, explorer et partager du JSON avec des couleurs pastel qu
 
 **[Essayer JSON pastel](https://nicob-44.github.io/json-pastel/)** · [Guide détaillé](docs/GUIDE.md) · [Contribuer](CONTRIBUTING.md) · [À propos](https://nicob-44.github.io/json-pastel/about.html)
 
+L’interface s’ouvre en anglais. Choisissez **FR** dans l’en-tête ou ouvrez le site avec `?lang=fr`. Le lien de configuration reprend la langue choisie.
+
 ![JSON pastel : un document structuré avec des fonds pastel, dans le thème sombre.](docs/images/json-pastel.png)
 
 ## Ce que vous pouvez faire
@@ -14,13 +16,13 @@ Un outil web pour lire, explorer et partager du JSON avec des couleurs pastel qu
 - **Explorer un document** : recherche, profondeur d’affichage réglable et mode plein écran.
 - **Personnaliser le rendu** : palettes, nuances, typographie et thèmes sombre, clair ou automatique.
 - **Partager le résultat** : export PNG 2×, HTML autonome, JSON formaté ou copie enrichie.
-- **Retrouver vos réglages** : sauvegarde dans le navigateur et code de configuration partageable.
+- **Retrouver vos réglages** sur un autre appareil avec le lien de **Votre configuration**. Une case permet de choisir le plein écran à l’ouverture.
 
 Collez votre JSON, déposez un fichier ou cliquez sur **Essayer un exemple** : une expédition fictive mêlant objets, tableaux et sept niveaux de profondeur. Les grands nombres, les clés répétées et les échappements conservent leur écriture d’origine.
 
 ## Vos données restent chez vous
 
-Le contenu JSON n’est ni transmis à un serveur ni enregistré par l’application. Seuls les réglages sont conservés dans le stockage local du navigateur ; le code de configuration ne contient jamais votre document.
+Le navigateur traite le document JSON en mémoire. Le lien de configuration contient uniquement vos réglages. L’adresse d’accueil ouvre l’éditeur avec ses valeurs par défaut.
 
 L’application n’intègre ni outil d’analyse d’audience ni ressource distante. L’hébergement sur GitHub Pages implique toutefois des requêtes pour charger les fichiers du site ; voir la [politique de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 

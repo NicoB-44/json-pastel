@@ -1,4 +1,7 @@
-export const DEFAULT_CONFIG = {
+import { t } from "./language.mjs";
+
+// This baseline is part of the JP7 file format. Keep it when introducing future defaults.
+const JP7_DEFAULTS = {
   version: 6,
   depthMode: "consistent",
   palette: ["#F7C8D8", "#FAD7F0", "#CFE6FF", "#D7F7F0", "#FFF1C9"],
@@ -24,6 +27,7 @@ export const DEFAULT_CONFIG = {
   },
 };
 
+export const DEFAULT_CONFIG = structuredClone(JP7_DEFAULTS);
 export const freshConfig = () => structuredClone(DEFAULT_CONFIG);
 
 export function normalizeHex(value) {
@@ -105,7 +109,7 @@ export function validateConfig(value) {
   };
   for (const [key, [min, max]] of Object.entries(ranges)) {
     if (!Number.isInteger(config[key]) || config[key] < min || config[key] > max) {
-      throw new Error(`Le paramètre ${key} doit être un entier entre ${min} et ${max}.`);
+      throw new Error(t("Le paramètre {key} doit être un entier entre {min} et {max}.", { key, min, max }));
     }
   }
   // Keep the legacy field in configuration codes, but no longer allow it to reduce the hue range.
@@ -145,23 +149,51 @@ function checksum(text) {
   return hash.toString(16).padStart(8, "0");
 }
 
-// A reversible configuration token, with a corruption checksum; it contains no JSON document.
+// Arrays are ordered values; nested objects (including syntax colors) use sparse overrides.
+function overrides(value, defaults) {
+  const result = {};
+  for (const [key, baseline] of Object.entries(defaults)) {
+    const item = value[key];
+    if (baseline && typeof baseline === "object" && !Array.isArray(baseline)) {
+      const nested = overrides(item, baseline);
+      if (Object.keys(nested).length) result[key] = nested;
+    } else if (JSON.stringify(item) !== JSON.stringify(baseline)) {
+      result[key] = item;
+    }
+  }
+  return result;
+}
+
+function restoreOverrides(defaults, changes) {
+  if (!changes || typeof changes !== "object" || Array.isArray(changes)) throw new Error("Configuration invalide.");
+  for (const [key, item] of Object.entries(changes)) {
+    if (!Object.hasOwn(defaults, key)) throw new Error("Paramètre de configuration inconnu.");
+    const baseline = defaults[key];
+    if (baseline && typeof baseline === "object" && !Array.isArray(baseline)) restoreOverrides(baseline, item);
+    else defaults[key] = item;
+  }
+  return defaults;
+}
+
 export function encodeConfig(value) {
   const config = validateConfig(value);
-  const canonical = Object.fromEntries(Object.keys(DEFAULT_CONFIG).map((key) => [key, config[key]]));
-  canonical.collapsed.sort(([a], [b]) => a.localeCompare(b));
-  const text = JSON.stringify(canonical);
+  config.collapsed.sort(([a], [b]) => a.localeCompare(b));
+  const text = JSON.stringify(overrides(config, JP7_DEFAULTS));
   const payload = btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return `JP6.${payload}.${checksum(payload)}`;
+  return `JP7.${payload}.${checksum(payload)}`;
 }
 
 export function decodeConfig(token) {
   if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Code de configuration trop long ou invalide.");
-  const match = /^JP([123456])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
+  const match = /^JP([1-7])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
   if (!match || checksum(match[2]) !== match[3]) throw new Error("Code de configuration invalide ou incomplet.");
   let value;
   try { value = JSON.parse(atob(match[2].replace(/-/g, "+").replace(/_/g, "/"))); }
   catch { throw new Error("Le code ne contient pas une configuration lisible."); }
+  if (match[1] === "7") {
+    if (value && Object.hasOwn(value, "version")) throw new Error("Version de configuration invalide.");
+    return validateConfig(restoreOverrides(structuredClone(JP7_DEFAULTS), value));
+  }
   if (value?.version !== Number(match[1])) throw new Error("La version du code ne correspond pas à sa configuration.");
   return validateConfig(value);
 }
