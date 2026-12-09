@@ -1,3 +1,4 @@
+import { t, language } from "./language.mjs";
 import { DEFAULT_CONFIG } from "./config.mjs";
 
 export const PALETTE = DEFAULT_CONFIG.palette;
@@ -10,7 +11,7 @@ export class JsonError extends Error {
     const before = source.slice(0, position);
     const line = before.split("\n").length;
     const column = position - before.lastIndexOf("\n");
-    super(`${message} — ligne ${line}, colonne ${column}.`);
+    super(t("{message} — ligne {line}, colonne {column}.", { message: t(message), line, column }));
     this.name = "JsonError";
     this.position = position;
   }
@@ -41,8 +42,8 @@ export function parseJson(source) {
   };
   const value = (depth) => {
     whitespace();
-    if (depth > MAX_DEPTH) fail(`La profondeur dépasse ${MAX_DEPTH} niveaux`);
-    if (++nodes > MAX_LINES) fail(`Le JSON dépasse la limite de ${MAX_LINES.toLocaleString("fr-FR")} valeurs`);
+    if (depth > MAX_DEPTH) fail(t("La profondeur dépasse {n} niveaux", { n: MAX_DEPTH }));
+    if (++nodes > MAX_LINES) fail(t("Le JSON dépasse la limite de {n} valeurs", { n: MAX_LINES.toLocaleString(language) }));
     const character = source[position];
     if (character === "{" || character === "[") {
       const type = character === "{" ? "object" : "array";
@@ -69,11 +70,11 @@ export function parseJson(source) {
           position++;
           return { type, children, height: 1 + Math.max(...children.map((child) => child.node.height)) };
         }
-        if (source[position++] !== ",") fail(`Une virgule ou « ${close} » est attendue`);
+        if (source[position++] !== ",") fail(t("Une virgule ou « {closing} » est attendue", { closing: close }));
         whitespace();
         if (source[position] === close) fail("Les virgules finales ne sont pas autorisées en JSON");
       }
-      fail(`Le bloc doit se terminer par « ${close} »`);
+      fail(t("Le bloc doit se terminer par « {closing} »", { closing: close }));
     }
     if (character === '"') return { type: "string", text: string(), height: 0 };
     const remainder = source.slice(position);
@@ -213,7 +214,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     if (roundBottom) lines[lines.length - 1].roundBottom = true;
   };
   const add = (tokens, context, ancestors, path, kind = "value", container = null) => {
-    if (lines.length >= MAX_LINES) throw new Error(`L’aperçu dépasse la limite de ${MAX_LINES.toLocaleString("fr-FR")} lignes.`);
+    if (lines.length >= MAX_LINES) throw new Error(t("L’aperçu dépasse la limite de {n} lignes.", { n: MAX_LINES.toLocaleString(language) }));
     const background = config.hierarchicalColors === false
       ? surfaceColor(theme)
       : backgroundColor(context.base, intensityAt(context.level, context.maxDepth, config), theme);
@@ -253,7 +254,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
       depth: ancestors.length,
       expanded: !folded,
       count: node.children.length,
-      label: key === undefined ? path === "0" ? "racine" : `élément ${Number(path.split(".").at(-1)) + 1}` : JSON.parse(key),
+      label: key === undefined ? path === "0" ? t("racine") : t("élément {n}", { n: Number(path.split(".").at(-1)) + 1 }) : JSON.parse(key),
     };
     if (folded) {
       add([...prefix, token(`${open} … ${close}`), ...suffix], context, ancestors, path, "collapsed", container);
@@ -336,6 +337,6 @@ export function richHtml(model, theme = "dark", standalone = true) {
   const fragment = `<pre style="margin:0;padding:24px;background-color:${background};font-family:Consolas,'Liberation Mono',monospace;font-size:${model.fontSize}px;line-height:${model.lineHeight}px;white-space:pre;width:max-content;min-width:100%;box-sizing:border-box;">${content}</pre>`;
   if (!standalone) return fragment;
   return `<!doctype html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="${theme}"><title>JSON pastel — Export</title></head>
+<html lang="${language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="${theme}"><title>JSON pastel — Export</title></head>
 <body style="margin:0;background-color:${background};">${fragment}</body></html>`;
 }

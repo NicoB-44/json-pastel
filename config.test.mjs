@@ -84,7 +84,7 @@ test("configuration codes round-trip all settings and manual overrides without J
   });
   config.syntax.light.string = "#123123";
   const code = encodeConfig(config);
-  assert.match(code, /^JP6\.[\w-]+\.[\da-f]{8}$/);
+  assert.match(code, /^JP7\.[\w-]+\.[\da-f]{8}$/);
   assert.deepEqual(decodeConfig(code), config);
   assert.equal(encodeConfig(decodeConfig(code)), code);
   assert.ok(!Object.hasOwn(decodeConfig(code), "json"));
@@ -148,7 +148,7 @@ test("invalid or corrupted configurations fail without mutating the active confi
   const config = freshConfig();
   const original = structuredClone(config);
   const code = encodeConfig(config);
-  for (const token of ["", code.slice(0, -1), code.replace("JP6.", "JP1."), code.replace("JP6.", "JP2."), code.replace("JP6.", "JP3."), code.replace("JP6.", "JP4."), code.replace("JP6.", "JP5."), code.slice(0, -8) + "00000000", "JP1.%%%%.00000000"]) {
+  for (const token of ["", code.slice(0, -1), ...[1, 2, 3, 4, 5, 6].map(version => code.replace("JP7.", `JP${version}.`)), code.slice(0, -8) + "00000000", "JP1.%%%%.00000000"]) {
     assert.throws(() => decodeConfig(token));
   }
   for (const patch of [
@@ -160,6 +160,21 @@ test("invalid or corrupted configurations fail without mutating the active confi
     { collapsed: [["0.0", "false"]] }, { syntax: { dark: {}, light: {} } },
   ]) assert.throws(() => validateConfig({ ...config, ...patch }));
   assert.deepEqual(config, original);
+});
+
+test("compact codes restore defaults and individual syntax colors, including in older full codes", () => {
+  const config = freshConfig();
+  config.themeMode = "light";
+  config.syntax.dark.string = "#012345";
+  const full = legacyCode(6, config);
+  const compact = encodeConfig(config);
+  assert.ok(compact.length < full.length / 6);
+  assert.deepEqual(decodeConfig(full), config);
+  assert.deepEqual(decodeConfig(compact), config);
+  assert.deepEqual(decodeConfig(encodeConfig(freshConfig())), freshConfig());
+  for (const patch of [{ unknown: true }, { syntax: { dark: { missing: "x" } } }, { palette: [] }, { version: 1 }]) {
+    assert.throws(() => decodeConfig(legacyCode(7, patch)));
+  }
 });
 
 test("configuration codes restore large sets of deeply nested manual overrides", () => {
