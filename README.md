@@ -8,7 +8,7 @@ Un outil web pour lire, explorer et partager du JSON avec des couleurs pastel qu
 
 L’interface s’ouvre en anglais. Choisissez **FR** dans l’en-tête ou ouvrez le site avec `?lang=fr`. Le lien de configuration reprend la langue choisie.
 
-![JSON pastel : un document structuré avec des fonds pastel, dans le thème sombre.](docs/images/json-pastel.png)
+![JSON pastel en thème sombre, avec le sélecteur EN/FR réglé sur FR en haut à droite et l’exemple JSON affiché à côté de son aperçu coloré.](docs/images/json-pastel.png)
 
 ## Ce que vous pouvez faire
 
