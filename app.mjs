@@ -1,0 +1,1078 @@
+import { EXAMPLE_JSON } from "./example.mjs";
+import { createFileLoader } from "./file-input.mjs";
+import { pngBlob } from "./png-export.mjs";
+import { parseJson, formatTree, filterTreeLines, richHtml, randomPalette } from "./engine.mjs";
+import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
+
+const $ = (id) => document.getElementById(id);
+const input = $("json-input");
+const sourceArea = document.querySelector(".source-area");
+const preview = $("preview");
+const lineSearch = $("line-search");
+const themeToggle = $("theme-toggle");
+const exportToggle = $("export-toggle");
+const exportControl = document.querySelector(".export-control");
+const topbarActions = document.querySelector(".topbar-actions");
+const previewActions = document.querySelector(".preview-actions");
+const menu = $("export-menu");
+const maxLevelInput = $("max-level");
+const mobileLayout = window.matchMedia("(max-width: 700px)");
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+let config = freshConfig();
+let themeMode = "dark";
+let theme = "dark";
+let tree = null;
+let model = null;
+let fullModel = null;
+let maxLevel = null;
+const collapsed = new Map();
+let toastTimer;
+let formatTimer;
+let minimizeAfterPaste = false;
+let sourceHidden = false;
+let storageWarningShown = false;
+let paletteDrag = null;
+let paletteTouch = null;
+let workspaceFullscreen = false;
+let fullscreenSourceHidden = true;
+let pageScroll = { left: 0, top: 0 };
+let tabLeavesInput = false;
+const fileLoader = createFileLoader({
+  onLoad(text) {
+    input.value = text;
+    minimizeAfterPaste = true;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  },
+  onError(error) { notify(`Lecture du fichier impossible : ${error.message}`, true); },
+});
+
+function notify(message, error = false) {
+  const toast = $("toast");
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.classList.toggle("error", error);
+  toast.hidden = false;
+  toastTimer = setTimeout(() => { toast.hidden = true; }, error ? 6500 : 3200);
+}
+
+function setStatus(message, kind = "") {
+  const status = $("format-status");
+  status.className = kind;
+  const dot = document.createElement("span");
+  dot.className = "status-dot";
+  status.replaceChildren(dot, document.createTextNode(message));
+}
+
+function setAvailable(available) {
+  exportToggle.disabled = !available;
+  $("copy-json").disabled = !available;
+  menu.querySelectorAll("button").forEach((button) => { button.disabled = !available; });
+  maxLevelInput.disabled = !available;
+  $("depth-minus").disabled = !available || maxLevel <= 0;
+  $("depth-plus").disabled = !available || maxLevel >= tree.height;
+  if (!available) maxLevelInput.value = "";
+}
+
+function updateSearchControl() {
+  const hasQuery = lineSearch.value.length > 0;
+  const button = $("search-toggle");
+  const label = hasQuery ? "Effacer la recherche" : "Placer le curseur dans la recherche";
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  button.innerHTML = hasQuery
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>';
+}
+
+function renderPreviewLines() {
+  if (!tree || !model || !fullModel) {
+    $("search-count").hidden = true;
+    $("search-empty").hidden = true;
+    return;
+  }
+  const query = lineSearch.value.trim();
+  const searching = query.length > 0;
+  const sourceLines = searching ? fullModel.lines : model.lines;
+  const { lines, matchCount } = filterTreeLines(sourceLines, query);
+  const fragment = document.createDocumentFragment();
+  lines.forEach((line) => {
+    const row = document.createElement("div");
+    row.className = "json-row";
+    row.classList.toggle("collapsed", line.container !== null && !line.container.expanded);
+    row.classList.toggle("rounded-top", Boolean(line.roundTop));
+    row.classList.toggle("rounded-bottom", Boolean(line.roundBottom));
+    const number = document.createElement("span");
+    number.className = "line-number";
+    number.textContent = String(line.lineNumber);
+    number.setAttribute("aria-hidden", "true");
+    const gutter = document.createElement("span");
+    gutter.className = "fold-gutter";
+    if (line.container && !searching) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "fold-toggle";
+      button.dataset.collapsePath = line.container.path;
+      button.setAttribute("aria-expanded", String(line.container.expanded));
+      const label = `${line.container.expanded ? "Replier" : "Déplier"} ${line.container.label} — ${line.container.count} élément${line.container.count > 1 ? "s" : ""}`;
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>';
+      gutter.append(button);
+    }
+    const code = document.createElement("span");
+    code.className = "line-code";
+    code.style.backgroundColor = line.underlay;
+    line.indents.forEach((indent) => {
+      const segment = document.createElement("span");
+      segment.className = "indent";
+      segment.textContent = indent.text;
+      segment.style.backgroundColor = indent.background;
+      code.append(segment);
+    });
+    const surface = document.createElement("span");
+    surface.className = "line-surface";
+    surface.style.backgroundColor = line.background;
+    line.tokens.forEach((token) => {
+      const span = document.createElement("span");
+      span.textContent = token.text;
+      span.style.color = token.color;
+      surface.append(span);
+    });
+    code.append(surface);
+    row.append(number, gutter, code);
+    fragment.append(row);
+  });
+  preview.replaceChildren(fragment);
+  $("empty-preview").hidden = true;
+  $("search-empty").hidden = !searching || matchCount > 0;
+  $("search-count").textContent = `${matchCount.toLocaleString("fr-FR")} résultat${matchCount === 1 ? "" : "s"}`;
+  $("search-count").hidden = !searching;
+}
+
+function render({ rebuildFullModel = true } = {}) {
+  if (!tree) {
+    updateColorControls();
+    return;
+  }
+  maxLevel = maxLevel === null ? tree.height : Math.min(maxLevel, tree.height);
+  maxLevelInput.max = String(tree.height);
+  maxLevelInput.value = String(maxLevel);
+  maxLevelInput.setCustomValidity("");
+  maxLevelInput.removeAttribute("aria-invalid");
+  // Folding changes only the visible model. Keep the complete model for exports
+  // and search; reuse it directly when every branch is already expanded.
+  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config });
+  model = maxLevel >= tree.height && collapsed.size === 0
+    ? fullModel
+    : formatTree(tree, theme, { maxLevel, collapsed, config });
+  preview.style.setProperty("--code-font-size", `${config.fontSize}px`);
+  preview.style.setProperty("--code-line-height", `${config.lineHeight}px`);
+  preview.style.setProperty("--corner-radius", `${config.cornerRadius}px`);
+  renderPreviewLines();
+  $("depth-status").textContent = `${model.depth} niveau${model.depth > 1 ? "x" : ""}`;
+  const lineCount = model.lines.length === fullModel.lines.length
+    ? `${model.lines.length.toLocaleString("fr-FR")} lignes`
+    : `${model.lines.length.toLocaleString("fr-FR")} / ${fullModel.lines.length.toLocaleString("fr-FR")} lignes`;
+  setStatus(`JSON valide · ${lineCount}`, "valid");
+  setAvailable(true);
+  updateColorControls();
+  syncConfigCode();
+}
+
+function update() {
+  clearTimeout(formatTimer);
+  const source = input.value;
+  const empty = source.trim().length === 0;
+  $("empty-source").hidden = !empty;
+  const bytes = new TextEncoder().encode(source).length;
+  $("input-size").textContent = bytes > 999 ? `${(bytes / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Ko` : `${bytes} octet${bytes > 1 ? "s" : ""}`;
+  $("error-message").hidden = true;
+  tree = null;
+  model = null;
+  fullModel = null;
+  collapsed.clear();
+  updateColorControls();
+  maxLevelInput.setCustomValidity("");
+  maxLevelInput.removeAttribute("aria-invalid");
+  preview.replaceChildren();
+  renderPreviewLines();
+  $("depth-status").textContent = "";
+  setAvailable(false);
+  if (empty) {
+    $("empty-preview").hidden = false;
+    setStatus("Prêt à accueillir votre JSON");
+    minimizeAfterPaste = false;
+    setSourceHidden(false);
+    return;
+  }
+  $("empty-preview").hidden = true;
+  try {
+    tree = parseJson(source);
+    render();
+    if (minimizeAfterPaste && config.autoMinimize) showDocumentPreview();
+  } catch (error) {
+    tree = null;
+    model = null;
+    fullModel = null;
+    preview.replaceChildren();
+    renderPreviewLines();
+    $("error-message").textContent = error.message;
+    $("error-message").hidden = false;
+    setAvailable(false);
+    setStatus("JSON à corriger", "invalid");
+    setSourceHidden(false);
+  }
+  minimizeAfterPaste = false;
+  syncConfigCode();
+}
+
+function applyTheme() {
+  theme = themeMode === "system" ? systemTheme.matches ? "dark" : "light" : themeMode;
+  document.documentElement.dataset.theme = theme;
+  const labels = {
+    dark: "Thème sombre. Passer au thème clair.",
+    light: "Thème clair. Suivre le thème du système.",
+    system: "Thème automatique. Passer au thème sombre.",
+  };
+  themeToggle.title = labels[themeMode];
+  themeToggle.setAttribute("aria-label", labels[themeMode]);
+  const paths = {
+    dark: '<path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/>',
+    light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
+    system: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+  };
+  $("theme-icon").innerHTML = paths[themeMode];
+  $("settings-theme").value = themeMode;
+  renderSyntaxEditor();
+  render();
+  syncConfigCode();
+}
+
+function currentConfig() {
+  return { ...config, themeMode, maxLevel, collapsed: [...collapsed], sourceHidden };
+}
+
+function syncConfigCode() {
+  const code = encodeConfig(currentConfig());
+  $("config-code").value = code;
+  try {
+    localStorage.setItem("json-pastel-config", code);
+    const status = $("save-status");
+    const message = "Sauvegarde automatique sur cet appareil";
+    if (status.textContent !== message) status.textContent = message;
+    status.classList.remove("error");
+  }
+  catch (error) {
+    console.warn("La configuration ne peut pas être enregistrée localement :", error);
+    $("save-status").textContent = "Stockage indisponible : copiez votre configuration.";
+    $("save-status").classList.add("error");
+    if (!storageWarningShown) {
+      storageWarningShown = true;
+      notify("Sauvegarde locale indisponible : copiez votre code de configuration pour le conserver.", true);
+    }
+  }
+}
+
+function fieldError(id, message = "") {
+  $(id).textContent = message;
+  $(id).hidden = !message;
+}
+
+function updatePalettePreview() {
+  for (const id of ["hero-palette", "palette-preview"]) {
+    $(id).replaceChildren(...config.palette.map((color) => {
+      const swatch = document.createElement("i");
+      swatch.style.backgroundColor = color;
+      swatch.title = color;
+      return swatch;
+    }));
+  }
+  $("palette-card").setAttribute("aria-label", `Palette : ${config.palette.join(", ")}`);
+  $("palette-caption").textContent = `${config.palette.length} teinte${config.palette.length > 1 ? "s" : ""}. Une infinité de nuances.`;
+  $("palette-hex").value = config.palette.join(", ");
+  $("palette-hex").removeAttribute("aria-invalid");
+  $("add-color").disabled = config.palette.length >= 24;
+}
+
+function renderPaletteEditor() {
+  clearPaletteDrag();
+  paletteTouch = null;
+  const items = config.palette.map((color, index) => {
+    const item = document.createElement("div");
+    item.className = "palette-item";
+    item.setAttribute("role", "listitem");
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = "palette-drag-handle";
+    handle.draggable = config.palette.length > 1;
+    handle.disabled = config.palette.length === 1;
+    handle.dataset.paletteDrag = String(index);
+    handle.setAttribute("aria-label", `Déplacer la couleur ${index + 1} (${color})`);
+    handle.setAttribute("aria-describedby", "palette-reorder-help");
+    handle.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End");
+    handle.title = "Glisser pour déplacer. Au clavier : flèches gauche / droite.";
+    handle.innerHTML = '<svg viewBox="0 0 12 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1"/><circle cx="8" cy="4" r="1"/><circle cx="4" cy="9" r="1"/><circle cx="8" cy="9" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8" cy="14" r="1"/></svg>';
+    const picker = document.createElement("input");
+    picker.type = "color";
+    picker.value = color;
+    picker.dataset.paletteColor = String(index);
+    picker.setAttribute("aria-label", `Modifier la couleur ${index + 1}`);
+    const hex = document.createElement("input");
+    hex.type = "text";
+    hex.value = color;
+    hex.className = "color-hex";
+    hex.dataset.paletteHex = String(index);
+    hex.setAttribute("aria-label", `Valeur HEX de la couleur ${index + 1}`);
+    hex.spellcheck = false;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-color";
+    remove.textContent = "×";
+    remove.dataset.removeColor = String(index);
+    remove.setAttribute("aria-label", `Supprimer la couleur ${index + 1}`);
+    remove.disabled = config.palette.length === 1;
+    item.append(handle, picker, hex, remove);
+    return item;
+  });
+  const addItem = document.createElement("div");
+  addItem.className = "palette-add-item";
+  addItem.setAttribute("role", "listitem");
+  const addButton = document.createElement("button");
+  addButton.id = "add-color";
+  addButton.type = "button";
+  addButton.className = "palette-add";
+  addButton.textContent = "+";
+  addButton.setAttribute("aria-label", "Ajouter une couleur");
+  addButton.title = "Ajouter une couleur";
+  addButton.disabled = config.palette.length >= 24;
+  addItem.append(addButton);
+  $("palette-editor").replaceChildren(...items, addItem);
+  const insertion = document.createElement("span");
+  insertion.id = "palette-insertion";
+  insertion.className = "palette-insertion";
+  insertion.setAttribute("aria-hidden", "true");
+  insertion.hidden = true;
+  $("palette-editor").append(insertion);
+  updatePalettePreview();
+}
+
+function clearPaletteDrag() {
+  paletteDrag = null;
+  $("palette-editor").classList.remove("is-dragging");
+  $("palette-editor").querySelectorAll(".dragging").forEach((item) => item.classList.remove("dragging"));
+  const insertion = $("palette-insertion");
+  if (insertion) insertion.hidden = true;
+}
+
+function beginPaletteDrag(from) {
+  clearPaletteDrag();
+  paletteDrag = { from, slot: null };
+  $("palette-editor").classList.add("is-dragging");
+  $("palette-editor").querySelector(`[data-palette-drag="${from}"]`).closest(".palette-item").classList.add("dragging");
+}
+
+function showPaletteInsertion(clientX, clientY) {
+  if (!paletteDrag) return;
+  const editor = $("palette-editor").getBoundingClientRect();
+  const insertion = $("palette-insertion");
+  if (clientX < editor.left || clientX > editor.right || clientY < editor.top || clientY > editor.bottom) {
+    paletteDrag.slot = null;
+    insertion.hidden = true;
+    return;
+  }
+  const items = [...$("palette-editor").querySelectorAll(".palette-item, .palette-add-item")]
+    .map((element, index) => ({
+      index: element.classList.contains("palette-add-item") ? config.palette.length : index,
+      add: element.classList.contains("palette-add-item"),
+      rect: element.getBoundingClientRect(),
+    }));
+  const closest = items.reduce((best, item) => {
+    const distance = Math.max(item.rect.top - clientY, 0, clientY - item.rect.bottom);
+    return distance < best.distance ? { ...item, distance } : best;
+  }, { distance: Infinity });
+  const row = items.filter((item) => Math.abs(item.rect.top - closest.rect.top) < 2);
+  const before = row.find((item) => clientX < item.rect.left + item.rect.width / 2);
+  const anchor = before ?? row.at(-1);
+  paletteDrag.slot = anchor.add ? config.palette.length : before ? anchor.index : anchor.index + 1;
+  const left = (before ? anchor.rect.left - 4 : anchor.rect.right + 4) - editor.left;
+  insertion.style.left = `${Math.max(0, Math.min(editor.width - 3, left))}px`;
+  insertion.style.top = `${anchor.rect.top - editor.top}px`;
+  insertion.style.height = `${anchor.rect.height}px`;
+  insertion.hidden = false;
+}
+
+function commitPaletteMove(from, slot) {
+  const moved = movePaletteColor(config.palette, from, slot);
+  if (moved.index === from) return;
+  config.palette = moved.palette;
+  fieldError("palette-error");
+  renderPaletteEditor();
+  settingsChanged();
+  $("palette-editor").querySelector(`[data-palette-drag="${moved.index}"]`).focus({ preventScroll: true });
+  notify(`Couleur ${config.palette[moved.index]} déplacée en position ${moved.index + 1}.`);
+}
+
+function finishPaletteDrag() {
+  const drag = paletteDrag;
+  clearPaletteDrag();
+  if (drag?.slot !== null && drag?.slot !== undefined) commitPaletteMove(drag.from, drag.slot);
+}
+
+function renderSyntaxEditor() {
+  const labels = { key: "Clés", string: "Chaînes", number: "Nombres", boolean: "Booléens", null: "Null", punctuation: "Ponctuation" };
+  $("syntax-theme-label").textContent = theme === "dark" ? "Thème sombre" : "Thème clair";
+  $("syntax-editor").replaceChildren(...Object.entries(config.syntax[theme]).map(([type, color]) => {
+    const label = document.createElement("label");
+    label.className = "syntax-color";
+    const picker = document.createElement("input");
+    picker.type = "color";
+    picker.value = color;
+    picker.dataset.syntaxType = type;
+    picker.setAttribute("aria-label", `Couleur syntaxique : ${labels[type]}`);
+    const text = document.createElement("span");
+    text.textContent = labels[type];
+    label.append(picker, text);
+    return label;
+  }));
+}
+
+function renderSettings() {
+  renderPaletteEditor();
+  document.querySelectorAll("[data-config-number]").forEach((field) => {
+    field.value = String(config[field.dataset.configNumber]);
+    field.removeAttribute("aria-invalid");
+  });
+  updateIntensityRanges();
+  $("auto-minimize").checked = config.autoMinimize;
+  $("rounded-lines").checked = config.roundedLines;
+  $("settings-theme").value = themeMode;
+  renderSyntaxEditor();
+  updateColorControls();
+  document.querySelectorAll(".settings [aria-invalid]").forEach((field) => field.removeAttribute("aria-invalid"));
+  for (const id of ["palette-error", "intensity-error", "display-error", "config-error"]) fieldError(id);
+}
+
+function updateIntensityRanges() {
+  document.querySelectorAll("[data-intensity-range]").forEach((range) => {
+    const key = range.dataset.intensityRange;
+    const values = ["start", "end"].map((endpoint) => {
+      const value = config[`${key}${endpoint[0].toUpperCase()}${endpoint.slice(1)}`];
+      const thumb = range.querySelector(`[data-intensity-endpoint="${endpoint}"]`);
+      thumb.style.setProperty("--position", `${value / 250 * 100}%`);
+      thumb.setAttribute("aria-valuenow", String(value));
+      thumb.setAttribute("aria-valuetext", `${value} % — ${endpoint === "start" ? "Départ" : "Fin"}`);
+      return value / 250 * 100;
+    });
+    range.style.setProperty("--fill-start", `${Math.min(...values)}%`);
+    range.style.setProperty("--fill-width", `${Math.abs(values[1] - values[0])}%`);
+  });
+}
+
+function updateColorControls() {
+  const enabled = config.hierarchicalColors;
+  $("hierarchy-toggle").setAttribute("aria-checked", String(enabled));
+  $("hierarchy-toggle").title = enabled ? "Désactiver les fonds hiérarchiques" : "Activer les fonds hiérarchiques";
+  preview.setAttribute("aria-label", enabled ? "JSON formaté avec coloration hiérarchique" : "JSON formaté avec coloration syntaxique, sans fonds hiérarchiques");
+}
+
+function settingsChanged({ palette = false } = {}) {
+  if (palette) updatePalettePreview();
+  updateIntensityRanges();
+  render();
+  syncConfigCode();
+}
+
+function applySourcePanelVisibility(hidden, focusInput = false) {
+  const panel = $("source-panel");
+  const focusInPanel = panel.contains(document.activeElement);
+  $("workspace").classList.toggle("source-hidden", hidden);
+  panel.inert = hidden;
+  panel.setAttribute("aria-hidden", String(hidden));
+  $("source-toggle").setAttribute("aria-expanded", String(!hidden));
+  const label = hidden ? "Modifier le JSON" : "Masquer Votre JSON";
+  $("source-toggle").setAttribute("aria-label", label);
+  $("source-toggle").title = label;
+  $("source-toggle").innerHTML = hidden
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  if (hidden) {
+    const caption = document.createElement("span");
+    caption.className = "edit-source-label";
+    caption.textContent = label;
+    $("source-toggle").append(caption);
+  }
+  if (hidden && focusInPanel) $("source-toggle").focus({ preventScroll: true });
+  if (!hidden && focusInput) input.focus({ preventScroll: true });
+}
+
+function setSourceHidden(hidden, focusInput = false) {
+  if (workspaceFullscreen) {
+    fullscreenSourceHidden = hidden;
+    applySourcePanelVisibility(hidden, focusInput);
+    return;
+  }
+  sourceHidden = hidden;
+  applySourcePanelVisibility(hidden, focusInput);
+  syncConfigCode();
+}
+
+function showDocumentPreview() {
+  if (mobileLayout.matches && !workspaceFullscreen) setWorkspaceFullscreen(true);
+  else setSourceHidden(true);
+}
+
+function setWorkspaceFullscreen(enabled) {
+  if (enabled === workspaceFullscreen) return;
+  if (enabled) pageScroll = { left: window.scrollX, top: window.scrollY };
+  workspaceFullscreen = enabled;
+  closeMenu();
+  paletteTouch = null;
+  clearPaletteDrag();
+  document.body.classList.toggle("workspace-fullscreen", enabled);
+  if (enabled) {
+    previewActions.insertBefore(themeToggle, $("workspace-fullscreen"));
+    previewActions.insertBefore(exportControl, $("workspace-fullscreen"));
+    fullscreenSourceHidden = true;
+    applySourcePanelVisibility(true);
+  } else {
+    topbarActions.append(themeToggle, exportControl);
+    applySourcePanelVisibility(sourceHidden);
+  }
+  const button = $("workspace-fullscreen");
+  button.setAttribute("aria-pressed", String(enabled));
+  const label = enabled ? "Quitter le plein écran (Échap)" : "Activer le plein écran";
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  button.innerHTML = enabled
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>';
+  if (!enabled) window.scrollTo(pageScroll);
+  button.focus({ preventScroll: true });
+}
+
+async function copySetting(text, success, errorId) {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("Presse-papiers indisponible : sélectionnez et copiez le champ manuellement.");
+    await navigator.clipboard.writeText(text);
+    fieldError(errorId);
+    notify(success);
+  } catch (error) {
+    console.error("Copie de configuration :", error);
+    fieldError(errorId, error.message);
+  }
+}
+
+function closeMenu() {
+  menu.hidden = true;
+  exportToggle.setAttribute("aria-expanded", "false");
+}
+
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+async function performExport(kind) {
+  if (!fullModel) return;
+  const snapshot = fullModel;
+  const selectedTheme = theme;
+  closeMenu();
+  try {
+    if (kind === "png") {
+      notify("Création du PNG haute résolution…");
+      download(await pngBlob(snapshot, selectedTheme), "json-pastel.png");
+      notify("PNG exporté, en résolution 2×.");
+    } else if (kind === "html") {
+      download(new Blob([richHtml(snapshot, selectedTheme)], { type: "text/html;charset=utf-8" }), "json-pastel.html");
+      notify("HTML exporté : texte et couleurs préservés.");
+    } else if (kind === "json") {
+      download(new Blob([snapshot.text + "\n"], { type: "application/json;charset=utf-8" }), "json-pastel.json");
+      notify("JSON formaté exporté.");
+    } else if (kind === "rich") {
+      if (!navigator.clipboard?.write || !window.ClipboardItem) {
+        throw new Error("La copie enrichie n’est pas disponible ici. Utilisez l’export HTML pour conserver les couleurs.");
+      }
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([richHtml(snapshot, selectedTheme, false)], { type: "text/html" }),
+        "text/plain": new Blob([snapshot.text], { type: "text/plain" }),
+      })]);
+      notify("Texte enrichi copié. Les styles conservés dépendent de l’application de destination.");
+    }
+  } catch (error) {
+    console.error("Export JSON pastel :", error);
+    notify(error.message, true);
+  }
+}
+
+input.addEventListener("paste", () => { minimizeAfterPaste = true; });
+const draggingFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
+sourceArea.addEventListener("dragenter", (event) => {
+  if (!draggingFiles(event)) return;
+  event.preventDefault();
+  sourceArea.classList.add("drag-over");
+});
+sourceArea.addEventListener("dragover", (event) => {
+  if (!draggingFiles(event)) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  sourceArea.classList.add("drag-over");
+});
+sourceArea.addEventListener("dragleave", (event) => {
+  if (!sourceArea.contains(event.relatedTarget)) sourceArea.classList.remove("drag-over");
+});
+sourceArea.addEventListener("drop", async (event) => {
+  const files = Array.from(event.dataTransfer?.files ?? []);
+  sourceArea.classList.remove("drag-over");
+  if (!files.length) return;
+  event.preventDefault();
+  if (files.length !== 1) {
+    notify("Déposez un seul fichier à la fois.", true);
+    return;
+  }
+  await fileLoader.load(files[0]);
+});
+input.addEventListener("input", (event) => {
+  fileLoader.cancel();
+  if (event.inputType === "insertFromPaste") minimizeAfterPaste = true;
+  clearTimeout(formatTimer);
+  // Small inputs update immediately; debounce larger documents without exposing a stale export.
+  if (input.value.length < 30_000) update();
+  else {
+    tree = null;
+    model = null;
+    fullModel = null;
+    preview.replaceChildren();
+    renderPreviewLines();
+    $("empty-preview").hidden = true;
+    $("empty-source").hidden = true;
+    $("error-message").hidden = true;
+    $("depth-status").textContent = "";
+    setAvailable(false);
+    setStatus("Formatage en cours…");
+    formatTimer = setTimeout(update, 100);
+  }
+});
+input.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    tabLeavesInput = true;
+    return;
+  }
+  if (event.key !== "Tab") {
+    tabLeavesInput = false;
+    return;
+  }
+  if (event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || tabLeavesInput) {
+    tabLeavesInput = false;
+    return;
+  }
+  event.preventDefault();
+  const start = input.selectionStart;
+  const end = input.selectionEnd;
+  input.setRangeText(" ".repeat(config.indent), start, end, "end");
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+});
+input.addEventListener("blur", () => { tabLeavesInput = false; });
+$("clear").addEventListener("click", () => {
+  fileLoader.cancel();
+  input.value = "";
+  maxLevel = null;
+  update();
+  input.focus();
+});
+$("example").addEventListener("click", () => {
+  fileLoader.cancel();
+  input.value = EXAMPLE_JSON;
+  update();
+  input.setSelectionRange(0, 0);
+  input.scrollTop = 0;
+  if (mobileLayout.matches) showDocumentPreview();
+  else input.focus();
+});
+$("source-toggle").addEventListener("click", () => {
+  const hidden = workspaceFullscreen ? fullscreenSourceHidden : sourceHidden;
+  if (mobileLayout.matches && hidden && workspaceFullscreen) {
+    setWorkspaceFullscreen(false);
+    setSourceHidden(false, true);
+    input.scrollIntoView({ block: "center" });
+  } else {
+    setSourceHidden(!hidden, hidden);
+  }
+});
+$("workspace-fullscreen").addEventListener("click", () => setWorkspaceFullscreen(!workspaceFullscreen));
+$("search-toggle").addEventListener("click", () => {
+  if (lineSearch.value.length) {
+    lineSearch.value = "";
+    updateSearchControl();
+    renderPreviewLines();
+    $("preview-scroll").scrollTop = 0;
+  }
+  lineSearch.focus({ preventScroll: true });
+});
+lineSearch.addEventListener("input", () => {
+  updateSearchControl();
+  renderPreviewLines();
+  $("preview-scroll").scrollTop = 0;
+});
+$("hierarchy-toggle").addEventListener("click", () => {
+  config.hierarchicalColors = !config.hierarchicalColors;
+  settingsChanged();
+});
+$("copy-json").addEventListener("click", async () => {
+  if (!fullModel) return;
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("Le presse-papiers n’est pas disponible. Utilisez l’export JSON.");
+    await navigator.clipboard.writeText(fullModel.text);
+    notify("JSON formaté copié.");
+  } catch (error) {
+    console.error("Copie JSON pastel :", error);
+    notify(`Copie impossible : ${error.message}`, true);
+  }
+});
+function setMaxLevel(value) {
+  if (!tree) return;
+  if (!Number.isInteger(value) || value < 0 || value > tree.height) {
+    maxLevelInput.setCustomValidity(`Choisissez un niveau entier entre 0 et ${tree.height}.`);
+    maxLevelInput.setAttribute("aria-invalid", "true");
+    return;
+  }
+  maxLevelInput.setCustomValidity("");
+  maxLevelInput.removeAttribute("aria-invalid");
+  maxLevel = value;
+  collapsed.clear();
+  render({ rebuildFullModel: false });
+}
+maxLevelInput.addEventListener("input", () => {
+  if (maxLevelInput.value !== "") setMaxLevel(maxLevelInput.valueAsNumber);
+});
+maxLevelInput.addEventListener("change", () => {
+  setMaxLevel(maxLevelInput.valueAsNumber);
+  if (!maxLevelInput.checkValidity()) maxLevelInput.reportValidity();
+});
+$("depth-minus").addEventListener("click", () => setMaxLevel(maxLevel - 1));
+$("depth-plus").addEventListener("click", () => setMaxLevel(maxLevel + 1));
+preview.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-collapse-path]");
+  if (!button || !tree) return;
+  const path = button.dataset.collapsePath;
+  const scrollTop = $("preview-scroll").scrollTop;
+  collapsed.set(path, button.getAttribute("aria-expanded") === "true");
+  render({ rebuildFullModel: false });
+  $("preview-scroll").scrollTop = scrollTop;
+  preview.querySelector(`[data-collapse-path="${path}"]`)?.focus({ preventScroll: true });
+});
+themeToggle.addEventListener("click", () => {
+  themeMode = themeMode === "dark" ? "light" : themeMode === "light" ? "system" : "dark";
+  applyTheme();
+  notify(themeMode === "system" ? "Thème automatique : suit votre système." : themeMode === "dark" ? "Thème sombre." : "Thème clair.");
+});
+systemTheme.addEventListener("change", () => { if (themeMode === "system") applyTheme(); });
+exportToggle.addEventListener("click", () => {
+  menu.hidden = !menu.hidden;
+  exportToggle.setAttribute("aria-expanded", String(!menu.hidden));
+  if (!menu.hidden) menu.querySelector("button").focus();
+});
+menu.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-export]");
+  if (button) performExport(button.dataset.export);
+});
+document.addEventListener("click", (event) => { if (!event.target.closest(".export-control")) closeMenu(); });
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (document.activeElement === lineSearch && lineSearch.value.length) {
+    event.preventDefault();
+    lineSearch.value = "";
+    updateSearchControl();
+    renderPreviewLines();
+    $("preview-scroll").scrollTop = 0;
+    return;
+  }
+  if (!menu.hidden) {
+    closeMenu();
+    exportToggle.focus();
+  } else if (workspaceFullscreen) {
+    event.preventDefault();
+    setWorkspaceFullscreen(false);
+  }
+});
+document.querySelectorAll("[data-config-number]").forEach((field) => {
+  field.addEventListener("input", () => {
+    const key = field.dataset.configNumber;
+    const errorId = ["indent", "fontSize", "lineHeight", "cornerRadius"].includes(key) ? "display-error" : "intensity-error";
+    try {
+      config = validateConfig({ ...currentConfig(), [key]: field.valueAsNumber });
+      field.removeAttribute("aria-invalid");
+      fieldError(errorId);
+      settingsChanged();
+    } catch (error) {
+      field.setAttribute("aria-invalid", "true");
+      fieldError(errorId, error.message);
+    }
+  });
+});
+document.querySelectorAll("[data-intensity-range]").forEach((range) => {
+  const key = range.dataset.intensityRange;
+  const valueAtPointer = (event) => {
+    const bounds = range.querySelector(".dual-range-lane").getBoundingClientRect();
+    if (!bounds.width) return 0;
+    return Math.max(0, Math.min(250, Math.round((event.clientX - bounds.left) / bounds.width * 250)));
+  };
+  const setValue = (thumb, value) => {
+    const endpoint = thumb.dataset.intensityEndpoint;
+    const configKey = `${key}${endpoint[0].toUpperCase()}${endpoint.slice(1)}`;
+    if (config[configKey] === value) return;
+    config = validateConfig({ ...currentConfig(), [configKey]: value });
+    $(configKey).value = String(value);
+    $(configKey).removeAttribute("aria-invalid");
+    fieldError("intensity-error");
+    settingsChanged();
+  };
+  range.addEventListener("pointerdown", (event) => {
+    let thumb = event.target.closest("[data-intensity-endpoint]");
+    const value = valueAtPointer(event);
+    if (!thumb) {
+      thumb = [...range.querySelectorAll("[data-intensity-endpoint]")]
+        .sort((a, b) => Math.abs(Number(a.getAttribute("aria-valuenow")) - value)
+          - Math.abs(Number(b.getAttribute("aria-valuenow")) - value))[0];
+    }
+    event.preventDefault();
+    thumb.focus({ preventScroll: true });
+    thumb.setPointerCapture(event.pointerId);
+    setValue(thumb, value);
+  });
+  range.addEventListener("pointermove", (event) => {
+    const thumb = event.target.closest("[data-intensity-endpoint]");
+    if (thumb?.hasPointerCapture(event.pointerId)) setValue(thumb, valueAtPointer(event));
+  });
+  for (const type of ["pointerup", "pointercancel"]) {
+    range.addEventListener(type, (event) => {
+      const thumb = event.target.closest("[data-intensity-endpoint]");
+      if (thumb?.hasPointerCapture(event.pointerId)) thumb.releasePointerCapture(event.pointerId);
+    });
+  }
+  range.addEventListener("keydown", (event) => {
+    const thumb = event.target.closest("[data-intensity-endpoint]");
+    if (!thumb) return;
+    const current = Number(thumb.getAttribute("aria-valuenow"));
+    let value;
+    if (event.key === "ArrowLeft" || event.key === "ArrowDown") value = current - 1;
+    else if (event.key === "ArrowRight" || event.key === "ArrowUp") value = current + 1;
+    else if (event.key === "PageDown") value = current - 10;
+    else if (event.key === "PageUp") value = current + 10;
+    else if (event.key === "Home") value = 0;
+    else if (event.key === "End") value = 250;
+    else return;
+    event.preventDefault();
+    setValue(thumb, Math.max(0, Math.min(250, value)));
+  });
+});
+$("palette-editor").addEventListener("dragstart", (event) => {
+  const handle = event.target.closest("[data-palette-drag]");
+  if (!handle || config.palette.length < 2) return;
+  const from = Number(handle.dataset.paletteDrag);
+  beginPaletteDrag(from);
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", config.palette[from]);
+  event.dataTransfer.setDragImage(handle.closest(".palette-item"), 16, 18);
+});
+$("palette-editor").addEventListener("dragover", (event) => {
+  if (!paletteDrag) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "move";
+  showPaletteInsertion(event.clientX, event.clientY);
+});
+$("palette-editor").addEventListener("dragleave", (event) => {
+  if (!paletteDrag) return;
+  showPaletteInsertion(event.clientX, event.clientY);
+});
+$("palette-editor").addEventListener("drop", (event) => {
+  if (!paletteDrag) return;
+  event.preventDefault();
+  showPaletteInsertion(event.clientX, event.clientY);
+  finishPaletteDrag();
+});
+$("palette-editor").addEventListener("dragend", clearPaletteDrag);
+$("palette-editor").addEventListener("pointerdown", (event) => {
+  const handle = event.target.closest("[data-palette-drag]");
+  if (!handle || handle.disabled || event.pointerType === "mouse" || event.button !== 0) return;
+  event.preventDefault();
+  handle.setPointerCapture(event.pointerId);
+  paletteTouch = { id: event.pointerId, from: Number(handle.dataset.paletteDrag), x: event.clientX, y: event.clientY };
+});
+$("palette-editor").addEventListener("pointermove", (event) => {
+  if (!paletteTouch || paletteTouch.id !== event.pointerId) return;
+  if (!paletteDrag && Math.hypot(event.clientX - paletteTouch.x, event.clientY - paletteTouch.y) < 6) return;
+  event.preventDefault();
+  if (!paletteDrag) beginPaletteDrag(paletteTouch.from);
+  showPaletteInsertion(event.clientX, event.clientY);
+});
+$("palette-editor").addEventListener("pointerup", (event) => {
+  if (!paletteTouch || paletteTouch.id !== event.pointerId) return;
+  paletteTouch = null;
+  if (paletteDrag) {
+    showPaletteInsertion(event.clientX, event.clientY);
+    finishPaletteDrag();
+  }
+});
+for (const name of ["pointercancel", "lostpointercapture"]) {
+  $("palette-editor").addEventListener(name, (event) => {
+    if (!paletteTouch || paletteTouch.id !== event.pointerId) return;
+    paletteTouch = null;
+    clearPaletteDrag();
+  });
+}
+$("palette-editor").addEventListener("keydown", (event) => {
+  const handle = event.target.closest("[data-palette-drag]");
+  if (!handle) return;
+  if (event.key === "Escape") {
+    if (paletteDrag) event.stopPropagation();
+    paletteTouch = null;
+    clearPaletteDrag();
+    return;
+  }
+  const from = Number(handle.dataset.paletteDrag);
+  const slots = { ArrowLeft: from - 1, ArrowRight: from + 2, Home: 0, End: config.palette.length };
+  const slot = slots[event.key];
+  if (slot === undefined) return;
+  event.preventDefault();
+  if (slot >= 0 && slot <= config.palette.length) commitPaletteMove(from, slot);
+});
+$("palette-editor").addEventListener("input", (event) => {
+  const index = event.target.dataset.paletteColor;
+  if (index === undefined) return;
+  config.palette[Number(index)] = normalizeHex(event.target.value);
+  $("palette-editor").querySelector(`[data-palette-hex="${index}"]`).value = config.palette[Number(index)];
+  fieldError("palette-error");
+  settingsChanged({ palette: true });
+});
+$("palette-editor").addEventListener("change", (event) => {
+  const index = event.target.dataset.paletteHex;
+  if (index === undefined) return;
+  try {
+    const color = normalizeHex(event.target.value);
+    config.palette[Number(index)] = color;
+    event.target.value = color;
+    event.target.removeAttribute("aria-invalid");
+    $("palette-editor").querySelector(`[data-palette-color="${index}"]`).value = color;
+    fieldError("palette-error");
+    settingsChanged({ palette: true });
+  } catch (error) {
+    event.target.setAttribute("aria-invalid", "true");
+    fieldError("palette-error", error.message);
+  }
+});
+$("palette-editor").addEventListener("click", (event) => {
+  if (event.target.closest("#add-color")) {
+    if (config.palette.length >= 24) return;
+    config.palette.push("#D7F7F0");
+    renderPaletteEditor();
+    settingsChanged();
+    $("add-color").focus();
+    return;
+  }
+  const index = event.target.dataset.removeColor;
+  if (index === undefined || config.palette.length <= 1) return;
+  config.palette.splice(Number(index), 1);
+  fieldError("palette-error");
+  renderPaletteEditor();
+  settingsChanged();
+  $("palette-editor").querySelector(`[data-remove-color="${Math.min(Number(index), config.palette.length - 1)}"]`)?.focus();
+});
+$("randomize-palette").addEventListener("click", () => {
+  const count = config.palette.length;
+  config.palette = randomPalette(Math.random, count);
+  fieldError("palette-error");
+  renderPaletteEditor();
+  settingsChanged();
+  notify(`Nuancier aléatoire généré : ${count} couleur${count > 1 ? "s" : ""}.`);
+});
+function applyPalette() {
+  try {
+    const colors = parsePalette($("palette-hex").value);
+    config.palette = colors;
+    fieldError("palette-error");
+    $("palette-hex").removeAttribute("aria-invalid");
+    renderPaletteEditor();
+    settingsChanged();
+  } catch (error) {
+    $("palette-hex").setAttribute("aria-invalid", "true");
+    fieldError("palette-error", error.message);
+  }
+}
+$("apply-palette").addEventListener("click", applyPalette);
+$("palette-hex").addEventListener("keydown", (event) => { if (event.key === "Enter") applyPalette(); });
+$("copy-palette").addEventListener("click", () => copySetting(config.palette.join(", "), "Liste HEX copiée.", "palette-error"));
+$("syntax-editor").addEventListener("input", (event) => {
+  const type = event.target.dataset.syntaxType;
+  if (!type) return;
+  config.syntax[theme][type] = normalizeHex(event.target.value);
+  settingsChanged();
+});
+$("settings-theme").addEventListener("change", (event) => {
+  themeMode = event.target.value;
+  applyTheme();
+});
+$("auto-minimize").addEventListener("change", (event) => {
+  config.autoMinimize = event.target.checked;
+  syncConfigCode();
+});
+$("rounded-lines").addEventListener("change", (event) => {
+  config.roundedLines = event.target.checked;
+  settingsChanged();
+});
+function loadConfiguration(value) {
+  config = value;
+  themeMode = config.themeMode;
+  maxLevel = config.maxLevel;
+  sourceHidden = config.sourceHidden;
+  collapsed.clear();
+  config.collapsed.forEach(([path, folded]) => collapsed.set(path, folded));
+  renderSettings();
+  applyTheme();
+  applySourcePanelVisibility(workspaceFullscreen ? fullscreenSourceHidden : sourceHidden);
+}
+$("load-config").addEventListener("click", () => {
+  try {
+    const loaded = decodeConfig($("config-code").value);
+    loadConfiguration(loaded);
+    fieldError("config-error");
+    $("config-code").removeAttribute("aria-invalid");
+    notify("Configuration chargée.");
+  } catch (error) {
+    $("config-code").setAttribute("aria-invalid", "true");
+    fieldError("config-error", error.message);
+  }
+});
+$("copy-config").addEventListener("click", () => {
+  syncConfigCode();
+  copySetting($("config-code").value, "Configuration copiée, sans votre contenu JSON.", "config-error");
+});
+$("reset-settings").addEventListener("click", () => {
+  const reset = freshConfig();
+  reset.sourceHidden = sourceHidden;
+  loadConfiguration(reset);
+  notify("Paramètres réinitialisés.");
+});
+let startupError;
+try {
+  const stored = localStorage.getItem("json-pastel-config");
+  if (stored) config = decodeConfig(stored);
+  else {
+    const legacyTheme = localStorage.getItem("json-pastel-theme");
+    if (["dark", "light", "system"].includes(legacyTheme)) config.themeMode = legacyTheme;
+  }
+} catch (error) {
+  console.warn("La configuration enregistrée ne peut pas être lue :", error);
+  startupError = "Configuration locale illisible. Paramètres par défaut rétablis.";
+}
+themeMode = config.themeMode;
+maxLevel = config.maxLevel;
+renderSettings();
+applyTheme();
+update();
+if (startupError) notify(startupError, true);

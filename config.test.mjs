@@ -1,0 +1,293 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
+import { parseJson, formatTree, richHtml, randomPalette, intensityAt, backgroundColor, paletteAt, hexToHsl } from "./engine.mjs";
+
+function legacyCode(version, value) {
+  const payload = btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  let hash = 2166136261;
+  for (const byte of new TextEncoder().encode(payload)) hash = Math.imul(hash ^ byte, 16777619) >>> 0;
+  return `JP${version}.${payload}.${hash.toString(16).padStart(8, "0")}`;
+}
+
+test("HEX lists accept shorthand, spaces, commas and semicolons without dropping invalid entries", () => {
+  assert.equal(normalizeHex(" abc "), "#AABBCC");
+  assert.deepEqual(parsePalette("#abc, 123456;\n#def"), ["#AABBCC", "#123456", "#DDEEFF"]);
+  for (const text of ["", "#12345", "#ffffff garbage #000000", "red", "#12345678", Array(25).fill("#fff").join(",")]) {
+    assert.throws(() => parsePalette(text));
+  }
+});
+
+test("palette insertion moves colors in both directions without losing or duplicating entries", () => {
+  const palette = ["#111111", "#222222", "#333333", "#444444"];
+  assert.deepEqual(movePaletteColor(palette, 0, 4), { palette: ["#222222", "#333333", "#444444", "#111111"], index: 3 });
+  assert.deepEqual(movePaletteColor(palette, 3, 0), { palette: ["#444444", "#111111", "#222222", "#333333"], index: 0 });
+  assert.deepEqual(movePaletteColor(palette, 0, 2), { palette: ["#222222", "#111111", "#333333", "#444444"], index: 1 });
+  for (const slot of [1, 2]) assert.deepEqual(movePaletteColor(palette, 1, slot), { palette, index: 1 });
+  assert.deepEqual(movePaletteColor(["#FFFFFF"], 0, 1), { palette: ["#FFFFFF"], index: 0 });
+  assert.deepEqual(movePaletteColor(["#AAAAAA", "#AAAAAA", "#BBBBBB"], 0, 3).palette, ["#AAAAAA", "#BBBBBB", "#AAAAAA"]);
+  assert.deepEqual(palette, ["#111111", "#222222", "#333333", "#444444"]);
+  assert.throws(() => movePaletteColor(palette, -1, 0), /invalide/);
+  assert.throws(() => movePaletteColor(palette, 0, 5), /invalide/);
+});
+
+test("random palettes humanize a repeated 24-to-127 hue step and vary saturation and lightness", () => {
+  let seed = 123456;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  const palettes = [randomPalette(() => 0), randomPalette(() => .999999), ...Array.from({ length: 100 }, () => randomPalette(random))];
+  assert.ok(new Set(palettes.map((palette) => palette.join(","))).size > 90);
+  const saturationSpreads = [];
+  const lightnessSpreads = [];
+  for (const palette of palettes) {
+    assert.equal(palette.length, 5);
+    assert.ok(palette.every((hex) => /^#[0-9A-F]{6}$/.test(hex)));
+    const colors = palette.map(hexToHsl);
+    const saturations = colors.map((color) => color.s);
+    const lightnesses = colors.map((color) => color.l);
+    saturationSpreads.push(Math.max(...saturations) - Math.min(...saturations));
+    lightnessSpreads.push(Math.max(...lightnesses) - Math.min(...lightnesses));
+    assert.ok(colors.every((color) => color.s >= 34 && color.s <= 96 && color.l >= 65 && color.l <= 97));
+    const hueSteps = colors.slice(1).map((color, index) => (color.h - colors[index].h + 360) % 360 * 255 / 360);
+    assert.ok(hueSteps.every((step) => step >= 18 && step <= 133));
+    assert.ok(Math.max(...hueSteps) - Math.min(...hueSteps) <= 35);
+  }
+  assert.ok(Math.max(...saturationSpreads) > 8);
+  assert.ok(Math.max(...lightnessSpreads) > 3);
+});
+
+test("random palettes preserve any supported size from one to twenty-four colors", () => {
+  for (const count of [1, 2, 7, 24]) {
+    const palette = randomPalette(() => 0, count);
+    assert.equal(palette.length, count);
+    const colors = palette.map(hexToHsl);
+    if (count > 1) {
+      const hueSteps = colors.slice(1).map((color, index) => (color.h - colors[index].h + 360) % 360 * 255 / 360);
+      assert.ok(hueSteps.every((step) => step >= 18 && step <= 133));
+    }
+  }
+  for (const count of [0, 25, 1.5]) assert.throws(() => randomPalette(Math.random, count), /entre 1 et 24/);
+});
+
+test("configuration codes round-trip all settings and manual overrides without JSON document content", () => {
+  const config = freshConfig();
+  Object.assign(config, {
+    palette: ["#123456", "#ABCDEF"],
+    saturationStart: 0, saturationEnd: 250,
+    brightnessStart: 75, brightnessEnd: 225,
+    depthMode: "consistent",
+    indent: 4, fontSize: 16, lineHeight: 28, themeMode: "light",
+    maxLevel: 3, collapsed: [["0.1", true], ["0.2.0", false]],
+    autoMinimize: false, sourceHidden: true, hierarchicalColors: false, roundedLines: false, cornerRadius: 9,
+  });
+  config.syntax.light.string = "#123123";
+  const code = encodeConfig(config);
+  assert.match(code, /^JP6\.[\w-]+\.[\da-f]{8}$/);
+  assert.deepEqual(decodeConfig(code), config);
+  assert.equal(encodeConfig(decodeConfig(code)), code);
+  assert.ok(!Object.hasOwn(decodeConfig(code), "json"));
+  const reordered = Object.fromEntries(Object.entries(config).reverse());
+  reordered.collapsed = [...config.collapsed].reverse();
+  assert.equal(encodeConfig(reordered), code);
+});
+
+test("global is the default and legacy per-block settings normalize to global", () => {
+  assert.equal(freshConfig().depthMode, "consistent");
+  assert.equal(validateConfig({ ...freshConfig(), depthMode: "dynamic" }).depthMode, "consistent");
+});
+
+test("existing JP1 configuration codes keep their settings and enable hierarchical colors by default", () => {
+  const legacyCode = "JP1.eyJ2ZXJzaW9uIjoxLCJwYWxldHRlIjpbIiNGN0M4RDgiLCIjRkFEN0YwIiwiI0NGRTZGRiIsIiNEN0Y3RjAiLCIjRkZGMUM5Il0sImNvbnRyYXN0U3RhcnQiOjEwMCwiY29udHJhc3RFbmQiOjUwLCJicmlnaHRuZXNzU3RhcnQiOjEwMCwiYnJpZ2h0bmVzc0VuZCI6MjAwLCJodWVTcHJlYWQiOjEwMCwiaW5kZW50IjoyLCJmb250U2l6ZSI6MTMsImxpbmVIZWlnaHQiOjI0LCJ0aGVtZU1vZGUiOiJkYXJrIiwibWF4TGV2ZWwiOm51bGwsImNvbGxhcHNlZCI6W10sImF1dG9NaW5pbWl6ZSI6dHJ1ZSwic291cmNlSGlkZGVuIjpmYWxzZSwic3ludGF4Ijp7ImRhcmsiOnsia2V5IjoiI0VFREFGNiIsInN0cmluZyI6IiNCRkU4RDQiLCJudW1iZXIiOiIjRkZFMUFBIiwiYm9vbGVhbiI6IiNCQURCRkYiLCJudWxsIjoiI0Q2QzRGNSIsInB1bmN0dWF0aW9uIjoiI0NDRDFEQyJ9LCJsaWdodCI6eyJrZXkiOiIjNzAzNDZCIiwic3RyaW5nIjoiIzI0NjU0NyIsIm51bWJlciI6IiM3QTRCMTAiLCJib29sZWFuIjoiIzI2NEY4NyIsIm51bGwiOiIjNkE0MjhEIiwicHVuY3R1YXRpb24iOiIjNDE0OTU4In19fQ.f6127c05";
+  assert.deepEqual(decodeConfig(legacyCode), freshConfig());
+});
+
+test("existing JP2 codes migrate to the global depth scale", () => {
+  const legacy = freshConfig();
+  legacy.version = 2;
+  delete legacy.depthMode;
+  legacy.contrastStart = 90;
+  legacy.contrastEnd = 180;
+  const code = legacyCode(2, legacy);
+  assert.equal(decodeConfig(code).version, 6);
+  assert.equal(decodeConfig(code).depthMode, "consistent");
+  assert.ok(!Object.hasOwn(decodeConfig(code), "contrastStart"));
+});
+
+test("existing JP3 codes migrate to global depth and preserve saturation while dropping contrast", () => {
+  const legacy = { ...freshConfig(), version: 3, depthMode: "dynamic", contrastStart: 40, contrastEnd: 220 };
+  const migrated = decodeConfig(legacyCode(3, legacy));
+  assert.equal(migrated.version, 6);
+  assert.equal(migrated.depthMode, "consistent");
+  assert.equal(migrated.saturationStart, legacy.saturationStart);
+  assert.equal(migrated.saturationEnd, legacy.saturationEnd);
+  assert.ok(!Object.hasOwn(migrated, "contrastStart"));
+});
+
+test("existing JP4 codes enable rounded blocks by default", () => {
+  const legacy = { ...freshConfig(), version: 4 };
+  delete legacy.roundedLines;
+  delete legacy.cornerRadius;
+  const migrated = decodeConfig(legacyCode(4, legacy));
+  assert.equal(migrated.version, 6);
+  assert.equal(migrated.roundedLines, true);
+  assert.equal(migrated.cornerRadius, 5);
+});
+
+test("existing JP5 codes keep rounded blocks and default their corner radius", () => {
+  const legacy = { ...freshConfig(), version: 5 };
+  delete legacy.cornerRadius;
+  const migrated = decodeConfig(legacyCode(5, legacy));
+  assert.equal(migrated.version, 6);
+  assert.equal(migrated.roundedLines, true);
+  assert.equal(migrated.cornerRadius, 5);
+});
+
+test("invalid or corrupted configurations fail without mutating the active config", () => {
+  const config = freshConfig();
+  const original = structuredClone(config);
+  const code = encodeConfig(config);
+  for (const token of ["", code.slice(0, -1), code.replace("JP6.", "JP1."), code.replace("JP6.", "JP2."), code.replace("JP6.", "JP3."), code.replace("JP6.", "JP4."), code.replace("JP6.", "JP5."), code.slice(0, -8) + "00000000", "JP1.%%%%.00000000"]) {
+    assert.throws(() => decodeConfig(token));
+  }
+  for (const patch of [
+    { version: 7 }, { palette: [] }, { palette: ["blue"] }, { hueSpread: 101 }, { brightnessEnd: 251 }, { cornerRadius: 1 }, { cornerRadius: 13 },
+    { indent: 2.5 }, { fontSize: 24, lineHeight: 14 }, { themeMode: "neon" },
+    { depthMode: "periwinkle" },
+    { maxLevel: -1 }, { autoMinimize: "true" }, { sourceHidden: 1 }, { hierarchicalColors: "true" }, { roundedLines: "true" }, { extra: "unknown" },
+    { collapsed: [["0.1", true], ["0.1", false]] }, { collapsed: [["0.<script>", true]] },
+    { collapsed: [["0.0", "false"]] }, { syntax: { dark: {}, light: {} } },
+  ]) assert.throws(() => validateConfig({ ...config, ...patch }));
+  assert.deepEqual(config, original);
+});
+
+test("configuration codes restore large sets of deeply nested manual overrides", () => {
+  const config = freshConfig();
+  const prefix = "0" + ".0".repeat(99);
+  config.collapsed = Array.from({ length: 4000 }, (_, index) => [`${prefix}.${index}`, index % 2 === 0]);
+  const code = encodeConfig(config);
+  assert.ok(code.length > 1_000_000);
+  const restored = decodeConfig(code);
+  assert.equal(restored.collapsed.length, config.collapsed.length);
+  assert.deepEqual(new Map(restored.collapsed), new Map(config.collapsed));
+});
+
+test("custom palettes including a single color render without NaN and preserve JSON", () => {
+  const root = parseJson('{"a":{"x":1,"y":2},"b":[true,null]}');
+  for (const palette of [["#ABCDEF"], ["#FF0000", "#00FF00"], ["#000000", "#FFFFFF", "#123456"]]) {
+    const config = { ...freshConfig(), palette };
+    const model = formatTree(root, "dark", { config });
+    assert.ok(model.lines.every((line) => !line.background.includes("NaN")));
+    assert.deepEqual(JSON.parse(model.text), { a: { x: 1, y: 2 }, b: [true, null] });
+  }
+  const color = hexToHsl("#ABCDEF");
+  assert.deepEqual(paletteAt(.75, [color]), color);
+});
+
+test("configured endpoints determine linear intensity steps, including reversed ramps", () => {
+  const config = { ...freshConfig(), saturationStart: 200, saturationEnd: 0, brightnessStart: 200, brightnessEnd: 50 };
+  assert.deepEqual(intensityAt(0, 4, config), { saturation: 2, brightness: 2 });
+  assert.deepEqual(intensityAt(2, 4, config), { saturation: 1, brightness: 1.25 });
+  assert.deepEqual(intensityAt(4, 4, config), { saturation: 0, brightness: .5 });
+});
+
+test("saturation and brightness endpoints accept 0 through 250, including crossed start and end values", () => {
+  const fields = ["saturationStart", "saturationEnd", "brightnessStart", "brightnessEnd"];
+  for (const field of fields) {
+    for (const value of [0, 250]) {
+      const config = validateConfig({ ...freshConfig(), [field]: value });
+      assert.equal(decodeConfig(encodeConfig(config))[field], value);
+      for (const theme of ["dark", "light"]) {
+        const model = formatTree(parseJson('{"a":{"b":1},"next":true}'), theme, { config });
+        assert.ok(model.lines.every((line) => !line.background.includes("NaN")));
+      }
+    }
+    for (const value of [-1, 251]) assert.throws(() => validateConfig({ ...freshConfig(), [field]: value }));
+  }
+});
+
+test("JP1 migration moves the old contrast effect into saturation without changing its rendering", () => {
+  const legacy = { ...freshConfig(), version: 1, contrastStart: 80, contrastEnd: 40, brightnessStart: 25, brightnessEnd: 250 };
+  delete legacy.saturationStart;
+  delete legacy.saturationEnd;
+  delete legacy.depthMode;
+  const migrated = validateConfig(legacy);
+  assert.deepEqual([migrated.saturationStart, migrated.saturationEnd], [80, 40]);
+  const base = { h: 200, s: 60, l: 90 };
+  assert.equal(backgroundColor(base, intensityAt(0, 1, migrated), "dark"), "hsl(200.00 20.16% 3.47%)");
+  assert.equal(backgroundColor(base, intensityAt(1, 1, migrated), "dark"), "hsl(200.00 10.08% 34.75%)");
+  assert.equal(backgroundColor(base, intensityAt(0, 1, migrated), "light"), "hsl(200.00 48.00% 85.88%)");
+  assert.equal(backgroundColor(base, intensityAt(1, 1, migrated), "light"), "hsl(200.00 24.00% 98.25%)");
+  assert.deepEqual(decodeConfig(encodeConfig(legacy)), migrated);
+  assert.equal(legacy.contrastStart, 80);
+});
+
+test("saturation and brightness independently produce grayscale and black endpoints", () => {
+  const base = { h: 30, s: 40, l: 60 };
+  const neutral = { saturation: 1, brightness: 1 };
+  assert.equal(backgroundColor(base, neutral, "light"), "hsl(30.00 40.00% 60.00%)");
+  assert.equal(backgroundColor(base, { ...neutral, saturation: 0 }, "light"), "hsl(30.00 0.00% 60.00%)");
+  assert.equal(backgroundColor(base, { ...neutral, saturation: 2.5 }, "light"), "hsl(30.00 100.00% 60.00%)");
+  for (const theme of ["dark", "light"]) {
+    assert.match(backgroundColor(base, { ...neutral, brightness: 0 }, theme), / 0\.00%\)$/);
+    for (const brightness of [0, .1, 1, 2.5]) {
+      const color = backgroundColor(base, { saturation: 2.5, brightness }, theme);
+      const [hue, saturation, lightness] = color.match(/[\d.]+/g).map(Number);
+      assert.ok(hue >= 0 && hue < 360 && saturation >= 0 && saturation <= 100 && lightness >= 0 && lightness <= 100);
+    }
+  }
+});
+
+test("legacy hue amplitudes are normalized to 100% and cannot reduce rendering or exports", () => {
+  const root = parseJson('{"blue":{"a":1,"b":2,"c":3},"green":{"d":4}}');
+  const config = { ...freshConfig(), palette: ["#CFE6FF", "#D7F7F0"] };
+  const expected = formatTree(root, "dark", { config });
+  for (const hueSpread of [0, 25, 50, 100]) {
+    const legacy = { ...config, hueSpread };
+    const normalized = validateConfig(legacy);
+    assert.equal(normalized.hueSpread, 100);
+    assert.equal(decodeConfig(encodeConfig(legacy)).hueSpread, 100);
+    const model = formatTree(root, "dark", { config: legacy });
+    assert.deepEqual(model, expected);
+    assert.equal(richHtml(model), richHtml(expected));
+  }
+});
+
+test("disabling hierarchical colors removes every background band, preserving syntax, folds and exports", () => {
+  const root = parseJson('{"a":{"x":123},"next":[true,null]}');
+  for (const theme of ["dark", "light"]) {
+    const config = freshConfig();
+    const enabled = formatTree(root, theme, { config });
+    config.hierarchicalColors = false;
+    const disabled = formatTree(root, theme, { config });
+    const background = theme === "dark" ? "#191c20" : "#ffffff";
+    assert.equal(disabled.text, enabled.text);
+    disabled.lines.forEach((line, index) => {
+      assert.equal(line.background, background);
+      assert.ok(line.indents.every((indent) => indent.background === background));
+      assert.deepEqual(line.tokens, enabled.lines[index].tokens);
+      assert.deepEqual(line.container, enabled.lines[index].container);
+    });
+    assert.ok(!richHtml(disabled, theme).includes("background-color:hsl("));
+    const folded = formatTree(root, theme, { config, maxLevel: 0 });
+    assert.ok(folded.text.includes('"a": { … },'));
+    assert.ok(folded.lines.every((line) => line.background === background));
+    config.hierarchicalColors = true;
+    assert.deepEqual(formatTree(root, theme, { config }), enabled);
+  }
+});
+
+test("custom indentation, typography and syntax colors carry through HTML exports", () => {
+  const config = freshConfig();
+  Object.assign(config, { indent: 4, fontSize: 18, lineHeight: 30 });
+  config.syntax.dark.number = "#FEDCBA";
+  const model = formatTree(parseJson('{"a":{"x":123}}'), "dark", { config });
+  assert.ok(model.text.includes('\n        "x": 123'));
+  assert.ok(model.lines[2].indents.every((indent) => indent.text === "    "));
+  const html = richHtml(model);
+  assert.ok(html.includes("font-size:18px"));
+  assert.ok(html.includes("line-height:30px"));
+  assert.ok(html.includes("min-height:30px"));
+  assert.ok(html.includes("color:#FEDCBA"));
+});

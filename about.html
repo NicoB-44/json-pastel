@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <meta name="description" content="JSON pastel, par NicoB-44 : un outil pour rendre le JSON plus lisible. Découvrez le projet, sa confidentialité et sa licence.">
+    <title>À propos — JSON pastel</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23CFE6FF'/%3E%3Ctext x='5' y='28' font-size='25' font-family='monospace' fill='%23253042'%3E%7B%7D%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./about.mjs"></script>
+  </head>
+  <body>
+    <div class="app-shell about-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="JSON pastel, accueil">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span>json<span class="brand-soft">pastel</span><span class="brand-dot">.</span></span>
+        </a>
+        <a class="button secondary" href="./">Ouvrir l’outil <span aria-hidden="true">↗</span></a>
+      </header>
+      <main class="about-main" id="contenu">
+        <section class="about-intro" aria-labelledby="about-title">
+          <p class="eyebrow">À propos du projet</p>
+          <h1 id="about-title">Un peu de couleur.<br><span>Beaucoup plus de clarté.</span></h1>
+          <p class="about-lead">JSON pastel donne une couleur à chaque branche de votre JSON pour vous aider à lire sa structure, explorer ses détails et partager un résultat lisible.</p>
+          <div class="about-author"><span class="author-avatar" aria-hidden="true">NB</span><div>Un outil créé par <a href="https://github.com/NicoB-44" target="_blank" rel="noopener noreferrer">NicoB-44 <span aria-hidden="true">↗</span></a><span class="about-author-note">Simple à ouvrir. Tout se passe dans votre navigateur.</span></div></div>
+          <div class="about-color-strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </section>
+
+        <div class="about-grid">
+          <section class="about-card" aria-labelledby="privacy-title">
+            <span class="about-card-number" aria-hidden="true">01 / Vos données</span>
+            <h2 id="privacy-title">Votre JSON reste chez vous.</h2>
+            <p>Le document est traité localement. L’application ne transmet pas votre JSON et ne le sauvegarde pas. Seuls vos réglages sont mémorisés dans le navigateur.</p>
+            <p>Aucun compte, outil d’analyse d’audience ou service externe n’est intégré à l’application.</p>
+            <p class="about-detail">Le chargement du site nécessite une connexion à son hébergeur, GitHub Pages, qui peut traiter des données de connexion. Consultez la <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">politique de confidentialité de GitHub</a>.</p>
+          </section>
+
+          <section class="about-card" aria-labelledby="contribute-title">
+            <span class="about-card-number" aria-hidden="true">02 / Le projet</span>
+            <h2 id="contribute-title">Une idée pour l’améliorer ?</h2>
+            <p>Un problème, une suggestion ou une amélioration à proposer : le projet accueille vos retours sur GitHub.</p>
+            <p>Les modifications se proposent par pull request. Leur intégration à la version officielle reste à la décision du mainteneur.</p>
+            <div class="about-links">
+              <a href="https://github.com/NicoB-44/json-pastel" target="_blank" rel="noopener noreferrer">Explorer le code <span aria-hidden="true">↗</span></a>
+              <a href="https://github.com/NicoB-44/json-pastel/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Comment contribuer <span aria-hidden="true">↗</span></a>
+              <a href="https://github.com/NicoB-44/json-pastel/issues" target="_blank" rel="noopener noreferrer">Signaler un problème <span aria-hidden="true">↗</span></a>
+            </div>
+          </section>
+
+          <section class="about-card about-license" aria-labelledby="license-title">
+            <div>
+              <span class="about-card-number" aria-hidden="true">03 / Les conditions</span>
+              <h2 id="license-title">Gratuit à utiliser.<br>Même au travail.</h2>
+              <span class="license-tag">MIT + Commons Clause 1.0</span>
+            </div>
+            <div class="about-license-copy">
+              <p>Vous pouvez utiliser, modifier et partager JSON pastel en respectant sa licence et en conservant ses mentions. Le code est disponible ; cette licence n’est pas une licence libre ou open source au sens de l’OSI.</p>
+              <p>La vente au sens de la Commons Clause nécessite une autorisation distincte : cela concerne un produit ou service payant dont la valeur provient entièrement ou substantiellement de l’outil, et peut inclure l’hébergement, le conseil ou le support.</p>
+              <p>Certaines intégrations dans un produit plus large doté de sa propre valeur restent permises. Ce résumé ne remplace pas le texte de la licence.</p>
+              <div class="about-links">
+                <a href="./LICENSE" target="_blank" rel="noopener noreferrer">Lire la licence complète <span aria-hidden="true">↗</span></a>
+                <a href="https://github.com/NicoB-44/json-pastel/issues/new?template=autorisation-commerciale.md" target="_blank" rel="noopener noreferrer">Demander une autorisation <span aria-hidden="true">↗</span></a>
+              </div>
+              <p class="about-detail">Les demandes sur GitHub sont publiques. Décrivez votre besoin sans partager d’informations confidentielles. Une demande ne vaut pas autorisation.</p>
+            </div>
+          </section>
+        </div>
+      </main>
+      <footer class="site-footer">
+        <p>© 2026 <a href="https://github.com/NicoB-44" target="_blank" rel="noopener noreferrer">NicoB-44</a> <span aria-hidden="true">·</span> JSON pastel</p>
+        <nav aria-label="Liens du projet">
+          <a href="./">Ouvrir l’outil</a>
+          <a href="https://github.com/NicoB-44/json-pastel" target="_blank" rel="noopener noreferrer">Code source <span aria-hidden="true">↗</span></a>
+        </nav>
+      </footer>
+    </div>
+  </body>
+</html>

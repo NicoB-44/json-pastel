@@ -1,0 +1,84 @@
+# JSON pastel
+
+**Votre JSON. Un peu plus clair.**
+
+Un outil web pour lire, explorer et partager du JSON avec des couleurs pastel qui révèlent sa structure. Sans installation, sans compte, sans dépendance : le traitement se fait dans votre navigateur.
+
+**[Essayer JSON pastel](https://nicob-44.github.io/json-pastel/)** · [Guide détaillé](docs/GUIDE.md) · [Contribuer](CONTRIBUTING.md) · [À propos](https://nicob-44.github.io/json-pastel/about.html)
+
+![JSON pastel : un document structuré avec des fonds pastel, dans le thème sombre.](docs/images/json-pastel.png)
+
+## Ce que vous pouvez faire
+
+- **Lire la structure** : couleurs hiérarchiques, indentation et repli des objets et tableaux.
+- **Explorer un document** : recherche, profondeur d’affichage réglable et mode plein écran.
+- **Personnaliser le rendu** : palettes, nuances, typographie et thèmes sombre, clair ou automatique.
+- **Partager le résultat** : export PNG 2×, HTML autonome, JSON formaté ou copie enrichie.
+- **Retrouver vos réglages** : sauvegarde dans le navigateur et code de configuration partageable.
+
+Collez votre JSON, déposez un fichier ou cliquez sur **Essayer un exemple** : une expédition fictive mêlant objets, tableaux et sept niveaux de profondeur. Les grands nombres, les clés répétées et les échappements conservent leur écriture d’origine.
+
+## Vos données restent chez vous
+
+Le contenu JSON n’est ni transmis à un serveur ni enregistré par l’application. Seuls les réglages sont conservés dans le stockage local du navigateur ; le code de configuration ne contient jamais votre document.
+
+L’application n’intègre ni outil d’analyse d’audience ni ressource distante. L’hébergement sur GitHub Pages implique toutefois des requêtes pour charger les fichiers du site ; voir la [politique de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+## Lancer en local
+
+Avec **Node.js 20 ou supérieur**, depuis le dossier du projet :
+
+```sh
+node server.mjs
+```
+
+Ouvrez <http://localhost:4173>. Aucune installation de paquet n’est nécessaire. Le serveur écoute uniquement sur votre ordinateur.
+
+Pour choisir un autre port sous PowerShell :
+
+```powershell
+$env:PORT = "4174"
+node server.mjs
+```
+
+## Tests et contributions
+
+```sh
+node --test
+```
+
+Les tests couvrent notamment la validation JSON, la conservation des valeurs, les couleurs, les replis, les exports HTML et les codes de configuration. Le workflow [Tests](.github/workflows/tests.yml) est prévu pour les pull requests et les push sur `main`.
+
+Une idée ou un problème ? [Ouvrez une issue](https://github.com/NicoB-44/json-pastel/issues). Pour proposer une modification, consultez le [guide de contribution](CONTRIBUTING.md). Les contributions passent par une pull request ; leur intégration reste à la décision du mainteneur.
+
+## Limites utiles
+
+- JSON strict : jusqu’à 1 million de caractères, 100 niveaux et 20 000 valeurs/lignes.
+- Fichiers déposés : 3 Mo maximum avant lecture, puis contrôle de la limite de caractères.
+- Export PNG : jusqu’à 16 384 pixels par dimension et 32 millions de pixels au total.
+- La copie enrichie dépend du navigateur et nécessite HTTPS ou localhost.
+- Le document JSON n’est pas restauré au rechargement : pensez à l’exporter.
+
+Voir le [guide détaillé](docs/GUIDE.md) pour le fonctionnement complet.
+
+## Publication sur GitHub Pages
+
+Configuration prévue : **Settings → Pages → Deploy from a branch → main → / (root)**. Le fichier `.nojekyll` permet de servir directement les fichiers statiques, sans compilation. Le serveur Node.js est réservé à l’usage local.
+
+Après activation de Pages, chaque push sur `main` déclenchera une publication. Le workflow de tests est distinct : il ne bloque pas à lui seul un déploiement Pages.
+
+## Auteur
+
+Créé par **[NicoB-44](https://github.com/NicoB-44)**. [Code source](https://github.com/NicoB-44/json-pastel).
+
+## Licence
+
+Copyright (c) 2026 NicoB-44. JSON pastel est proposé sous **licence MIT assortie de la Commons Clause 1.0**, dont le texte complet figure dans [LICENSE](LICENSE). Il s’agit d’un projet à **code source disponible**, et non d’un logiciel libre ou open source au sens de l’OSI.
+
+L’utilisation personnelle et professionnelle est autorisée gratuitement. La modification et le partage sont autorisés sous réserve de respecter la licence et de conserver les mentions requises, y compris la Commons Clause.
+
+La licence n’accorde pas le droit de vendre le logiciel au sens de la Commons Clause : fournir à des tiers, contre rémunération ou autre contrepartie, un produit ou service dont la valeur provient entièrement ou substantiellement de ses fonctionnalités. Cela peut inclure l’hébergement et certaines prestations de conseil ou de support. Ces activités nécessitent une autorisation distincte du titulaire des droits. Certaines intégrations dans un produit plus large doté de sa propre valeur restent permises ; toute activité commerciale utilisant le code n’est donc pas interdite.
+
+Pour un usage nécessitant une autorisation distincte, ouvrez une [demande d’autorisation commerciale](https://github.com/NicoB-44/json-pastel/issues/new?template=autorisation-commerciale.md). Les demandes sont publiques : n’y partagez pas d’informations confidentielles. Une demande ne vaut pas autorisation.
+
+Ce résumé explique la licence sans la remplacer. Voir également les [explications officielles de la Commons Clause](https://commonsclause.com/).

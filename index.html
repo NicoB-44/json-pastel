@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <meta name="description" content="Un outil local pour rendre votre JSON lisible avec des nuances pastel hiérarchiques. Exportez en PNG ou en HTML enrichi.">
+    <title>JSON pastel — La structure prend couleur.</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23CFE6FF'/%3E%3Ctext x='5' y='28' font-size='25' font-family='monospace' fill='%23253042'%3E%7B%7D%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="JSON pastel, accueil">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span>json<span class="brand-soft">pastel</span><span class="brand-dot">.</span></span>
+        </a>
+        <div class="topbar-actions">
+          <span class="local-badge"><span></span>Tout reste dans votre navigateur</span>
+          <button id="theme-toggle" class="icon-button" type="button" aria-label="Thème sombre. Passer au thème clair." title="Thème sombre. Passer au thème clair.">
+            <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"></svg>
+          </button>
+          <div class="export-control">
+            <button id="export-toggle" class="button primary" type="button" aria-expanded="false" aria-controls="export-menu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>
+              Exporter
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <div id="export-menu" class="export-menu" hidden>
+              <button type="button" data-export="png"><strong>Image PNG <span>2×</span></strong><small>Les nuances, au pixel près</small></button>
+              <button type="button" data-export="html"><strong>Document HTML</strong><small>Texte sélectionnable, couleurs préservées</small></button>
+              <button type="button" data-export="rich"><strong>Copier en texte enrichi</strong><small>HTML + JSON brut dans le presse-papiers</small></button>
+              <button type="button" data-export="json"><strong>Fichier JSON</strong><small>Le contenu formaté, sans couleurs</small></button>
+              <p>HTML conserve les fonds et les polices. Le BBCode n’offre pas de compatibilité fiable.</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro" aria-labelledby="page-title">
+          <div>
+            <h1 id="page-title">Votre JSON.<br><span>Un peu plus clair.</span></h1>
+            <p>Collez. C’est formaté. Chaque branche trouve sa nuance.</p>
+          </div>
+          <div id="palette-card" class="palette-card">
+            <div id="hero-palette" class="palette-swatches" aria-hidden="true"></div>
+            <span id="palette-caption">Une infinité de nuances.</span>
+          </div>
+        </section>
+
+        <section id="workspace" class="workspace" aria-label="Éditeur JSON">
+          <button id="source-toggle" class="icon-button small source-toggle" type="button" aria-label="Masquer Votre JSON" title="Masquer Votre JSON" aria-controls="source-panel" aria-expanded="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <div id="source-panel" class="source-panel">
+            <div class="panel-toolbar">
+              <button id="clear" class="text-button" type="button">Effacer</button>
+            </div>
+            <div class="source-area">
+              <label class="sr-only" for="json-input">Collez ou déposez votre JSON ici</label>
+              <textarea id="json-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Collez votre JSON ou déposez un fichier…&#10;&#10;{&#10;  &quot;bonjour&quot;: &quot;le monde&quot;&#10;}" aria-describedby="local-privacy input-hint keyboard-hint error-message"></textarea>
+              <span id="keyboard-hint" class="sr-only">Tab insère une indentation. Maj+Tab revient au contrôle précédent. Échap puis Tab passe au contrôle suivant.</span>
+              <div id="empty-source" class="paste-prompt">
+                <span class="paste-symbol" aria-hidden="true">{ }</span>
+                <strong>Collez votre JSON ou déposez un fichier.</strong>
+                <span id="local-privacy">Votre JSON reste dans ce navigateur.</span>
+                <button id="example" class="button secondary" type="button">Essayer un exemple <span aria-hidden="true">↗</span></button>
+              </div>
+            </div>
+            <div class="source-footer" id="input-hint">
+              <span title="Tab indente. Maj+Tab sort vers l’arrière ; Échap puis Tab sort vers l’avant."><kbd>Ctrl</kbd> + <kbd>V</kbd> · <kbd>Échap</kbd> puis <kbd>Tab</kbd> pour sortir</span>
+              <span id="input-size">0 octet</span>
+            </div>
+          </div>
+
+          <div class="preview-panel">
+            <div class="panel-toolbar">
+              <div class="header-search">
+                <div class="search-control">
+                  <label class="sr-only" for="line-search">Recherche littérale, insensible à la casse</label>
+                  <input id="line-search" type="text" placeholder="Rechercher…" autocomplete="off" spellcheck="false">
+                  <button id="search-toggle" class="icon-button small search-action" type="button" aria-label="Placer le curseur dans la recherche" title="Placer le curseur dans la recherche" aria-controls="line-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="preview-actions">
+                <button id="hierarchy-toggle" class="hierarchy-toggle" type="button" role="switch" aria-checked="true" aria-label="Coloration hiérarchique" title="Désactiver les fonds hiérarchiques">
+                  <span class="switch-track" aria-hidden="true"><span></span></span><span class="switch-label">Hiérarchie</span>
+                </button>
+                <div class="depth-control" role="group" aria-label="Niveau maximal de dépliage">
+                  <label for="max-level">Profondeur</label>
+                  <button id="depth-minus" type="button" aria-label="Réduire le niveau maximal" title="Réduire le niveau maximal" disabled>−</button>
+                  <input id="max-level" type="number" min="0" max="100" step="1" placeholder="—" disabled>
+                  <button id="depth-plus" type="button" aria-label="Augmenter le niveau maximal" title="Augmenter le niveau maximal" disabled>+</button>
+                </div>
+                <button id="copy-json" class="icon-button small" type="button" title="Copier le JSON complet formaté" aria-label="Copier le JSON complet formaté" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>
+                </button>
+                <button id="workspace-fullscreen" class="icon-button small" type="button" title="Activer le plein écran" aria-label="Activer le plein écran" aria-pressed="false" aria-controls="workspace">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>
+                </button>
+              </div>
+            </div>
+            <div id="preview-scroll" class="preview-scroll">
+              <div id="preview" class="json-preview" aria-label="JSON formaté avec coloration hiérarchique"></div>
+              <div id="search-empty" class="search-empty" role="status" hidden>Aucune ligne correspondante.</div>
+              <div id="empty-preview" class="empty-preview">
+                <div class="empty-tree" aria-hidden="true"><div>{</div><div><span></span><b></b><b></b></div><div><span></span><span></span><b></b></div><div><span></span><b></b><b></b></div><div>}</div></div>
+                <strong>La clarté est juste à côté.</strong>
+                <span>Votre JSON s’habillera de couleurs ici.</span>
+              </div>
+              <div id="error-message" class="error-message" role="alert" hidden></div>
+            </div>
+            <div class="preview-footer">
+              <span id="format-status" role="status"><span class="status-dot"></span>Prêt à accueillir votre JSON</span>
+              <span id="search-count" role="status" hidden></span>
+              <span id="depth-status"></span>
+            </div>
+          </div>
+        </section>
+
+        <details id="settings" class="settings" aria-labelledby="settings-title">
+          <summary class="settings-heading">
+            <span class="settings-heading-label"><span class="eyebrow">À VOTRE NUANCE</span><span id="settings-title" class="settings-title">Paramétrage</span></span>
+            <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </summary>
+          <div class="settings-content">
+          <div class="settings-utility">
+            <p id="save-status" class="save-status" role="status">Sauvegarde automatique sur cet appareil</p>
+            <button id="reset-settings" class="button secondary" type="button">Réinitialiser</button>
+          </div>
+          <div class="settings-grid">
+            <div class="settings-card palette-settings">
+              <div class="settings-card-title">
+                <h3>Nuancier</h3>
+                <div class="palette-actions">
+                  <button id="randomize-palette" class="text-button" type="button" title="Générer le même nombre de teintes pastel avec saturation et luminosité similaires">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3" stroke-linecap="round"/></svg>Aléatoire
+                  </button>
+                </div>
+              </div>
+              <div id="palette-preview" class="palette-preview" aria-label="Nuancier actuel"></div>
+              <div id="palette-editor" class="palette-editor" role="list" aria-label="Couleurs du nuancier, dans l’ordre"></div>
+              <p id="palette-reorder-help" class="field-hint">Glissez une poignée pour changer l’ordre. Le trait vertical indique l’insertion avant le lâcher. Au clavier : flèches gauche / droite sur la poignée.</p>
+              <label class="field-label" for="palette-hex">Liste des valeurs HEX</label>
+              <div class="field-with-button"><input id="palette-hex" class="settings-input mono" type="text" spellcheck="false" aria-describedby="palette-help palette-error"><button id="copy-palette" class="button secondary" type="button">Copier</button><button id="apply-palette" class="button secondary" type="button">Appliquer</button></div>
+              <p id="palette-help" class="field-hint">1 à 24 couleurs, séparées par des espaces, virgules ou points-virgules.</p>
+              <p id="palette-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <div class="settings-card">
+              <h3>Profondeur</h3>
+              <p class="field-hint">Les nuances suivent la profondeur maximale de tout le JSON.</p>
+              <div class="range-table">
+                <span></span><span>Départ</span><span>Fin</span>
+                <span>Saturation</span>
+                <label class="number-field"><input type="number" id="saturationStart" data-config-number="saturationStart" min="0" max="250" step="1" aria-label="Saturation de départ"><span>%</span></label>
+                <label class="number-field"><input type="number" id="saturationEnd" data-config-number="saturationEnd" min="0" max="250" step="1" aria-label="Saturation de fin"><span>%</span></label>
+                <div class="dual-range" data-intensity-range="saturation">
+                  <div class="dual-range-lane">
+                    <div class="dual-range-track"><div class="dual-range-fill"></div></div>
+                    <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Saturation — Départ" aria-valuemin="0" aria-valuemax="250" aria-valuenow="100" aria-valuetext="100 % — Départ"></div>
+                    <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Saturation — Fin" aria-valuemin="0" aria-valuemax="250" aria-valuenow="50" aria-valuetext="50 % — Fin"></div>
+                  </div>
+                </div>
+                <span>Luminosité</span>
+                <label class="number-field"><input type="number" id="brightnessStart" data-config-number="brightnessStart" min="0" max="250" step="1" aria-label="Luminosité de départ"><span>%</span></label>
+                <label class="number-field"><input type="number" id="brightnessEnd" data-config-number="brightnessEnd" min="0" max="250" step="1" aria-label="Luminosité de fin"><span>%</span></label>
+                <div class="dual-range" data-intensity-range="brightness">
+                  <div class="dual-range-lane">
+                    <div class="dual-range-track"><div class="dual-range-fill"></div></div>
+                    <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Luminosité — Départ" aria-valuemin="0" aria-valuemax="250" aria-valuenow="100" aria-valuetext="100 % — Départ"></div>
+                    <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Luminosité — Fin" aria-valuemin="0" aria-valuemax="250" aria-valuenow="200" aria-valuetext="200 % — Fin"></div>
+                  </div>
+                </div>
+              </div>
+              <p id="intensity-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <div class="settings-card">
+              <h3>Affichage</h3>
+              <div class="display-settings">
+                <label for="settings-theme">Thème</label><select id="settings-theme" class="settings-input"><option value="dark">Sombre</option><option value="light">Clair</option><option value="system">Automatique</option></select>
+                <label for="indent">Indentation</label><label class="number-field"><input id="indent" data-config-number="indent" type="number" min="1" max="8" step="1"><span>esp.</span></label>
+                <label for="fontSize">Taille du texte</label><label class="number-field"><input id="fontSize" data-config-number="fontSize" type="number" min="10" max="24" step="1"><span>px</span></label>
+                <label for="lineHeight">Interligne</label><label class="number-field"><input id="lineHeight" data-config-number="lineHeight" type="number" min="14" max="44" step="1"><span>px</span></label>
+                <label for="cornerRadius">Rayon des coins</label><label class="number-field"><input id="cornerRadius" data-config-number="cornerRadius" type="number" min="2" max="12" step="1"><span>px</span></label>
+              </div>
+              <label class="checkbox-field"><input id="auto-minimize" type="checkbox" checked>Afficher automatiquement l’aperçu après un collage ou un dépôt valide (plein écran sur mobile)</label>
+              <label class="checkbox-field"><input id="rounded-lines" type="checkbox" checked>Arrondir les blocs colorés</label>
+              <p id="display-error" class="field-error" role="alert" hidden></p>
+            </div>
+            <div class="settings-card">
+              <div class="settings-card-title"><h3>Coloration syntaxique</h3><span id="syntax-theme-label" class="field-hint">Thème sombre</span></div>
+              <p class="field-hint">Couleurs de police du thème actif, indépendantes des fonds.</p>
+              <div id="syntax-editor" class="syntax-editor"></div>
+            </div>
+          </div>
+          <div class="settings-card config-card">
+            <div class="settings-card-title"><h3>Votre configuration, en un code</h3><span class="config-version">JP6</span></div>
+            <p class="field-hint">Palette, intensités, affichage, thème et replis. Aucun contenu JSON. Copiez ce code pour sauvegarder ; collez-en un puis chargez-le pour tout restaurer.</p>
+            <label class="sr-only" for="config-code">Code de configuration</label>
+            <div class="field-with-button"><input id="config-code" class="settings-input mono" type="text" spellcheck="false" autocomplete="off" aria-describedby="config-error"><button id="copy-config" class="button secondary" type="button">Copier</button><button id="load-config" class="button primary" type="button">Charger</button></div>
+            <p id="config-error" class="field-error" role="alert" hidden></p>
+          </div>
+          </div>
+        </details>
+      </main>
+      <footer class="site-footer">
+        <p>JSON pastel <span aria-hidden="true">·</span> Par <a href="https://github.com/NicoB-44" target="_blank" rel="noopener noreferrer">NicoB-44</a></p>
+        <nav aria-label="Liens du projet">
+          <a href="https://github.com/NicoB-44/json-pastel" target="_blank" rel="noopener noreferrer">Code source <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/NicoB-44/json-pastel/issues" target="_blank" rel="noopener noreferrer">Signaler un problème <span aria-hidden="true">↗</span></a>
+          <a href="./about.html" target="_blank" rel="noopener noreferrer" aria-label="À propos (nouvel onglet)">À propos <span aria-hidden="true">↗</span></a>
+        </nav>
+      </footer>
+    </div>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </body>
+</html>

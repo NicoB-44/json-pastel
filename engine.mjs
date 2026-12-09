@@ -1,0 +1,341 @@
+import { DEFAULT_CONFIG } from "./config.mjs";
+
+export const PALETTE = DEFAULT_CONFIG.palette;
+export const MAX_LENGTH = 1_000_000;
+export const MAX_LINES = 20_000;
+export const MAX_DEPTH = 100;
+
+export class JsonError extends Error {
+  constructor(message, source, position) {
+    const before = source.slice(0, position);
+    const line = before.split("\n").length;
+    const column = position - before.lastIndexOf("\n");
+    super(`${message} — ligne ${line}, colonne ${column}.`);
+    this.name = "JsonError";
+    this.position = position;
+  }
+}
+
+// Keep original lexemes: JSON.parse/stringify would round large numbers and drop duplicate keys.
+export function parseJson(source) {
+  if (source.length > MAX_LENGTH) throw new Error("Le JSON dépasse la limite de 1 000 000 de caractères.");
+  let position = 0;
+  let nodes = 0;
+  const fail = (message) => { throw new JsonError(message, source, position); };
+  const whitespace = () => { while (position < source.length && /[ \t\r\n]/.test(source[position])) position++; };
+  const string = () => {
+    const start = position++;
+    while (position < source.length) {
+      const character = source[position++];
+      if (character === '"') return source.slice(start, position);
+      if (character.charCodeAt(0) < 32) fail("Caractère de contrôle interdit dans une chaîne");
+      if (character === "\\") {
+        const escape = source[position++];
+        if (escape === "u") {
+          if (!/^[0-9a-fA-F]{4}$/.test(source.slice(position, position + 4))) fail("Échappement Unicode invalide");
+          position += 4;
+        } else if (!escape || !'"\\/bfnrt'.includes(escape)) fail("Échappement invalide");
+      }
+    }
+    fail("Chaîne non terminée");
+  };
+  const value = (depth) => {
+    whitespace();
+    if (depth > MAX_DEPTH) fail(`La profondeur dépasse ${MAX_DEPTH} niveaux`);
+    if (++nodes > MAX_LINES) fail(`Le JSON dépasse la limite de ${MAX_LINES.toLocaleString("fr-FR")} valeurs`);
+    const character = source[position];
+    if (character === "{" || character === "[") {
+      const type = character === "{" ? "object" : "array";
+      const close = character === "{" ? "}" : "]";
+      const children = [];
+      position++;
+      whitespace();
+      if (source[position] === close) {
+        position++;
+        return { type, children, height: 0 };
+      }
+      while (position < source.length) {
+        let key;
+        if (type === "object") {
+          if (source[position] !== '"') fail("Une clé entre guillemets est attendue");
+          key = string();
+          whitespace();
+          if (source[position++] !== ":") fail("Un deux-points est attendu après la clé");
+        }
+        const child = value(depth + 1);
+        children.push({ key, node: child });
+        whitespace();
+        if (source[position] === close) {
+          position++;
+          return { type, children, height: 1 + Math.max(...children.map((child) => child.node.height)) };
+        }
+        if (source[position++] !== ",") fail(`Une virgule ou « ${close} » est attendue`);
+        whitespace();
+        if (source[position] === close) fail("Les virgules finales ne sont pas autorisées en JSON");
+      }
+      fail(`Le bloc doit se terminer par « ${close} »`);
+    }
+    if (character === '"') return { type: "string", text: string(), height: 0 };
+    const remainder = source.slice(position);
+    const match = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/.exec(remainder);
+    if (!match) fail(position >= source.length ? "Une valeur JSON est attendue" : "Valeur JSON invalide");
+    const text = match[0];
+    position += text.length;
+    return { type: text === "null" ? "null" : text === "true" || text === "false" ? "boolean" : "number", text, height: 0 };
+  };
+  whitespace();
+  if (position === source.length) fail("Collez une valeur JSON");
+  const root = value(0);
+  whitespace();
+  if (position !== source.length) fail("Caractères inattendus après la valeur");
+  return root;
+}
+
+function rgbToHsl(r, g, b) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+  let hue = 0;
+  if (delta) {
+    if (max === r) hue = ((g - b) / delta) % 6;
+    else if (max === g) hue = (b - r) / delta + 2;
+    else hue = (r - g) / delta + 4;
+    hue = (hue * 60 + 360) % 360;
+  }
+  return { h: hue, s: delta === 0 ? 0 : delta / (1 - Math.abs(2 * lightness - 1)) * 100, l: lightness * 100 };
+}
+
+export function hexToHsl(hex) {
+  return rgbToHsl(...[1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255));
+}
+
+function hslToRgb(hue, saturation, lightness) {
+  const l = lightness / 100;
+  const amplitude = saturation / 100 * Math.min(l, 1 - l);
+  return [0, 8, 4].map((offset) => {
+    const step = (offset + hue / 30) % 12;
+    return l - amplitude * Math.max(-1, Math.min(step - 3, 9 - step, 1));
+  });
+}
+
+export function randomPalette(random = Math.random, count = 5) {
+  if (!Number.isInteger(count) || count < 1 || count > 24) {
+    throw new Error("Un nuancier aléatoire doit contenir entre 1 et 24 couleurs.");
+  }
+  let hueValue = random() * 255;
+  const baseStep = 24 + random() * 103;
+  const humanization = 2 + random() * 10;
+  const saturationBase = 44 + random() * 40;
+  const lightnessBase = 73 + random() * 17;
+  return Array.from({ length: count }, (_, index) => {
+    if (index > 0) {
+      const step = Math.max(24, Math.min(127, baseStep + (random() - .5) * humanization * 2));
+      hueValue = (hueValue + step) % 255;
+    }
+    const saturation = Math.max(35, Math.min(95, saturationBase + (random() - .5) * 22));
+    const lightness = Math.max(66, Math.min(96, lightnessBase + (random() - .5) * 12));
+    const channels = hslToRgb(hueValue * 360 / 255, saturation, lightness);
+    return "#" + channels.map((channel) => Math.round(channel * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+  });
+}
+
+const anchors = PALETTE.map(hexToHsl);
+const mix = (start, end, ratio) => start + (end - start) * ratio;
+// This RYB hue wheel routes yellow-to-blue through green instead of red/magenta.
+const rgbHueAnchors = [0, 30, 60, 90, 120, 180, 240, 270, 300, 360];
+const rybHueAnchors = [0, 60, 120, 150, 180, 210, 240, 300, 330, 360];
+const interpolateHue = (from, to, ratio) => (from + (((to - from + 540) % 360) - 180) * ratio + 360) % 360;
+
+function mapHue(hue, fromAnchors, toAnchors) {
+  const normalized = ((hue % 360) + 360) % 360;
+  for (let index = 0; index < fromAnchors.length - 1; index++) {
+    if (normalized <= fromAnchors[index + 1]) {
+      const ratio = (normalized - fromAnchors[index]) / (fromAnchors[index + 1] - fromAnchors[index]);
+      return mix(toAnchors[index], toAnchors[index + 1], ratio);
+    }
+  }
+  return toAnchors.at(-1);
+}
+
+export function interpolateColor(from, to, ratio) {
+  const t = Math.max(0, Math.min(1, ratio));
+  if (t === 0) return { ...from };
+  if (t === 1) return { ...to };
+  const fromHue = mapHue(from.h, rgbHueAnchors, rybHueAnchors);
+  const toHue = mapHue(to.h, rgbHueAnchors, rybHueAnchors);
+  const rybHue = interpolateHue(fromHue, toHue, t);
+  return {
+    h: mapHue(rybHue, rybHueAnchors, rgbHueAnchors),
+    s: mix(from.s, to.s, t),
+    l: mix(from.l, to.l, t),
+  };
+}
+
+export function paletteAt(ratio, colors = anchors) {
+  if (colors.length === 1) return { ...colors[0] };
+  const position = Math.max(0, Math.min(1, ratio)) * (colors.length - 1);
+  const index = Math.min(Math.floor(position), colors.length - 2);
+  const fraction = position - index;
+  return interpolateColor(colors[index], colors[index + 1], fraction);
+}
+
+export function intensityAt(depth, maxDepth, config = DEFAULT_CONFIG) {
+  const ratio = maxDepth === 0 ? 0 : Math.min(1, Math.max(0, depth / maxDepth));
+  return {
+    saturation: mix(config.saturationStart, config.saturationEnd, ratio) / 100,
+    brightness: mix(config.brightnessStart, config.brightnessEnd, ratio) / 100,
+  };
+}
+
+export function backgroundColor(base, intensity, theme) {
+  const brightness = intensity.brightness;
+  // Preserve the adapted light-theme curve from 25% upward, extending it smoothly to black at 0%.
+  const ratio = Math.max(.25, brightness) - 1;
+  const lightness = theme === "dark"
+    ? Math.min(100, (8.5 + base.l * .06) * brightness)
+    : Math.min(99, Math.max(2, 100 - (100 - base.l) * (1 - .55 * ratio))) * Math.min(1, brightness / .25);
+  const saturation = Math.min(100, base.s * intensity.saturation * (theme === "dark" ? .42 : 1));
+  return `hsl(${base.h.toFixed(2)} ${saturation.toFixed(2)}% ${lightness.toFixed(2)}%)`;
+}
+
+export const SYNTAX = DEFAULT_CONFIG.syntax;
+export const surfaceColor = (theme) => theme === "dark" ? "#191c20" : "#ffffff";
+
+export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapsed = new Map(), config = DEFAULT_CONFIG } = {}) {
+  const lines = [];
+  const colors = config.palette.map(hexToHsl);
+  const rootBase = colors[0];
+  const indentation = " ".repeat(config.indent);
+  const roundBlock = (start, roundTop, roundBottom) => {
+    if (!config.roundedLines) return;
+    if (roundTop) lines[start].roundTop = true;
+    if (roundBottom) lines[lines.length - 1].roundBottom = true;
+  };
+  const add = (tokens, context, ancestors, path, kind = "value", container = null) => {
+    if (lines.length >= MAX_LINES) throw new Error(`L’aperçu dépasse la limite de ${MAX_LINES.toLocaleString("fr-FR")} lignes.`);
+    const background = config.hierarchicalColors === false
+      ? surfaceColor(theme)
+      : backgroundColor(context.base, intensityAt(context.level, context.maxDepth, config), theme);
+    lines.push({
+      lineNumber: lines.length + 1,
+      path,
+      kind,
+      tokens,
+      background,
+      indents: ancestors.map((ancestor) => ({ text: indentation, background: ancestor.background })),
+      underlay: ancestors.at(-1)?.background ?? surfaceColor(theme),
+      text: indentation.repeat(ancestors.length) + tokens.map((token) => token.text).join(""),
+      container,
+    });
+    return { background };
+  };
+  const token = (text, type = "punctuation") => ({ text, type, color: config.syntax[theme][type] });
+  const walk = (node, key, comma, context, ancestors, path, roundTop, roundBottom) => {
+    const blockStart = lines.length;
+    const prefix = key === undefined ? [] : [token(key, "key"), token(": ")];
+    const suffix = comma ? [token(",")] : [];
+    if (node.type !== "object" && node.type !== "array") {
+      add([...prefix, token(node.text, node.type), ...suffix], context, ancestors, path);
+      roundBlock(blockStart, roundTop, roundBottom);
+      return;
+    }
+    const open = node.type === "object" ? "{" : "[";
+    const close = node.type === "object" ? "}" : "]";
+    if (!node.children.length) {
+      add([...prefix, token(open + close), ...suffix], context, ancestors, path);
+      roundBlock(blockStart, roundTop, roundBottom);
+      return;
+    }
+    const folded = collapsed.has(path) ? collapsed.get(path) : ancestors.length > maxLevel;
+    const container = {
+      path,
+      depth: ancestors.length,
+      expanded: !folded,
+      count: node.children.length,
+      label: key === undefined ? path === "0" ? "racine" : `élément ${Number(path.split(".").at(-1)) + 1}` : JSON.parse(key),
+    };
+    if (folded) {
+      add([...prefix, token(`${open} … ${close}`), ...suffix], context, ancestors, path, "collapsed", container);
+      roundBlock(blockStart, roundTop, roundBottom);
+      return;
+    }
+    const ancestor = add([...prefix, token(open)], context, ancestors, path, "open", container);
+    node.children.forEach((child, index) => {
+      const intervalSize = (context.end - context.start) / node.children.length;
+      const start = context.start + intervalSize * index;
+      const end = context.start + intervalSize * (index + 1);
+      const rootSiblings = ancestors.length === 0;
+      const childContext = {
+        start,
+        end,
+        base: paletteAt(start, colors),
+        level: rootSiblings ? 0 : context.level + 1,
+        maxDepth: rootSiblings ? root.height : context.maxDepth,
+      };
+      walk(
+        child.node,
+        child.key,
+        index < node.children.length - 1,
+        childContext,
+        [...ancestors, ancestor],
+        `${path}.${index}`,
+        index === 0,
+        index === node.children.length - 1,
+      );
+    });
+    add([token(close), ...suffix], context, ancestors, path, "close");
+    roundBlock(blockStart, roundTop, roundBottom);
+  };
+  walk(root, undefined, false, { base: rootBase, start: 0, end: 1, level: 0, maxDepth: root.height }, [], "0", true, true);
+  return {
+    lines,
+    text: lines.map((line) => line.text).join("\n"),
+    depth: root.height,
+    fontSize: config.fontSize,
+    lineHeight: config.lineHeight,
+    roundedLines: config.roundedLines,
+    cornerRadius: config.cornerRadius,
+  };
+}
+
+export function filterTreeLines(lines, query) {
+  const term = query.trim().toLowerCase();
+  if (!term) return { lines, matchCount: 0 };
+
+  const matches = lines.map((line) => line.text.toLowerCase().includes(term));
+  const contextPaths = new Set();
+  lines.forEach((line, index) => {
+    if (!matches[index]) return;
+    if (line.kind === "open" || line.kind === "close") contextPaths.add(line.path);
+    let separator = line.path.lastIndexOf(".");
+    while (separator !== -1) {
+      const parentPath = line.path.slice(0, separator);
+      contextPaths.add(parentPath);
+      separator = parentPath.lastIndexOf(".");
+    }
+  });
+  return {
+    lines: lines.filter((line, index) => matches[index] || (contextPaths.has(line.path) && (line.kind === "open" || line.kind === "close"))),
+    matchCount: matches.filter(Boolean).length,
+  };
+}
+
+export const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+
+export function richHtml(model, theme = "dark", standalone = true) {
+  const background = surfaceColor(theme);
+  const content = model.lines.map((line) => {
+    const indentation = line.indents.map((indent) => `<span style="display:block;flex:0 0 auto;background-color:${indent.background};white-space:pre;">${indent.text}</span>`).join("");
+    const text = line.tokens.map((token) => `<span style="color:${token.color};">${escapeHtml(token.text)}</span>`).join("");
+    const corners = line.roundTop || line.roundBottom
+      ? `${line.roundTop ? `border-top-left-radius:${model.cornerRadius}px;` : ""}${line.roundBottom ? `border-bottom-left-radius:${model.cornerRadius}px;` : ""}`
+      : "";
+    return `<span style="display:flex;min-height:${model.lineHeight}px;white-space:pre;background-color:${line.underlay};">${indentation}<span style="display:block;flex:1;background-color:${line.background};white-space:pre;padding:0 18px 0 4px;${corners}">${text}</span></span>`;
+  }).join("");
+  const fragment = `<pre style="margin:0;padding:24px;background-color:${background};font-family:Consolas,'Liberation Mono',monospace;font-size:${model.fontSize}px;line-height:${model.lineHeight}px;white-space:pre;width:max-content;min-width:100%;box-sizing:border-box;">${content}</pre>`;
+  if (!standalone) return fragment;
+  return `<!doctype html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="${theme}"><title>JSON pastel — Export</title></head>
+<body style="margin:0;background-color:${background};">${fragment}</body></html>`;
+}

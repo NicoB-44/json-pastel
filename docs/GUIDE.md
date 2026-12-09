@@ -1,0 +1,75 @@
+# Guide de JSON pastel
+
+[Retour à la présentation](../README.md) · [Ouvrir l’outil](https://nicob-44.github.io/json-pastel/)
+
+Les réglages, les nuances et les exports en détail.
+
+## Saisie et fichiers
+
+Le bouton **Essayer un exemple** charge une expédition fictive avec des objets, des tableaux et sept niveaux de profondeur (racine au niveau 0). Sur mobile, l’exemple ouvre l’aperçu en plein écran. Avec le réglage automatique activé, un collage ou un dépôt de fichier valide fait de même. Touchez **Modifier le JSON** pour reprendre la saisie.
+
+Un fichier de plus de **3 Mo** est refusé avant lecture. Après décodage UTF-8, le document reste limité à **1 million de caractères**. Une saisie, un effacement ou un nouveau dépôt annule l’effet d’une lecture précédente encore en cours : son résultat ne peut pas écraser le contenu plus récent.
+
+Dans la zone JSON, **Tab** insère une indentation. **Maj+Tab** revient au contrôle précédent ; **Échap puis Tab** passe au contrôle suivant. Les autres contrôles utilisent la navigation habituelle du navigateur.
+
+## Nuances
+
+Palette : `#F7C8D8`, `#FAD7F0`, `#CFE6FF`, `#D7F7F0`, `#FFF1C9`.
+
+La racine utilise toujours la première couleur du nuancier. Pour N enfants, l’intervalle de couleur du parent est partagé en N segments à l’aide de N+1 bornes ; chaque enfant reçoit la couleur de départ de son segment. Les teintes intermédiaires utilisent une roue RYB définie par correspondance de hue avec la roue RVB : rouge → orange → jaune → vert → bleu → violet. Le jaune et le bleu passent ainsi par le vert plutôt que par le rouge/magenta. La saturation et la luminosité s’interpolent linéairement en HSL.
+
+Chaque enfant hérite du segment qui lui est attribué, et ses propres enfants le subdivisent à leur tour. Cela répartit les couleurs sur toute l’échelle sans reboucler de la dernière couleur à la première. Avec un seul enfant, il reçoit la couleur au début de l’intervalle de son parent. Saturation et luminosité suivent les mêmes positions sur l’échelle ; aucun sous-bloc ne repart sur le nuancier complet.
+
+Le réglage **Profondeur** utilise l’échelle **globale** : la profondeur maximale absolue du JSON détermine les pas d’intensité pour toutes les branches. Par défaut : saturation (100 % → 50 %) et luminosité (100 % → 200 %). La luminosité est remappée dans une plage adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
+
+Le thème est sombre par défaut. Le bouton alterne sombre, clair et automatique (réagit au système). La préférence est mémorisée localement, si le navigateur le permet.
+
+Le toggle **Hiérarchie** de la barre d’aperçu active ou désactive tous les fonds hiérarchiques, indentation comprise. La coloration syntaxique et les replis restent actifs. Les exports reprennent ce choix ; réactiver le toggle restaure les mêmes nuances.
+
+## Paramétrage et sauvegarde
+
+La section **Paramétrage**, en bas de page, est **repliée par défaut**. Cliquer sur son en-tête (ou Entrée/Espace au clavier) ouvre les réglages sans réinitialiser leurs valeurs. Le bouton **Réinitialiser** remet les paramètres à leurs valeurs par défaut sans modifier le mode d’affichage choisi (panneau source ouvert ou sortie seule).
+
+Le nuancier se visualise et se modifie directement : sélecteurs de couleur, champs HEX, ajout via le bouton **+** après la dernière couleur et suppression (1 à 24 couleurs, une couleur au minimum). La liste HEX se copie ou se remplace ; **Appliquer** accepte les formats `#RVB`, `#RRVVBB` et les séparateurs espace, virgule ou point-virgule. Une liste invalide ne modifie pas la palette active.
+
+Glisser-déposer une **poignée** change l’ordre des couleurs. Un **trait vertical** prévisualise l’emplacement d’insertion avant le lâcher, y compris si les couleurs occupent plusieurs lignes. Le déplacement fonctionne aussi au tactile ; au clavier, utiliser les flèches gauche/droite sur une poignée (Début/Fin pour les extrémités). Le nouvel ordre est appliqué à l’aperçu JSON, au nuancier, à la liste HEX et au code de configuration seulement après le dépôt. Un dépôt à l’extérieur ou Échap annule le déplacement.
+
+Le bouton **Aléatoire** remplace les couleurs par le **même nombre de teintes pastel**. Il choisit un offset et un pas de hue de base sur une échelle cyclique de 0 à 255, puis applique ce pas à chaque couleur modulo 255. Le pas est humanisé à chaque étape tout en restant entre 24 et 127 : les hues peuvent se répéter et ne sont pas forcés à couvrir tout le cercle, mais deux couleurs successives ne deviennent pas trop proches. La saturation (base 44 à 84 %, variation de ±11 %) et la luminosité (base 73 à 90 %, variation de ±6 %) ont aussi de petites variations par couleur. L’aperçu, la liste HEX et la sauvegarde se mettent à jour ensemble ; les autres réglages ne changent pas.
+
+La saturation et la luminosité ont chacune deux valeurs indépendantes **Départ / Fin de 0 à 250 %**. Le curseur double et les champs numériques sont synchronisés ; ses poignées Départ et Fin sont distinctes et peuvent se croiser (elles ne représentent pas un minimum et un maximum). Le mode d’échelle détermine la profondeur utilisée pour calculer les pas linéaires. La saturation règle l’intensité HSL des couleurs (0 % = gris, 100 % = valeur de base). La luminosité est adaptée au thème ; 0 % produit du noir. Les valeurs sont bornées à la plage d’affichage des couleurs. Les couleurs syntaxiques ne sont pas filtrées. Les réglages personnalisés peuvent diminuer le contraste de lecture.
+
+L’amplitude des nuances enfants est fixe à **100 %** et n’apparaît plus dans les réglages. L’interpolation reste limitée au segment attribué à chaque bloc ; elle ne repart jamais sur le nuancier complet. Les anciens codes de configuration restent compatibles : leur ancien champ `hueSpread` est normalisé à 100 au chargement comme à la sauvegarde.
+
+Indentation (1 à 8 espaces), taille de texte, interligne, rayon des coins (2 à 12 px, 5 px par défaut), couleurs syntaxiques de chaque thème, thème, rétraction automatique et arrondi des blocs colorés sont également réglables dans **Affichage**. Un retrait fixe de 4 px sépare la couleur du premier caractère, y compris au niveau 0. L’arrondi suit le bord d’indentation des lignes ; les angles ne sont appliqués qu’aux limites extérieures des groupes de frères, jamais entre deux éléments du même niveau. Les creux prennent la couleur du parent et le bord droit reste carré. L’arrondi est activé par défaut et repris dans les exports HTML et PNG.
+
+Le code `JP6.…` est un **encodage réversible versionné**, accompagné d’une somme de contrôle de corruption (pas un chiffrement ni une signature de sécurité). Il représente la totalité des réglages, y compris le mode d’échelle, coloration hiérarchique, arrondi et son rayon, niveau maximal, replis manuels et visibilité du panneau source, **jamais le document JSON**. Les codes JP1 à JP5 restent chargeables : les anciens codes sans rayon adoptent 5 px par défaut ; ceux antérieurs à JP5 activent aussi l’arrondi. Les anciens codes JP1 conservent leur migration de « contraste » vers saturation ; JP1 et JP2 adoptent « Dynamique ». **Copier** sauvegarde le code actuel ; coller un code et cliquer **Charger** restaure les réglages après validation complète. Un code invalide ne change rien. Les réglages sont aussi mémorisés dans le navigateur, sans sauvegarde du JSON ; au rechargement sans document, le panneau source est ouvert et les replis manuels sont effacés.
+
+La sauvegarde automatique utilise **localStorage**, plutôt que des cookies : les réglages ne sont pas joints aux requêtes HTTP, restent sur cet appareil pour cette origine (adresse et port), et sont restaurés au rechargement. Le statut de sauvegarde est visible dans les paramètres. Si le navigateur bloque le stockage ou si son quota est atteint, un message explicite invite à copier le code de configuration.
+
+Après un **collage valide** ou le dépôt d’un fichier, le panneau « Votre JSON » se rétracte vers la droite. Un **unique bouton à l’extrémité gauche de l’éditeur** permet de le masquer/restaurer sans perdre le texte : chevron lorsque le panneau est ouvert, icône de panneau latéral lorsqu’il est masqué. Le bouton reste accessible dans les deux états. Les collages et fichiers JSON invalides gardent le panneau ouvert pour correction. Déposez un seul fichier à la fois dans la zone de saisie ; son contenu est lu localement et passe par la même validation que le texte collé. L’animation utilise une accélération et une décélération souples et respecte la préférence système de réduction des animations. La rétraction automatique peut être désactivée.
+
+## Plein écran de l’éditeur
+
+Le bouton d’agrandissement dans l’en-tête du JSON active un mode plein écran **dans la page** : l’éditeur occupe tout le viewport, le reste de l’interface est masqué et l’aperçu utilise toute la hauteur disponible. Le panneau source est masqué par défaut dans cette vue, mais reste affichable avec son bouton. En quittant le plein écran, la visibilité choisie avant d’y entrer est restaurée. Cliquer à nouveau ou appuyer sur **Échap** revient à la page et à son défilement précédents, sans modifier le JSON, les replis ni la configuration. Ce mode d’affichage est temporaire et n’est pas enregistré.
+
+## Replis
+
+Le champ de recherche dans l’en-tête de l’aperçu filtre les lignes sur une correspondance littérale, insensible à la casse. Les résultats incluent leurs lignes parentes et les délimiteurs de leurs blocs pour garder le contexte ; la recherche parcourt aussi les éléments repliés sans changer leurs replis. Effacer ou fermer la recherche restaure l’affichage habituel.
+
+Le contrôle **Profondeur** accepte une saisie entière ou les boutons **− / +**, de 0 à la profondeur du JSON. La racine compte comme niveau 0. Les objets et tableaux non vides de niveau inférieur ou égal au maximum sont ouverts ; ceux au-delà sont repliés en `{ … }` ou `[ … ]`. Les valeurs simples et les blocs vides restent visibles.
+
+Chaque bloc possède une flèche de repli individuelle, utilisable aussi au clavier. Un dépliage manuel au-delà du maximum ouvre seulement ce bloc ; ses enfants suivent toujours le niveau maximal, sauf réglage manuel propre. Les replis des descendants sont conservés lorsqu’on replie puis déplie leur parent, et lors d’un changement de thème.
+
+Modifier le maximum efface **tous** les réglages manuels et réapplique la règle à tout l’arbre, y compris aux blocs masqués. Modifier le JSON efface également les réglages manuels. Aucun repli ne change les nuances, l’indentation, le JSON d’origine ni les exports : les copies et fichiers exportés restent complets.
+
+## Exports
+
+- **PNG 2×** : toutes les lignes, fonds hiérarchiques, arrondis activés et couleurs syntaxiques. Les grandes images sont refusées explicitement plutôt que tronquées : dimensions maximales 16 384 px et 32 millions de pixels.
+- **HTML autonome** : export texte non destructeur, sans script, avec styles intégrés. Texte sélectionnable, fonds, arrondis activés, couleurs syntaxiques et espaces préservés ; ouvrir dans un navigateur. Aucune ressource distante.
+- **Copie enrichie** : HTML et JSON brut dans le presse-papiers. Nécessite un navigateur compatible et un contexte sécurisé (localhost ou HTTPS). L’application de destination peut supprimer certains styles : le fichier HTML reste le format de référence.
+- **JSON** : texte formaté sans couleurs.
+
+Le BBCode n’a pas de prise en charge standard et universelle des couleurs de fond. Il n’est donc pas adapté à cet export fidèle.
+
+Les nombres (y compris les entiers dépassant la précision JavaScript), clés répétées et échappements conservent leurs caractères d’origine. L’outil valide le JSON strict, avec limites explicites de 1 million de caractères, 100 niveaux et 20 000 valeurs/lignes. Aucun JSON n’est enregistré ni transmis.
+

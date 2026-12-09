@@ -1,0 +1,333 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DEFAULT_CONFIG } from "./config.mjs";
+import { parseJson, formatTree, filterTreeLines, paletteAt, interpolateColor, hexToHsl, PALETTE, intensityAt, backgroundColor, SYNTAX, richHtml, MAX_DEPTH, MAX_LENGTH } from "./engine.mjs";
+
+test("format preserves huge numbers, duplicate keys, escaped strings and numeric lexemes", () => {
+  const source = '{"id":900719925474099312345,"id":-0,"ratio":1.00e+10,"text":"<script> & \\" \\\\ \\u00e9","empty":{}}';
+  const model = formatTree(parseJson(source));
+  assert.equal(model.text, '{\n  "id": 900719925474099312345,\n  "id": -0,\n  "ratio": 1.00e+10,\n  "text": "<script> & \\" \\\\ \\u00e9",\n  "empty": {}\n}');
+  assert.deepEqual(JSON.parse(model.text), JSON.parse(source));
+});
+
+test("accepts every JSON root type, CRLF and nested empty containers", () => {
+  for (const source of ['null', 'true', 'false', '"é 🥐"', '-12.5e-3', '[]', '{}', ' \r\n[{}, [], {"x": [1, 2]}]\t']) {
+    assert.deepEqual(JSON.parse(formatTree(parseJson(source)).text), JSON.parse(source));
+  }
+});
+
+test("rejects invalid JSON instead of rendering stale or partially parsed data", () => {
+  for (const source of ['', ' ', '{"x":1,}', '[1,]', '{"x" 1}', '{x:1}', '[01]', '+1', 'NaN', 'Infinity', 'true false', '"\\x"', '"\\u00fg"', '"unterminated', '"a\nb"', '{"x":', '[1 2]', '\u00a0null']) {
+    assert.throws(() => parseJson(source), /ligne \d+, colonne \d+/);
+  }
+});
+
+test("bounds depth, source size and rendered line count", () => {
+  assert.doesNotThrow(() => parseJson("[".repeat(MAX_DEPTH) + "0" + "]".repeat(MAX_DEPTH)));
+  assert.throws(() => parseJson("[".repeat(MAX_DEPTH + 1) + "0" + "]".repeat(MAX_DEPTH + 1)), /profondeur/);
+  assert.throws(() => parseJson(" ".repeat(MAX_LENGTH + 1)), /caractères/);
+  assert.throws(() => formatTree(parseJson("[" + Array(7000).fill('{"x":0}').join(",") + "]")), /lignes/);
+});
+
+test("palette interpolates anchors and follows the RYB green path from yellow to blue", () => {
+  PALETTE.forEach((hex, index) => {
+    const expected = hexToHsl(hex);
+    const actual = paletteAt(index / 4);
+    assert.ok(Math.abs(expected.h - actual.h) < 1e-8);
+    assert.ok(Math.abs(expected.s - actual.s) < 1e-8);
+    assert.ok(Math.abs(expected.l - actual.l) < 1e-8);
+  });
+  const siblings = Array.from({ length: 10 }, (_, index) => paletteAt(index / 9));
+  assert.equal(new Set(siblings.map((base) => base.h)).size, 10);
+  const halfway = paletteAt(.5, [hexToHsl("#FFFF00"), hexToHsl("#0000FF")]);
+  assert.deepEqual(halfway, { h: 120, s: 100, l: 50 });
+  const customHalfway = paletteAt(.5, [hexToHsl("#EEFF00"), hexToHsl("#2B00FF")]);
+  assert.ok(customHalfway.h > 120 && customHalfway.h < 180);
+  const tree = parseJson("[" + Array(10).fill("{}").join(",") + "]");
+  const backgrounds = formatTree(tree).lines.slice(1, -1).map((line) => line.background);
+  assert.equal(new Set(backgrounds).size, 10);
+});
+
+test("the root uses the first color and its children use their interval starts", () => {
+  const config = { ...structuredClone(DEFAULT_CONFIG), palette: ["#EEFF00", "#2B00FF"] };
+  const firstHue = hexToHsl(config.palette[0]).h;
+  const single = formatTree(parseJson('{"only":1}'), "light", { config });
+  const rootHue = (line) => Number(line.background.match(/hsl\(([\d.]+)/)[1]);
+  assert.equal(rootHue(single.lines[0]), firstHue);
+  assert.ok(Math.abs(rootHue(single.lines[1]) - paletteAt(0, config.palette.map(hexToHsl)).h) < .01);
+
+  const array = formatTree(parseJson("[{},{}]"), "light", { config });
+  assert.equal(rootHue(array.lines[0]), firstHue);
+  assert.ok(Math.abs(rootHue(array.lines.find((line) => line.path === "0.0")) - paletteAt(0, config.palette.map(hexToHsl)).h) < .01);
+  assert.ok(Math.abs(rootHue(array.lines.find((line) => line.path === "0.1")) - paletteAt(.5, config.palette.map(hexToHsl)).h) < .01);
+});
+
+test("intensity interpolates saturation and brightness", () => {
+  assert.deepEqual(intensityAt(0, 4), { saturation: 1, brightness: 1 });
+  assert.deepEqual(intensityAt(2, 4), { saturation: .75, brightness: 1.5 });
+  assert.deepEqual(intensityAt(4, 4), { saturation: .5, brightness: 2 });
+  assert.deepEqual(intensityAt(0, 0), { saturation: 1, brightness: 1 });
+});
+
+test("indentation keeps each ancestor background and closing braces match their opening", () => {
+  const model = formatTree(parseJson('{"a":{"b":{"c":1}},"d":{"e":2}}'));
+  const root = model.lines[0];
+  const a = model.lines[1];
+  const b = model.lines[2];
+  const c = model.lines[3];
+  assert.equal(c.indents.length, 3);
+  assert.deepEqual(c.indents.map((indent) => indent.background), [root.background, a.background, b.background]);
+  assert.equal(model.lines[4].background, b.background);
+  assert.equal(model.lines[5].background, a.background);
+  assert.equal(model.lines.at(-1).background, root.background);
+  assert.notEqual(a.background, b.background);
+  assert.notEqual(b.background, c.background);
+});
+
+test("global depth uses the full JSON depth for every branch by default", () => {
+  const root = parseJson('{"deep":{"a":{"b":{"c":1}}},"shallow":{"x":1}}');
+  const model = formatTree(root);
+  const maxDepth = root.height;
+  const shallow = model.lines.find((line) => line.text.includes('"shallow"'));
+  const x = model.lines.find((line) => line.text.includes('"x"'));
+  const parentColor = paletteAt(.5);
+  const childColor = paletteAt(.5);
+  assert.equal(shallow.background, backgroundColor(parentColor, intensityAt(0, maxDepth), "dark"));
+  assert.equal(x.background, backgroundColor(childColor, intensityAt(1, maxDepth), "dark"));
+});
+
+test("legacy dynamic depth setting still uses the global scale", () => {
+  const root = parseJson('{"deep":{"a":{"b":{"c":1}}},"shallow":{"x":1}}');
+  const global = formatTree(root);
+  const legacyMode = formatTree(root, "dark", { config: { ...structuredClone(DEFAULT_CONFIG), depthMode: "dynamic" } });
+  assert.deepEqual(legacyMode.lines.map((line) => line.background), global.lines.map((line) => line.background));
+});
+
+test("children divide their parent's palette interval and use each interval start", () => {
+  const children = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`child${index}`, index]));
+  const source = JSON.stringify({ rose: 0, lilas: 0, blue: children, green: {}, yellow: 0 });
+  const model = formatTree(parseJson(source));
+  const hue = (line) => Number(line.background.match(/hsl\(([\d.]+)/)[1]);
+  const lines = model.lines.filter((line) => line.text.includes('"child'));
+  lines.forEach((line, index) => {
+    const expected = paletteAt(.4 + .2 * index / 10);
+    assert.ok(Math.abs(hue(line) - expected.h) < .01);
+  });
+  assert.equal(new Set(lines.map(hue)).size, 10);
+});
+
+test("grandchildren subdivide their parent's palette interval without restarting the palette", () => {
+  const model = formatTree(parseJson('{"rose":0,"lilas":0,"blue":{"first":{"nested0":0,"nested1":1},"second":{"other":2}},"green":0,"yellow":0}'));
+  const hue = (label) => Number(model.lines.find((line) => line.text.includes(`"${label}"`)).background.match(/hsl\(([\d.]+)/)[1]);
+  assert.ok(Math.abs(hue("first") - paletteAt(.4).h) < .02);
+  assert.ok(Math.abs(hue("second") - paletteAt(.5).h) < .02);
+  assert.ok(Math.abs(hue("nested0") - paletteAt(.4).h) < .02);
+  assert.ok(Math.abs(hue("nested1") - paletteAt(.45).h) < .02);
+  assert.ok(Math.abs(hue("other") - paletteAt(.5).h) < .02);
+});
+
+test("a single child inherits its parent's palette interval", () => {
+  const model = formatTree(parseJson('{"only":{"a":1,"b":{"c":2}}}'));
+  const hue = (label) => Number(model.lines.find((line) => line.text.includes(`"${label}"`)).background.match(/hsl\(([\d.]+)/)[1]);
+  assert.ok(Math.abs(hue("only") - paletteAt(0).h) < .02);
+  assert.ok(Math.abs(hue("a") - paletteAt(0).h) < .02);
+  assert.ok(Math.abs(hue("b") - paletteAt(.5).h) < .02);
+  assert.ok(Math.abs(hue("c") - paletteAt(.5).h) < .02);
+});
+
+test("the last branch and descendants use the final palette interval without wrapping", () => {
+  for (const theme of ["dark", "light"]) {
+    const root = parseJson('{"first":{"head":1},"last":{"a":1,"b":{"c":2}}}');
+    const model = formatTree(root, theme);
+    const hue = (label) => Number(model.lines.find((line) => line.text.includes(`"${label}"`)).background.match(/hsl\(([\d.]+)/)[1]);
+    assert.ok(Math.abs(hue("first") - paletteAt(0).h) < .01);
+    assert.ok(Math.abs(hue("last") - paletteAt(.5).h) < .01);
+    assert.ok(Math.abs(hue("a") - paletteAt(.5).h) < .01);
+    assert.ok(Math.abs(hue("b") - paletteAt(.75).h) < .01);
+    assert.ok(Math.abs(hue("c") - paletteAt(.75).h) < .01);
+    const closing = model.lines.findLast((line) => line.text === "  }");
+    const opening = model.lines.find((line) => line.text.includes('"last"'));
+    assert.equal(closing.background, opening.background);
+    assert.deepEqual(JSON.parse(model.text), JSON.parse('{"first":{"head":1},"last":{"a":1,"b":{"c":2}}}'));
+  }
+});
+
+test("RYB hue interpolation wraps around red", () => {
+  const from = hexToHsl("#FF00AA");
+  const to = hexToHsl("#FF3300");
+  const halfway = interpolateColor(from, to, .5);
+  assert.ok(halfway.h < 15 || halfway.h > 345);
+});
+
+test("light and dark themes recolor both syntax and background without changing JSON", () => {
+  const root = parseJson('{"a":{"b":true},"x":null}');
+  const dark = formatTree(root, "dark");
+  const light = formatTree(root, "light");
+  assert.equal(dark.text, light.text);
+  dark.lines.forEach((line, index) => {
+    assert.notEqual(line.background, light.lines[index].background);
+    line.tokens.forEach((token, tokenIndex) => assert.notEqual(token.color, light.lines[index].tokens[tokenIndex].color));
+  });
+});
+
+test("max level expands containers at the boundary and folds only deeper containers", () => {
+  const tree = parseJson('{"a":{"b":{"c":1}},"other":{"x":1},"empty":{}}');
+  const limited = formatTree(tree, "dark", { maxLevel: 1 });
+  assert.equal(limited.text, '{\n  "a": {\n    "b": { … }\n  },\n  "other": {\n    "x": 1\n  },\n  "empty": {}\n}');
+  const containers = limited.lines.filter((line) => line.container).map((line) => line.container);
+  assert.deepEqual(containers.map(({ depth, expanded }) => [depth, expanded]), [[0, true], [1, true], [2, false], [1, true]]);
+  assert.ok(!limited.lines.find((line) => line.text.includes('"empty"')).container);
+  assert.equal(formatTree(tree, "dark", { maxLevel: tree.height }).text, formatTree(tree).text);
+});
+
+test("level zero keeps the root open, folds first-level blocks and retains simple values", () => {
+  const model = formatTree(parseJson('{"a":[{"x":1}],"value":true,"empty":[]}'), "dark", { maxLevel: 0 });
+  assert.equal(model.text, '{\n  "a": [ … ],\n  "value": true,\n  "empty": []\n}');
+  assert.equal(model.lines[0].container.expanded, true);
+  assert.equal(model.lines[1].container.expanded, false);
+});
+
+test("manual overrides fold shallow blocks and expand deeper blocks independently", () => {
+  const tree = parseJson('{"a":{"b":{"c":1}},"other":{"x":1}}');
+  const collapsed = new Map([["0.0", true], ["0.1", false]]);
+  const model = formatTree(tree, "dark", { maxLevel: 0, collapsed });
+  assert.ok(model.text.includes('"a": { … },'));
+  assert.ok(model.text.includes('"x": 1'));
+  assert.equal(model.lines.find((line) => line.container?.path === "0.1").container.expanded, true);
+  collapsed.clear();
+  const reset = formatTree(tree, "dark", { maxLevel: 1, collapsed });
+  assert.equal(reset.lines.find((line) => line.container?.path === "0.0").container.expanded, true);
+  assert.equal(reset.lines.find((line) => line.container?.path === "0.0.0").container.expanded, false);
+});
+
+test("child overrides survive parent toggles and theme changes without affecting siblings", () => {
+  const tree = parseJson('{"a":{"b":{"x":1},"c":{"y":2}}}');
+  const collapsed = new Map([["0.0.0", true], ["0.0", true]]);
+  assert.ok(!formatTree(tree, "dark", { collapsed }).text.includes('"b"'));
+  collapsed.set("0.0", false);
+  for (const theme of ["dark", "light"]) {
+    const model = formatTree(tree, theme, { collapsed });
+    assert.equal(model.lines.find((line) => line.container?.path === "0.0.0").container.expanded, false);
+    assert.equal(model.lines.find((line) => line.container?.path === "0.0.1").container.expanded, true);
+    assert.ok(model.text.includes('"y": 2'));
+  }
+});
+
+test("index paths distinguish array items and duplicate object keys", () => {
+  for (const source of ['[{"x":1},{"x":2}]', '{"same":{"x":1},"same":{"x":2}}']) {
+    const model = formatTree(parseJson(source), "dark", { collapsed: new Map([["0.0", true]]) });
+    assert.ok(!model.text.includes('"x": 1'));
+    assert.ok(model.text.includes('"x": 2'));
+    assert.equal(model.lines.find((line) => line.container?.path === "0.0").container.expanded, false);
+    assert.equal(model.lines.find((line) => line.container?.path === "0.1").container.expanded, true);
+  }
+});
+
+test("folding preserves block backgrounds and ancestor indentation colors", () => {
+  const tree = parseJson('{"a":{"b":{"x":1}},"next":{}}');
+  const full = formatTree(tree);
+  const folded = formatTree(tree, "dark", { maxLevel: 1 });
+  const before = full.lines.find((line) => line.container?.path === "0.0.0");
+  const after = folded.lines.find((line) => line.container?.path === "0.0.0");
+  assert.equal(after.background, before.background);
+  assert.deepEqual(after.indents, before.indents);
+  assert.equal(after.container.depth, before.container.depth);
+});
+
+test("rounded blocks mark subtree boundaries and preserve square rendering when disabled", () => {
+  const tree = parseJson('{"a":{"x":1,"nested":{"y":2}},"b":true}');
+  const rounded = formatTree(tree, "dark", { config: { ...DEFAULT_CONFIG, cornerRadius: 9 } });
+  assert.equal(rounded.cornerRadius, 9);
+  const nestedStart = rounded.lines.findIndex((line) => line.text.includes('"nested": {'));
+  assert.equal(rounded.lines[nestedStart].roundTop, undefined);
+  const nestedClose = rounded.lines.findIndex((line, index) => index > nestedStart && line.text.trim() === "}");
+  assert.equal(rounded.lines[nestedClose].roundBottom, true);
+  const nestedValue = rounded.lines.find((line) => line.text.includes('"x": 1,'));
+  assert.equal(nestedValue.roundTop, true);
+  assert.equal(nestedValue.roundBottom, undefined);
+  assert.equal(nestedValue.underlay, nestedValue.indents.at(-1).background);
+  const siblingLines = formatTree(parseJson('{"first":1,"middle":2,"last":3}')).lines.slice(1, -1);
+  assert.equal(siblingLines[0].roundTop, true);
+  assert.equal(siblingLines[0].roundBottom, undefined);
+  assert.equal(siblingLines[1].roundTop, undefined);
+  assert.equal(siblingLines[1].roundBottom, undefined);
+  assert.equal(siblingLines[2].roundTop, undefined);
+  assert.equal(siblingLines[2].roundBottom, true);
+  const html = richHtml(rounded);
+  assert.ok(html.includes("border-top-left-radius:9px;"));
+  assert.ok(html.includes("border-bottom-left-radius:9px;"));
+  assert.ok(html.includes("padding:0 18px 0 4px;"));
+  assert.ok(!html.includes("border-top-right-radius"));
+  assert.ok(html.includes(`background-color:${nestedValue.underlay};`));
+
+  const square = formatTree(tree, "dark", { config: { ...DEFAULT_CONFIG, roundedLines: false } });
+  assert.ok(square.lines.every((line) => !line.roundTop && !line.roundBottom));
+  assert.ok(!richHtml(square).includes("border-radius:"));
+});
+
+test("search is a case-insensitive literal match and includes recursive parent context", () => {
+  const lines = formatTree(parseJson('{"account":{"profile":{"name":"Alice"},"state":"ready"},"other":{"name":"Bob"}}')).lines;
+  const result = filterTreeLines(lines, "ALICE");
+  assert.equal(result.matchCount, 1);
+  assert.deepEqual(result.lines.map((line) => [line.kind, line.path]), [
+    ["open", "0"],
+    ["open", "0.0"],
+    ["open", "0.0.0"],
+    ["value", "0.0.0.0"],
+    ["close", "0.0.0"],
+    ["close", "0.0"],
+    ["close", "0"],
+  ]);
+  assert.equal(result.lines[3].text.trim(), '"name": "Alice"');
+  assert.equal(filterTreeLines(lines, "aLiCe").matchCount, 1);
+  assert.equal(filterTreeLines(lines, "Alic[e").matchCount, 0);
+  assert.equal(filterTreeLines(lines, "missing").lines.length, 0);
+  assert.equal(filterTreeLines(lines, "").lines, lines);
+});
+
+test("HTML is standalone, escaped, script-free and includes all backgrounds and syntax colors", () => {
+  const model = formatTree(parseJson('{"html":"</span><script>alert(1)</script>","text":"a & b"}'));
+  const html = richHtml(model);
+  assert.ok(html.startsWith("<!doctype html>"));
+  assert.ok(html.includes('<meta charset="UTF-8">'));
+  assert.ok(html.includes("&lt;script&gt;"));
+  assert.ok(html.includes("a &amp; b"));
+  assert.ok(!html.includes("<script>"));
+  for (const line of model.lines) {
+    assert.ok(html.includes(`background-color:${line.background}`));
+    for (const token of line.tokens) assert.ok(html.includes(`color:${token.color}`));
+  }
+  assert.ok(!richHtml(model, "dark", false).includes("<html"));
+});
+
+test("syntax maintains at least 4.5:1 contrast across interpolated hues and depth in both themes", () => {
+  const luminance = (color) => {
+    let rgb;
+    if (color.startsWith("#")) {
+      rgb = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16) / 255);
+    } else {
+      const [h, saturation, lightness] = color.match(/[\d.]+/g).map(Number);
+      const l = lightness / 100;
+      const a = saturation / 100 * Math.min(l, 1 - l);
+      rgb = [0, 8, 4].map((n) => {
+        const k = (n + h / 30) % 12;
+        return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))) / 255;
+      });
+    }
+    const linear = rgb.map((channel) => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
+    return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+  };
+  for (const theme of ["dark", "light"]) {
+    for (let index = 0; index <= 100; index++) {
+      for (let depth = 0; depth <= 10; depth++) {
+        const background = backgroundColor({ ...paletteAt(index / 100), h: index * 3.6 }, intensityAt(depth, 10), theme);
+        const backgroundLuminance = luminance(background);
+        for (const [type, color] of Object.entries(SYNTAX[theme])) {
+          const foregroundLuminance = luminance(color);
+          const contrast = (Math.max(backgroundLuminance, foregroundLuminance) + .05) / (Math.min(backgroundLuminance, foregroundLuminance) + .05);
+          assert.ok(contrast >= 4.5, `${theme} ${type} on ${background}: ${contrast}`);
+        }
+      }
+    }
+  }
+});
