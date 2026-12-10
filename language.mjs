@@ -201,7 +201,7 @@ const french = {
   "Select the field and copy its contents manually.": "Sélectionnez le champ et copiez son contenu manuellement.",
   "Creating a high-resolution PNG…": "Création du PNG haute résolution…",
   "PNG exported at 2× resolution.": "PNG exporté, en résolution 2×.",
-  "HTML exported with text and colors preserved.": "HTML exporté : texte et couleurs préservés.",
+  "HTML exported with text, colors, and fold controls.": "HTML exporté : texte, couleurs et commandes de repli interactif.",
   "Formatted JSON exported.": "JSON formaté exporté.",
   "Rich text copying is unavailable. Export HTML to keep the colors.": "La copie enrichie n’est pas disponible ici. Utilisez l’export HTML pour conserver les couleurs.",
   "Rich text copied. The receiving app determines which styles are kept.": "Texte enrichi copié. Les styles conservés dépendent de l’application de destination.",

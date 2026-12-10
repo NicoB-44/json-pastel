@@ -609,8 +609,8 @@ async function performExport(kind) {
       download(await pngBlob(snapshot, selectedTheme), "json-pastel.png");
       notify("PNG exported at 2× resolution.");
     } else if (kind === "html") {
-      download(new Blob([richHtml(snapshot, selectedTheme)], { type: "text/html;charset=utf-8" }), "json-pastel.html");
-      notify("HTML exported with text and colors preserved.");
+      download(new Blob([richHtml(snapshot, selectedTheme, true, collapsed)], { type: "text/html;charset=utf-8" }), "json-pastel.html");
+      notify("HTML exported with text, colors, and fold controls.");
     } else if (kind === "json") {
       download(new Blob([snapshot.text + "\n"], { type: "application/json;charset=utf-8" }), "json-pastel.json");
       notify("Formatted JSON exported.");
