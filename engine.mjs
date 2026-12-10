@@ -324,19 +324,103 @@ export function filterTreeLines(lines, query) {
 
 export const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 
-export function richHtml(model, theme = "dark", standalone = true) {
+export function richHtml(model, theme = "dark", standalone = true, collapsed = new Map()) {
   const background = surfaceColor(theme);
+  const interactive = standalone;
+  const foldedPaths = collapsed instanceof Map
+    ? [...collapsed].filter(([, folded]) => folded).map(([path]) => path)
+    : [];
+  const closingSuffixes = new Map(model.lines
+    .filter((line) => line.kind === "close")
+    .map((line) => [line.path, line.tokens.at(-1)?.text === "," ? line.tokens.at(-1) : null]));
   const content = model.lines.map((line) => {
     const indentation = line.indents.map((indent) => `<span style="display:block;flex:0 0 auto;background-color:${indent.background};white-space:pre;">${indent.text}</span>`).join("");
-    const text = line.tokens.map((token) => `<span style="color:${token.color};">${escapeHtml(token.text)}</span>`).join("");
+    const renderTokens = (tokens) => tokens.map((token) => `<span style="color:${token.color};">${escapeHtml(token.text)}</span>`).join("");
+    const text = renderTokens(line.tokens);
     const corners = line.roundTop || line.roundBottom
       ? `${line.roundTop ? `border-top-left-radius:${model.cornerRadius}px;` : ""}${line.roundBottom ? `border-bottom-left-radius:${model.cornerRadius}px;` : ""}`
       : "";
-    return `<span style="display:flex;min-height:${model.lineHeight}px;white-space:pre;background-color:${line.underlay};">${indentation}<span style="display:block;flex:1;background-color:${line.background};white-space:pre;padding:0 18px 0 4px;${corners}">${text}</span></span>`;
+    const container = interactive && line.container;
+    const foldControl = interactive
+      ? container
+        ? `<button class="fold-toggle" type="button" data-collapse-path="${escapeHtml(container.path)}" data-label-expanded="${escapeHtml(foldLabel("Collapse", container))}" data-label-collapsed="${escapeHtml(foldLabel("Expand", container))}" aria-expanded="true" aria-label="${escapeHtml(foldLabel("Collapse", container))}" title="${escapeHtml(foldLabel("Collapse", container))}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg></button>`
+        : '<span class="fold-spacer" aria-hidden="true"></span>'
+      : "";
+    const alternateTokens = container
+      ? [
+        ...line.tokens.map((token) => token.type === "punctuation" && (token.text === "{" || token.text === "[")
+          ? { ...token, text: `${token.text} . ${token.text === "{" ? "}" : "]"}` }
+          : token),
+        ...(closingSuffixes.get(line.path) ? [closingSuffixes.get(line.path)] : []),
+      ]
+      : null;
+    const code = container
+      ? `<span class="expanded-content">${text}</span><span class="folded-content" hidden>${renderTokens(alternateTokens)}</span>`
+      : text;
+    const rowAttributes = interactive
+      ? ` class="json-row${line.roundTop ? " rounded-top" : ""}${line.roundBottom ? " rounded-bottom" : ""}" data-path="${escapeHtml(line.path)}" data-kind="${escapeHtml(line.kind)}"`
+      : "";
+    const surface = `<span class="line-surface" style="display:block;flex:1;background-color:${line.background};white-space:pre;padding:0 18px 0 4px;${corners}">${code}</span>`;
+    const lineCode = interactive
+      ? `<span class="line-code" style="display:flex;flex:1;white-space:pre;background-color:${line.underlay};">${indentation}${surface}</span>`
+      : `${indentation}${surface}`;
+    return `<span${rowAttributes} style="display:flex;min-height:${model.lineHeight}px;white-space:pre;background-color:${interactive ? background : line.underlay};">${foldControl}${lineCode}</span>`;
   }).join("");
   const fragment = `<pre style="margin:0;padding:24px;background-color:${background};font-family:Consolas,'Liberation Mono',monospace;font-size:${model.fontSize}px;line-height:${model.lineHeight}px;white-space:pre;width:max-content;min-width:100%;box-sizing:border-box;">${content}</pre>`;
   if (!standalone) return fragment;
+  const collapseScript = `<script>
+const collapsedPaths = new Set(${JSON.stringify(foldedPaths)});
+const rows = [...document.querySelectorAll('.json-row')];
+function renderFolds() {
+  for (const row of rows) {
+    const path = row.dataset.path;
+    let separator = path.lastIndexOf('.');
+    let hiddenByAncestor = false;
+    while (separator !== -1) {
+      if (collapsedPaths.has(path.slice(0, separator))) {
+        hiddenByAncestor = true;
+        break;
+      }
+      separator = path.lastIndexOf('.', separator - 1);
+    }
+    const hiddenClose = row.dataset.kind === 'close' && collapsedPaths.has(path);
+    row.hidden = hiddenByAncestor || hiddenClose;
+  }
+  for (const button of document.querySelectorAll('.fold-toggle')) {
+    const expanded = !collapsedPaths.has(button.dataset.collapsePath);
+    button.setAttribute('aria-expanded', String(expanded));
+    button.setAttribute('aria-label', expanded ? button.dataset.labelExpanded : button.dataset.labelCollapsed);
+    button.title = expanded ? button.dataset.labelExpanded : button.dataset.labelCollapsed;
+    const row = button.closest('.json-row');
+    row.querySelector('.expanded-content').hidden = !expanded;
+    row.querySelector('.folded-content').hidden = expanded;
+  }
+}
+for (const button of document.querySelectorAll('.fold-toggle')) {
+  button.addEventListener('click', () => {
+    const path = button.dataset.collapsePath;
+    if (collapsedPaths.has(path)) collapsedPaths.delete(path);
+    else collapsedPaths.add(path);
+    renderFolds();
+  });
+}
+renderFolds();
+</script>`;
+  const styles = `<style>
+.json-row[hidden], .folded-content[hidden], .expanded-content[hidden] { display:none !important; }
+.fold-toggle,.fold-spacer { display:inline-flex; flex:0 0 20px; width:20px; height:${model.lineHeight}px; align-items:center; justify-content:center; box-sizing:border-box; margin:0; padding:0; border:0; background:transparent; color:#858b95; }
+.fold-toggle { cursor:pointer; }
+.fold-toggle:hover { color:inherit; }
+.fold-toggle:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+.fold-toggle svg { width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.5; transition:transform 100ms ease; }
+.fold-toggle[aria-expanded="true"] svg { transform:rotate(90deg); }
+</style>`;
   return `<!doctype html>
-<html lang="${language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="${theme}"><title>JSON pastel — Export</title></head>
-<body style="margin:0;background-color:${background};">${fragment}</body></html>`;
+<html lang="${language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="${theme}"><title>JSON pastel — Export</title>${styles}</head>
+<body style="margin:0;background-color:${background};">${fragment}${collapseScript}</body></html>`;
+}
+
+function foldLabel(action, container) {
+  const count = container.count;
+  return `${t(action)} ${container.label} - ${count} ${t(count === 1 ? "item" : "items")}`;
 }
