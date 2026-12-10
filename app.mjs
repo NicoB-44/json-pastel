@@ -5,6 +5,7 @@ import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
 import { parseJson, formatTree, filterTreeLines, richHtml, randomPalette } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
+import { deriveAccent } from "./accent.mjs";
 
 const $ = (id) => document.getElementById(id);
 const input = $("json-input");
@@ -280,6 +281,11 @@ function fieldError(id, message = "") {
 }
 
 function updatePalettePreview() {
+  const accent = deriveAccent(config.palette[0]);
+  const style = document.documentElement.style;
+  style.setProperty("--accent", accent.fill);
+  style.setProperty("--accent-ink-light", accent.lightInk);
+  style.setProperty("--accent-ink-dark", accent.darkInk);
   for (const id of ["hero-palette", "palette-preview"]) {
     $(id).replaceChildren(...config.palette.map((color) => {
       const swatch = document.createElement("i");
@@ -324,6 +330,10 @@ function renderPaletteEditor() {
     hex.className = "color-hex";
     hex.dataset.paletteHex = String(index);
     hex.setAttribute("aria-label", t("HEX value for color {n}", { n: index + 1 }));
+    if (index === 0) {
+      picker.setAttribute("aria-describedby", "palette-accent-help");
+      hex.setAttribute("aria-describedby", "palette-accent-help");
+    }
     hex.spellcheck = false;
     const remove = document.createElement("button");
     remove.type = "button";

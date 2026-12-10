@@ -12,6 +12,7 @@ const files = new Map([
   ["/language.mjs", ["language.mjs", "text/javascript; charset=utf-8"]],
   ["/engine.mjs", ["engine.mjs", "text/javascript; charset=utf-8"]],
   ["/config.mjs", ["config.mjs", "text/javascript; charset=utf-8"]],
+  ["/accent.mjs", ["accent.mjs", "text/javascript; charset=utf-8"]],
   ["/example.fr.mjs", ["example.fr.mjs", "text/javascript; charset=utf-8"]],
   ["/example.mjs", ["example.mjs", "text/javascript; charset=utf-8"]],
   ["/file-input.mjs", ["file-input.mjs", "text/javascript; charset=utf-8"]],
