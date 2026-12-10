@@ -42,6 +42,7 @@ let pageScroll = { left: 0, top: 0 };
 let tabLeavesInput = false;
 const fileLoader = createFileLoader({
   onLoad(text) {
+    finishTour();
     input.value = text;
     update({ loadedDocument: true });
   },
@@ -1095,6 +1096,195 @@ function openConfigLink() {
   if (invalid) notify("Invalid configuration link. Default settings loaded.", true);
 }
 
+const tourDialog = $("guided-tour");
+const tourNote = $("tour-note");
+const tourTargets = [
+  document.querySelector(".source-area"),
+  $("preview-scroll"),
+  document.querySelector(".preview-panel .panel-toolbar"),
+  document.querySelector(".settings-heading"),
+  document.querySelector(".config-link-row"),
+];
+const tourSteps = [...tourNote.querySelectorAll("[data-tour-step]")];
+const tourStorageKey = "json-pastel-tour-v1";
+let tourStep = 0;
+let tourSnapshot = null;
+
+function drawTourSpotlight(width, height, target, note, side) {
+  const { left, top, right, bottom } = target;
+  const outline = `M ${left + 8} ${top + 1}
+    Q ${(left + right) / 2} ${top - 2} ${right - 9} ${top}
+    Q ${right + 1} ${top - 1} ${right} ${top + 8}
+    L ${right + 1} ${bottom - 10} Q ${right} ${bottom} ${right - 8} ${bottom}
+    Q ${(left + right) / 2} ${bottom + 2} ${left + 9} ${bottom - 1}
+    Q ${left - 1} ${bottom} ${left} ${bottom - 9}
+    L ${left - 1} ${top + 10} Q ${left} ${top} ${left + 8} ${top + 1} Z`;
+  $("tour-spotlight").setAttribute("viewBox", `0 0 ${width} ${height}`);
+  $("tour-dimmer").setAttribute("d", `M 0 0 H ${width} V ${height} H 0 Z ${outline}`);
+  $("tour-target-outline").setAttribute("d", outline);
+
+  // Draw the loop in the arrow's own coordinates, then rotate it toward the target.
+  let startX, startY, endX, endY;
+  if (side === "below") {
+    endX = (left + right) / 2;
+    endY = bottom + 3;
+    startX = endX + 12;
+    startY = note.top - 5;
+  } else {
+    const direction = side === "right" ? 1 : -1;
+    endX = direction === 1 ? right + 3 : left - 3;
+    endY = (top + bottom) / 2;
+    startX = direction === 1 ? note.left - 5 : note.right + 5;
+    startY = endY - 10;
+  }
+  const dx = endX - startX;
+  const dy = endY - startY;
+  const length = Math.hypot(dx, dy);
+  const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+  const arrow = $("tour-arrow");
+  arrow.setAttribute("transform", `translate(${startX} ${startY}) rotate(${angle})`);
+  const loopCrossing = length * .44;
+  arrow.setAttribute("d", `M 0 0
+    C 8 1 ${loopCrossing - 11} 9 ${loopCrossing} 2
+    C ${loopCrossing + 11} -5 ${loopCrossing + 10} -16 ${loopCrossing + 2} -16
+    C ${loopCrossing - 9} -16 ${loopCrossing - 11} -7 ${loopCrossing} 2
+    C ${loopCrossing + 9} 9 ${length - 17} 5 ${length} 0
+    M ${length - 11} -4 Q ${length - 5} -3 ${length} 0 Q ${length - 4} 4 ${length - 9} 8`);
+}
+
+function layoutTour() {
+  if (!tourDialog.open || !tourSnapshot) return;
+  const margin = 14;
+  const gap = 62;
+  const padding = 6;
+  const width = tourDialog.clientWidth;
+  const height = tourDialog.clientHeight;
+  const noteWidth = tourNote.offsetWidth;
+  const noteHeight = tourNote.offsetHeight;
+  const bounds = tourTargets[tourStep].getBoundingClientRect();
+  const left = Math.max(margin, bounds.left - padding);
+  const right = Math.min(width - margin, bounds.right + padding);
+  const roomLeft = left - margin;
+  const roomRight = width - margin - right;
+  let side = "below";
+  if (Math.max(roomLeft, roomRight) >= noteWidth + gap) {
+    side = roomRight >= roomLeft ? "right" : "left";
+  }
+
+  // Show the start of tall panels when the entire panel cannot fit alongside the note.
+  const stacked = side === "below";
+  const availableHeight = height - 2 * margin - (stacked ? noteHeight + gap : 0);
+  const targetHeight = Math.min(bounds.height + 2 * padding, Math.max(12, availableHeight));
+  const groupHeight = stacked ? targetHeight + gap + noteHeight : Math.max(targetHeight, noteHeight);
+  const desiredTop = Math.max(margin, (height - groupHeight) / 2);
+  const targetOffset = stacked ? 0 : (groupHeight - targetHeight) / 2;
+  const targetPageTop = window.scrollY + bounds.top - padding;
+  window.scrollTo({ top: targetPageTop - desiredTop - targetOffset, behavior: "instant" });
+
+  const top = Math.max(margin, targetPageTop - window.scrollY);
+  const bottom = top + targetHeight;
+  const noteLeft = stacked
+    ? Math.max(margin, Math.min((left + right - noteWidth) / 2, width - margin - noteWidth))
+    : side === "right" ? right + gap : left - gap - noteWidth;
+  const noteTop = stacked
+    ? bottom + gap
+    : Math.max(margin, Math.min((top + bottom - noteHeight) / 2, height - margin - noteHeight));
+  tourNote.style.left = `${noteLeft}px`;
+  tourNote.style.top = `${noteTop}px`;
+  drawTourSpotlight(width, height, { left, top, right, bottom }, {
+    left: noteLeft,
+    right: noteLeft + noteWidth,
+    top: noteTop,
+  }, side);
+}
+
+function showTourExample(visible) {
+  const snapshot = tourSnapshot;
+  if (snapshot.input.trim() || visible === snapshot.showingExample) return;
+  snapshot.showingExample = visible;
+  input.value = visible ? language === "fr" ? EXAMPLE_JSON_FR : EXAMPLE_JSON : snapshot.input;
+  pendingView = visible ? null : snapshot.pendingView;
+  maxLevel = visible ? null : snapshot.maxLevel;
+  update();
+  updateConfigLink();
+}
+
+function showTourStep(index) {
+  tourStep = index;
+  tourSteps.forEach((step, position) => { step.hidden = position !== index; });
+  const title = tourSteps[index].querySelector("h2");
+  const copy = tourSteps[index].querySelector("p");
+  tourDialog.setAttribute("aria-labelledby", title.id);
+  tourDialog.setAttribute("aria-describedby", copy.id);
+  $("tour-progress").textContent = `${index + 1} / ${tourSteps.length}`;
+  $("tour-previous").hidden = index === 0;
+  $("tour-next").textContent = t(index === tourSteps.length - 1 ? "Finish" : "Next");
+
+  showTourExample(index === 1 || index === 2);
+  $("settings").open = index >= 3 || tourSnapshot.settingsOpen;
+  tourNote.scrollTop = 0;
+  layoutTour();
+  title.focus({ preventScroll: true });
+}
+
+function finishTour() {
+  if (!tourSnapshot) return;
+  const snapshot = tourSnapshot;
+  showTourExample(false);
+  tourSnapshot = null;
+  $("settings").open = snapshot.settingsOpen;
+  applySourcePanelVisibility(sourceHidden);
+  tourDialog.close();
+  document.body.classList.remove("tour-active");
+  window.removeEventListener("resize", layoutTour);
+  snapshot.focus?.focus({ preventScroll: true });
+  window.scrollTo({ left: snapshot.scrollX, top: snapshot.scrollY, behavior: "instant" });
+  try { localStorage.setItem(tourStorageKey, "done"); } catch { /* Storage is optional. */ }
+}
+
+function startTour() {
+  if (tourSnapshot || workspaceFullscreen || typeof tourDialog.showModal !== "function") return;
+  tourSnapshot = {
+    input: input.value,
+    maxLevel,
+    pendingView,
+    showingExample: false,
+    settingsOpen: $("settings").open,
+    scrollX: window.scrollX,
+    scrollY: window.scrollY,
+    focus: document.activeElement,
+  };
+  closeMenu();
+  document.body.classList.add("tour-active");
+  applySourcePanelVisibility(false);
+  tourDialog.showModal();
+  showTourStep(0);
+  window.addEventListener("resize", layoutTour);
+}
+
+function advanceTour() {
+  if (tourStep === tourSteps.length - 1) finishTour();
+  else showTourStep(tourStep + 1);
+}
+
+$("tour-replay").addEventListener("click", startTour);
+$("tour-next").addEventListener("click", advanceTour);
+$("tour-previous").addEventListener("click", () => { if (tourStep > 0) showTourStep(tourStep - 1); });
+$("tour-skip").addEventListener("click", finishTour);
+let pressedTourBackdrop = false;
+tourDialog.addEventListener("pointerdown", (event) => {
+  pressedTourBackdrop = event.target === tourDialog && event.button === 0;
+});
+tourDialog.addEventListener("click", (event) => {
+  const clickedBackdrop = pressedTourBackdrop && event.target === tourDialog;
+  pressedTourBackdrop = false;
+  if (clickedBackdrop) advanceTour();
+});
+tourDialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  finishTour();
+});
+
 setupLanguage(() => {
   $("toast").hidden = true;
   showCopyFeedback(false);
@@ -1111,4 +1301,12 @@ setupLanguage(() => {
 });
 update();
 openConfigLink();
-window.addEventListener("hashchange", openConfigLink);
+window.addEventListener("hashchange", () => {
+  finishTour();
+  openConfigLink();
+});
+let tourSeen = false;
+try {
+  tourSeen = localStorage.getItem(tourStorageKey) === "done";
+} catch { /* Storage is optional. */ }
+if (!tourSeen && !input.value.trim()) startTour();
