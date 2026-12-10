@@ -1231,7 +1231,6 @@ function showTourStep(index) {
   $("tour-next").textContent = t(index === tourSteps.length - 1 ? "Finish" : "Next");
 
   showTourExample(index === 1 || index === 2);
-  $("settings").open = index >= 3 || tourSnapshot.settingsOpen;
   tourNote.scrollTop = 0;
   layoutTour();
   title.focus({ preventScroll: true });
@@ -1242,7 +1241,6 @@ function finishTour() {
   const snapshot = tourSnapshot;
   showTourExample(false);
   tourSnapshot = null;
-  $("settings").open = snapshot.settingsOpen;
   applySourcePanelVisibility(sourceHidden);
   tourDialog.close();
   document.body.classList.remove("tour-active");
@@ -1259,7 +1257,6 @@ function startTour() {
     maxLevel,
     pendingView,
     showingExample: false,
-    settingsOpen: $("settings").open,
     scrollX: window.scrollX,
     scrollY: window.scrollY,
     focus: document.activeElement,

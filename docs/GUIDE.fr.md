@@ -32,7 +32,7 @@ Le toggle **Hiérarchie** de la barre d’aperçu active ou désactive tous les 
 
 ## Paramétrage et sauvegarde
 
-La section **Paramétrage**, en bas de page, est **repliée par défaut**. Cliquer sur son en-tête (ou Entrée/Espace au clavier) ouvre les réglages sans réinitialiser leurs valeurs. Le bouton **Réinitialiser** remet les paramètres à leurs valeurs par défaut sans modifier le mode d’affichage choisi (panneau source ouvert ou sortie seule).
+La section **Paramétrage** reste déployée sous l’éditeur : faites défiler la page pour accéder à tous les réglages. Sur ordinateur, la hauteur de l’éditeur s’adapte à la fenêtre pour laisser apparaître le titre et le début des réglages lorsque l’espace le permet. Sur les petits écrans, l’éditeur conserve une hauteur minimale lisible. Le bouton **Réinitialiser** remet les paramètres à leurs valeurs par défaut sans modifier le mode d’affichage choisi (panneau source ouvert ou sortie seule).
 
 Le nuancier se visualise et se modifie directement : sélecteurs de couleur, champs HEX, ajout via le bouton **+** après la dernière couleur et suppression (1 à 24 couleurs, une couleur au minimum). La liste HEX se copie ou se remplace ; **Appliquer** accepte les formats `#RVB`, `#RRVVBB` et les séparateurs espace, virgule ou point-virgule. Une liste invalide ne modifie pas la palette active.
 

@@ -24,7 +24,7 @@ The default theme is dark. The header button cycles through dark, light, and sys
 
 ## Settings
 
-Open **Settings** by clicking its heading or pressing **Enter** or **Space** with the heading focused. It starts closed. **Reset** restores the default settings and preserves the current source-panel visibility.
+**Settings** stays expanded below the editor; scroll down to reach all its controls. On desktop, the editor adapts to the viewport height, leaving the settings heading and the start of its content visible when space allows. Small screens keep a readable minimum editor height. **Reset** restores the default settings and preserves the current source-panel visibility.
 
 ### Palette and intensity
 
