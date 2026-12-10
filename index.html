@@ -21,6 +21,7 @@
         <div class="topbar-actions">
           <span class="local-badge"><span></span>Everything stays in your browser</span>
           <select id="language" class="language-select" aria-label="Language" title="Language"><option value="en" lang="en" aria-label="English">EN</option><option value="fr" lang="fr" aria-label="French">FR</option></select>
+          <button id="tour-replay" class="icon-button" type="button" aria-label="Replay the guided tour" title="Replay the guided tour" aria-haspopup="dialog" aria-controls="guided-tour">?</button>
           <button id="theme-toggle" class="icon-button" type="button" aria-label="Dark theme. Switch to light theme." title="Dark theme. Switch to light theme.">
             <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"></svg>
           </button>
@@ -131,8 +132,22 @@
             <svg class="settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
           </summary>
           <div class="settings-content">
-          <div class="settings-utility">
-            <button id="reset-settings" class="button secondary" type="button">Reset</button>
+          <button id="reset-settings" class="button secondary" type="button" aria-label="Reset all settings" title="Reset all settings">Reset</button>
+          <div class="settings-card config-card">
+            <div class="config-card-header">
+              <div class="config-card-copy">
+                <h3>Your configuration</h3>
+                <p class="field-hint">Open and bookmark this link to use your settings on any device. Your JSON stays here.</p>
+              </div>
+              <label class="checkbox-field"><input id="link-fullscreen" type="checkbox">Open in full screen by default</label>
+            </div>
+            <div class="config-link-row">
+              <a id="config-link" href="./" target="_blank" rel="noopener noreferrer" aria-label="Open your configuration in a new tab"></a>
+              <button id="copy-config" class="icon-button" type="button" aria-label="Copy configuration link" title="Copy configuration link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <p id="config-error" class="field-error" role="alert" hidden></p>
           </div>
           <div class="settings-grid">
             <div class="settings-card palette-settings">
@@ -199,18 +214,6 @@
               <div id="syntax-editor" class="syntax-editor"></div>
             </div>
           </div>
-          <div class="settings-card config-card">
-            <div class="settings-card-title"><h3>Your configuration</h3></div>
-            <p class="field-hint">Open this link to use your settings on another device. Your JSON stays here.</p>
-            <label class="checkbox-field"><input id="link-fullscreen" type="checkbox">Open in full screen by default</label>
-            <div class="config-link-row">
-              <a id="config-link" href="./" target="_blank" rel="noopener noreferrer" aria-label="Open your configuration in a new tab"></a>
-              <button id="copy-config" class="icon-button" type="button" aria-label="Copy configuration link" title="Copy configuration link">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
-            </div>
-            <p id="config-error" class="field-error" role="alert" hidden></p>
-          </div>
           </div>
         </details>
       </main>
@@ -223,6 +226,43 @@
         </nav>
       </footer>
     </div>
+    <dialog id="guided-tour" class="guided-tour" aria-labelledby="tour-title-1" aria-describedby="tour-copy-1">
+      <svg id="tour-spotlight" class="tour-spotlight" aria-hidden="true">
+        <path id="tour-dimmer" class="tour-dimmer" fill-rule="evenodd"></path>
+        <path id="tour-target-outline" class="tour-target-outline"></path>
+        <path id="tour-arrow" class="tour-arrow"></path>
+      </svg>
+      <div id="tour-note" class="tour-note">
+        <div class="tour-topline"><span id="tour-progress" aria-live="polite">1 / 5</span><button id="tour-skip" class="text-button" type="button">Skip tour</button></div>
+        <div class="tour-step" data-tour-step="0">
+          <h2 id="tour-title-1" tabindex="-1">Start with your JSON</h2>
+          <p id="tour-copy-1">Paste your JSON here, drop a file, or try an example. Your content stays in this browser.</p>
+        </div>
+        <div class="tour-step" data-tour-step="1" hidden>
+          <h2 id="tour-title-2" tabindex="-1">Read the preview</h2>
+          <p id="tour-copy-2">Your JSON appears here, formatted with color for each branch.</p>
+        </div>
+        <div class="tour-step" data-tour-step="2" hidden>
+          <h2 id="tour-title-3" tabindex="-1">Explore the document</h2>
+          <p id="tour-copy-3">
+            <span class="tour-toolbar-copy-desktop">Search for text, toggle hierarchical colors, set the maximum depth, copy the formatted JSON, or switch to full screen.</span>
+            <span class="tour-toolbar-copy-mobile">Search for text, copy the formatted JSON, switch to full screen, set the maximum depth, or toggle hierarchical colors.</span>
+          </p>
+        </div>
+        <div class="tour-step" data-tour-step="3" hidden>
+          <h2 id="tour-title-4" tabindex="-1">Make it yours</h2>
+          <p id="tour-copy-4">Customize the palette, text, theme, and display settings here.</p>
+        </div>
+        <div class="tour-step" data-tour-step="4" hidden>
+          <h2 id="tour-title-5" tabindex="-1">Keep your configuration</h2>
+          <p id="tour-copy-5">Bookmark this link to reuse your settings. It contains no JSON.</p>
+        </div>
+        <div class="tour-controls">
+          <button id="tour-previous" class="button secondary" type="button" hidden>Previous</button>
+          <button id="tour-next" class="button primary" type="button" autofocus>Next</button>
+        </div>
+      </div>
+    </dialog>
     <div id="toast" class="toast" role="status" hidden></div>
   </body>
 </html>
