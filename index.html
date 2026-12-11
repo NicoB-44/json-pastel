@@ -93,19 +93,20 @@
               <div class="settings-card config-card">
                 <div class="config-card-header">
                   <div class="setting-heading">
-                    <h3>Your configuration</h3>
+                    <h3>Share your configuration</h3>
                     <button type="button" class="help-trigger" aria-label="Configuration help" aria-describedby="config-tip"></button>
                     <div id="config-tip" class="help-tip" role="tooltip" hidden>
-                      <p><strong>Save your settings</strong> Copy the link or bookmark it to reuse these settings on another device. The link never contains your JSON.</p>
+                      <p><strong>Save and share your settings</strong> Bookmark this link to restore your configuration, or send it to others so they can use it. It contains only your settings, never your JSON.</p>
                       <p><strong>Full screen</strong> Check this option before copying the link to open the editor in full screen.</p>
                     </div>
                   </div>
-                  <label class="checkbox-field"><input id="link-fullscreen" type="checkbox" checked>Open in full screen by default</label>
                 </div>
+                <label class="checkbox-field"><input id="link-fullscreen" type="checkbox" checked>Open the link in full screen</label>
                 <div class="config-link-row">
                   <a id="config-link" href="./" target="_blank" rel="noopener noreferrer" aria-label="Open your configuration in a new tab"></a>
                   <button id="copy-config" class="icon-button" type="button" aria-label="Copy configuration link" title="Copy configuration link">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span class="copy-symbol">Copy</span><span class="copied-symbol">Copied</span>
                   </button>
                 </div>
                 <p id="config-error" class="field-error" role="alert" hidden></p>

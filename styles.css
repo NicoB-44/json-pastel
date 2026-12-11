@@ -363,14 +363,15 @@ input[type="color"]::-moz-color-swatch { border: 1px solid var(--border); border
 .checkbox-field input, .depth-toggle input { accent-color: var(--accent-ink); width: 14px; height: 14px; flex-shrink: 0; margin: 0; }
 .syntax-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; margin-top: 23px; }
 .syntax-color { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); cursor: pointer; }
-.settings-card.config-card { margin-bottom: 12px; padding: 12px 16px; }
-.config-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; }
+.settings-card.config-card { display: grid; gap: 12px; margin-bottom: 12px; padding: 14px 16px; }
+.config-card-header { min-width: 0; }
 .config-card .checkbox-field { margin: 0; }
-.config-link-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
-#config-link { min-width: 0; padding: 8px; border-radius: var(--compact-radius); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--accent-ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 3px; }
-#config-link:hover, #config-link:focus-visible { background: var(--hover); text-decoration-color: currentColor; }
+.config-link-row { display: flex; align-items: stretch; min-width: 0; border: 1px solid var(--border); border-radius: var(--compact-radius); background: var(--panel); }
+#config-link { flex: 1; min-width: 0; align-content: center; padding: 10px; border-radius: var(--compact-radius) 0 0 var(--compact-radius); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 11px; line-height: 20px; text-decoration: none; text-underline-offset: 3px; }
+#config-link:hover, #config-link:focus-visible { color: var(--text); background: var(--hover); text-decoration: underline; }
 #config-link:active { background: var(--pressed); }
-#copy-config { flex-shrink: 0; color: var(--accent-ink); }
+#copy-config { flex-shrink: 0; width: auto; min-width: 88px; height: auto; gap: 6px; padding: 0 10px; border: 0; border-left: 1px solid var(--border); border-radius: 0 var(--compact-radius) var(--compact-radius) 0; color: var(--accent-ink); font-size: 11px; font-weight: 600; }
+#copy-config svg { width: 15px; height: 15px; }
 #copy-config:hover, #copy-config:focus-visible { border-color: currentColor; background: var(--hover); }
 #copy-config:active { background: var(--accent-ink); color: var(--panel); }
 #copy-config.copied { color: var(--green); border-color: currentColor; background: color-mix(in srgb, var(--green) 12%, var(--panel)); }
