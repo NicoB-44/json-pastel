@@ -53,7 +53,7 @@ test("the preview server serves only public assets and survives malformed reques
     req.end();
   });
   try {
-    for (const asset of ["/", "/about.html", "/about.mjs", "/language.mjs", "/example.mjs", "/example.fr.mjs", "/file-input.mjs", "/png-export.mjs", "/surfaces.mjs", "/fold-motion.mjs", "/breadcrumb.mjs", "/accent.mjs", "/LICENSE"]) {
+    for (const asset of ["/", "/about.html", "/about.mjs", "/language.mjs", "/example.mjs", "/example.fr.mjs", "/file-input.mjs", "/png-export.mjs", "/surfaces.mjs", "/fold-motion.mjs", "/color-picker.mjs", "/breadcrumb.mjs", "/accent.mjs", "/LICENSE"]) {
       assert.equal((await request(asset)).status, 200, asset);
     }
     const analytics = await request("/analytics.mjs");

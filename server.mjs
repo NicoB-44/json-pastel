@@ -17,6 +17,7 @@ const files = new Map([
   ["/engine.mjs", ["engine.mjs", "text/javascript; charset=utf-8"]],
   ["/surfaces.mjs", ["surfaces.mjs", "text/javascript; charset=utf-8"]],
   ["/fold-motion.mjs", ["fold-motion.mjs", "text/javascript; charset=utf-8"]],
+  ["/color-picker.mjs", ["color-picker.mjs", "text/javascript; charset=utf-8"]],
   ["/breadcrumb.mjs", ["breadcrumb.mjs", "text/javascript; charset=utf-8"]],
   ["/config.mjs", ["config.mjs", "text/javascript; charset=utf-8"]],
   ["/accent.mjs", ["accent.mjs", "text/javascript; charset=utf-8"]],

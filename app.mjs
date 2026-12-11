@@ -8,6 +8,7 @@ import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConf
 import { deriveAccent } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
 import { createFoldMotion } from "./fold-motion.mjs";
+import { createColorPicker } from "./color-picker.mjs";
 import { createBreadcrumb } from "./breadcrumb.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -15,6 +16,7 @@ const input = $("json-input");
 const sourceArea = document.querySelector(".source-area");
 const preview = $("preview");
 const replacePreview = createFoldMotion(preview);
+const colorPicker = createColorPicker();
 const lineSearch = $("line-search");
 const themeToggle = $("theme-toggle");
 const exportToggle = $("export-toggle");
@@ -377,6 +379,7 @@ function updatePalettePreview() {
 }
 
 function renderPaletteEditor() {
+  colorPicker.close();
   clearPaletteDrag();
   paletteTouch = null;
   const items = config.palette.map((color, index) => {
@@ -394,9 +397,13 @@ function renderPaletteEditor() {
     handle.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End");
     handle.title = t("Drag to move. Use the left and right arrow keys on the keyboard.");
     handle.innerHTML = '<svg viewBox="0 0 12 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1"/><circle cx="8" cy="4" r="1"/><circle cx="4" cy="9" r="1"/><circle cx="8" cy="9" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8" cy="14" r="1"/></svg>';
-    const picker = document.createElement("input");
-    picker.type = "color";
-    picker.value = color;
+    const picker = document.createElement("button");
+    picker.type = "button";
+    picker.className = "color-swatch";
+    picker.style.setProperty("--swatch-color", color);
+    picker.setAttribute("aria-haspopup", "dialog");
+    picker.setAttribute("aria-expanded", "false");
+    picker.setAttribute("aria-controls", "color-picker");
     picker.dataset.paletteColor = String(index);
     picker.setAttribute("aria-label", t("Edit color {n}", { n: index + 1 }));
     const hex = document.createElement("input");
@@ -505,14 +512,19 @@ function finishPaletteDrag() {
 }
 
 function renderSyntaxEditor() {
+  colorPicker.close();
   const labels = { key: "Keys", string: "Strings", number: "Numbers", boolean: "Booleans", null: "Null", punctuation: "Punctuation" };
   $("syntax-theme-label").textContent = t(theme === "dark" ? "Dark theme" : "Light theme");
   $("syntax-editor").replaceChildren(...Object.entries(config.syntax[theme]).map(([type, color]) => {
-    const label = document.createElement("label");
+    const label = document.createElement("div");
     label.className = "syntax-color";
-    const picker = document.createElement("input");
-    picker.type = "color";
-    picker.value = color;
+    const picker = document.createElement("button");
+    picker.type = "button";
+    picker.className = "color-swatch";
+    picker.style.setProperty("--swatch-color", color);
+    picker.setAttribute("aria-haspopup", "dialog");
+    picker.setAttribute("aria-expanded", "false");
+    picker.setAttribute("aria-controls", "color-picker");
     picker.dataset.syntaxType = type;
     picker.setAttribute("aria-label", t("Syntax color: {type}", { type: t(labels[type]) }));
     const text = document.createElement("span");
@@ -684,6 +696,7 @@ function settingsChanged({ palette = false } = {}) {
 }
 
 function setSidebarMode(mode, focusTab = false) {
+  colorPicker.close();
   closeHelp();
   sidebarScroll[sidebarMode] = sidebarMode === "source" ? input.scrollTop : $("settings").scrollTop;
   sidebarMode = mode;
@@ -1224,13 +1237,20 @@ $("palette-editor").addEventListener("keydown", (event) => {
   event.preventDefault();
   if (slot >= 0 && slot <= config.palette.length) commitPaletteMove(from, slot);
 });
-$("palette-editor").addEventListener("input", (event) => {
-  const index = event.target.dataset.paletteColor;
+$("palette-editor").addEventListener("click", (event) => {
+  const picker = event.target.closest("[data-palette-color]");
+  const index = picker?.dataset.paletteColor;
   if (index === undefined) return;
-  config.palette[Number(index)] = normalizeHex(event.target.value);
-  $("palette-editor").querySelector(`[data-palette-hex="${index}"]`).value = config.palette[Number(index)];
-  fieldError("palette-error");
-  settingsChanged({ palette: true });
+  closeHelp();
+  colorPicker.open(picker, config.palette[Number(index)], (color) => {
+    config.palette[Number(index)] = color;
+    picker.style.setProperty("--swatch-color", color);
+    const hex = $("palette-editor").querySelector(`[data-palette-hex="${index}"]`);
+    hex.value = color;
+    hex.removeAttribute("aria-invalid");
+    fieldError("palette-error");
+    settingsChanged({ palette: true });
+  });
 });
 $("palette-editor").addEventListener("change", (event) => {
   const index = event.target.dataset.paletteHex;
@@ -1240,7 +1260,7 @@ $("palette-editor").addEventListener("change", (event) => {
     config.palette[Number(index)] = color;
     event.target.value = color;
     event.target.removeAttribute("aria-invalid");
-    $("palette-editor").querySelector(`[data-palette-color="${index}"]`).value = color;
+    $("palette-editor").querySelector(`[data-palette-color="${index}"]`).style.setProperty("--swatch-color", color);
     fieldError("palette-error");
     settingsChanged({ palette: true });
   } catch (error) {
@@ -1289,11 +1309,17 @@ function applyPalette() {
 $("apply-palette").addEventListener("click", applyPalette);
 $("palette-hex").addEventListener("keydown", (event) => { if (event.key === "Enter") applyPalette(); });
 $("copy-palette").addEventListener("click", () => copySetting(config.palette.join(", "), "HEX list copied.", "palette-error"));
-$("syntax-editor").addEventListener("input", (event) => {
-  const type = event.target.dataset.syntaxType;
+$("syntax-editor").addEventListener("click", (event) => {
+  const picker = event.target.closest(".syntax-color")?.querySelector("[data-syntax-type]");
+  const type = picker?.dataset.syntaxType;
   if (!type) return;
-  config.syntax[theme][type] = normalizeHex(event.target.value);
-  settingsChanged();
+  closeHelp();
+  const selectedTheme = theme;
+  colorPicker.open(picker, config.syntax[selectedTheme][type], (color) => {
+    config.syntax[selectedTheme][type] = color;
+    picker.style.setProperty("--swatch-color", color);
+    settingsChanged();
+  });
 });
 $("settings-theme").addEventListener("change", (event) => {
   themeMode = event.target.value;
@@ -1310,6 +1336,7 @@ for (const [id, key] of [["level-shadows", "levelShadows"], ["radial-gradients",
   });
 }
 function loadConfiguration(value) {
+  colorPicker.close();
   config = value;
   themeMode = config.themeMode;
   maxLevel = config.maxLevel;

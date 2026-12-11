@@ -20,7 +20,7 @@
           <span>json<span class="brand-soft">pastel</span><span class="brand-dot">.</span></span>
         </a>
         <div class="topbar-actions">
-          <span class="local-badge"><span></span>Your JSON stays in your browser</span>
+          <span class="local-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Your JSON stays in your browser</span>
           <select id="language" class="language-select" aria-label="Language" title="Language"><option value="en" lang="en" aria-label="English">EN</option><option value="fr" lang="fr" aria-label="French">FR</option></select>
           <button id="tour-replay" class="icon-button" type="button" aria-label="Replay the guided tour" title="Replay the guided tour" aria-haspopup="dialog" aria-controls="guided-tour">?</button>
           <button id="theme-toggle" class="icon-button" type="button" aria-label="Dark theme. Switch to light theme." title="Dark theme. Switch to light theme.">
@@ -118,6 +118,7 @@
                       <div id="palette-tip" class="help-tip" role="tooltip" hidden>
                         <div id="palette-mode-help">
                           <p><strong>Interpolated</strong> Each block blends its colors to give each item a shade within its range.</p>
+                          <p><strong>Hybrid</strong> The first sibling level cycles through the palette. Descendants subdivide their parent's color range, up to the next palette color.</p>
                           <p><strong>Alternating</strong> Each block cycles through the palette from the first color, without blending.</p>
                         </div>
                         <p id="palette-accent-help"><strong>Colors</strong> Select a color to edit it. The first sets the interface accent. Randomize keeps the color count.</p>
@@ -133,6 +134,7 @@
                   </div>
                   <div class="palette-mode" role="group" aria-label="Palette mode" aria-describedby="palette-mode-help">
                     <label><input type="radio" name="palette-mode" value="interpolated" checked>Interpolated</label>
+                    <label><input type="radio" name="palette-mode" value="hybrid">Hybrid</label>
                     <label><input type="radio" name="palette-mode" value="alternating">Alternating</label>
                   </div>
                   <div id="palette-preview" class="palette-preview" aria-label="Current palette"></div>
@@ -195,25 +197,25 @@
                     <button type="button" class="help-trigger" aria-label="Shadows and gradients help" aria-describedby="effects-tip"></button>
                     <div id="effects-tip" class="help-tip" role="tooltip" hidden>
                       <p>0% hides the effect. 100% applies its full intensity.</p>
-                      <p>Shadow blur controls softness: 1 px is sharp, 24 px is diffuse. The default is 6 px.</p>
+                      <p>Shadow blur controls softness: 1 px is sharp, 24 px is diffuse. The default is 16 px.</p>
                       <p>Uncheck an effect to turn it off and disable its controls. Its intensity is kept for the next time.</p>
                       <p>Shadows follow continuous levels. Gradients blend toward the next color at the bottom right of each element.</p>
                     </div>
                   </div>
                   <div class="effect-setting">
-                    <label class="checkbox-field"><input id="level-shadows" type="checkbox">Outer shadows by level</label>
-                    <label class="number-field"><input id="shadowIntensity" data-config-number="shadowIntensity" type="number" min="0" max="100" step="1" value="100" aria-label="Shadow intensity percentage" disabled><span>%</span></label>
-                    <input class="effect-range" type="range" min="0" max="100" step="1" value="100" data-effect-range="shadowIntensity" aria-label="Shadow intensity" disabled>
+                    <label class="checkbox-field"><input id="level-shadows" type="checkbox" checked>Outer shadows by level</label>
+                    <label class="number-field"><input id="shadowIntensity" data-config-number="shadowIntensity" type="number" min="0" max="100" step="1" value="50" aria-label="Shadow intensity percentage"><span>%</span></label>
+                    <input class="effect-range" type="range" min="0" max="100" step="1" value="50" data-effect-range="shadowIntensity" aria-label="Shadow intensity">
                   </div>
                   <div class="effect-setting shadow-blur-setting">
                     <label for="shadowBlur">Shadow blur</label>
-                    <label class="number-field"><input id="shadowBlur" data-config-number="shadowBlur" type="number" min="1" max="24" step="1" value="6" aria-label="Shadow blur in pixels" disabled><span>px</span></label>
-                    <input class="effect-range" type="range" min="1" max="24" step="1" value="6" data-effect-range="shadowBlur" aria-label="Shadow blur" disabled>
+                    <label class="number-field"><input id="shadowBlur" data-config-number="shadowBlur" type="number" min="1" max="24" step="1" value="16" aria-label="Shadow blur in pixels"><span>px</span></label>
+                    <input class="effect-range" type="range" min="1" max="24" step="1" value="16" data-effect-range="shadowBlur" aria-label="Shadow blur">
                   </div>
                   <div class="effect-setting">
-                    <label class="checkbox-field"><input id="radial-gradients" type="checkbox">Radial color gradients</label>
-                    <label class="number-field"><input id="gradientIntensity" data-config-number="gradientIntensity" type="number" min="0" max="100" step="1" value="100" aria-label="Gradient intensity percentage" disabled><span>%</span></label>
-                    <input class="effect-range" type="range" min="0" max="100" step="1" value="100" data-effect-range="gradientIntensity" aria-label="Gradient intensity" disabled>
+                    <label class="checkbox-field"><input id="radial-gradients" type="checkbox" checked>Radial color gradients</label>
+                    <label class="number-field"><input id="gradientIntensity" data-config-number="gradientIntensity" type="number" min="0" max="100" step="1" value="80" aria-label="Gradient intensity percentage"><span>%</span></label>
+                    <input class="effect-range" type="range" min="0" max="100" step="1" value="80" data-effect-range="gradientIntensity" aria-label="Gradient intensity">
                   </div>
                   <p id="effects-error" class="field-error" role="alert" hidden></p>
                 </div>

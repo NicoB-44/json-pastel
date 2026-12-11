@@ -31,7 +31,7 @@ const JP7_DEFAULTS = {
   },
 };
 
-export const DEFAULT_CONFIG = { ...structuredClone(JP7_DEFAULTS), autoMinimize: false, levelShadows: false, radialGradients: false, shadowIntensity: 100, gradientIntensity: 100, shadowBlur: 6,
+export const DEFAULT_CONFIG = { ...structuredClone(JP7_DEFAULTS), autoMinimize: false, levelShadows: true, radialGradients: true, shadowIntensity: 50, gradientIntensity: 80, shadowBlur: 16,
   saturationEnabled: true, brightnessEnabled: true, transparencyEnabled: true };
 export const freshConfig = () => structuredClone(DEFAULT_CONFIG);
 
@@ -121,7 +121,7 @@ export function validateConfig(value) {
     throw new Error("The palette must contain 1 to 24 colors.");
   }
   const config = { ...value, palette: value.palette.map(normalizeHex) };
-  if (!["interpolated", "alternating"].includes(config.paletteMode)) throw new Error("Invalid palette mode.");
+  if (!["interpolated", "alternating", "hybrid"].includes(config.paletteMode)) throw new Error("Invalid palette mode.");
   if ([config.neutralSingleLevels, config.levelShadows, config.radialGradients, config.saturationEnabled, config.brightnessEnabled, config.transparencyEnabled].some(value => typeof value !== "boolean")) throw new Error("Invalid display settings.");
   // Retain the field in older link formats, but always apply neutral leading levels.
   config.neutralSingleLevels = true;
@@ -213,6 +213,9 @@ const JP12_DEFAULTS = { ...structuredClone(JP11_DEFAULTS), autoMinimize: false }
 // JP13 adds optional depth adjustments while retaining all saved endpoints.
 const JP13_FIELDS = [...JP12_FIELDS, ...["saturationEnabled", "brightnessEnabled", "transparencyEnabled"].map(key => [key, 1, [false, true]])];
 const JP13_DEFAULTS = { ...structuredClone(JP12_DEFAULTS), saturationEnabled: true, brightnessEnabled: true, transparencyEnabled: true };
+// JP14 adds a third palette mode without changing any older bit layout.
+const JP14_FIELDS = JP13_FIELDS.map(field => field[0] === "paletteMode" ? ["paletteMode", 2, ["interpolated", "alternating", "hybrid"]] : field);
+const JP14_DEFAULTS = structuredClone(JP13_DEFAULTS);
 const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
 
 // Pack directly into URL-safe six-bit characters without JSON or byte padding.
@@ -352,8 +355,10 @@ export function encodeConfig(value) {
   const blur = config.shadowBlur !== 6;
   const smallRadius = config.cornerRadius < 2;
   const disabledDepth = !config.saturationEnabled || !config.brightnessEnabled || !config.transparencyEnabled;
-  const version = disabledDepth ? "JP13" : smallRadius ? "JP12" : blur ? "JP11" : intensities ? "JP10" : effects ? "JP9" : "JP8";
-  const payload = disabledDepth ? encodeCompact(config, JP13_FIELDS, JP13_DEFAULTS)
+  const hybrid = config.paletteMode === "hybrid";
+  const version = hybrid ? "JP14" : disabledDepth ? "JP13" : smallRadius ? "JP12" : blur ? "JP11" : intensities ? "JP10" : effects ? "JP9" : "JP8";
+  const payload = hybrid ? encodeCompact(config, JP14_FIELDS, JP14_DEFAULTS)
+    : disabledDepth ? encodeCompact(config, JP13_FIELDS, JP13_DEFAULTS)
     : smallRadius ? encodeCompact(config, JP12_FIELDS, JP12_DEFAULTS)
     : blur ? encodeCompact(config, JP11_FIELDS, JP11_DEFAULTS)
     : intensities ? encodeCompact(config, JP10_FIELDS, JP10_DEFAULTS)
@@ -363,8 +368,9 @@ export function encodeConfig(value) {
 
 export function decodeConfig(token) {
   if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Configuration code is too long or invalid.");
-  const match = /^JP(13|12|11|10|[1-9])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
+  const match = /^JP(14|13|12|11|10|[1-9])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
   if (!match || checksum((Number(match[1]) >= 8 ? `JP${match[1]}.` : "") + match[2]) !== match[3]) throw new Error("Invalid or incomplete configuration code.");
+  if (match[1] === "14") return decodeCompact(match[2], JP14_FIELDS, JP14_DEFAULTS);
   if (match[1] === "13") return decodeCompact(match[2], JP13_FIELDS, JP13_DEFAULTS);
   if (match[1] === "12") return decodeCompact(match[2], JP12_FIELDS, JP12_DEFAULTS);
   if (match[1] === "11") return decodeCompact(match[2], JP11_FIELDS, JP11_DEFAULTS);
