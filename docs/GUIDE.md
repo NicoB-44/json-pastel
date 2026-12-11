@@ -14,7 +14,17 @@ English is the initial language. Select **EN / FR** in the header to change lang
 
 ## Hover paths
 
-Hover a key or value in the formatted preview to show its path in the center of the preview footer. Array items start at **#1** and retain their original positions during search. Visible parent keys, the current key and its value turn white with a subtle glow in the dark theme and become darker in the light theme, without changing text width. Long paths are shortened. Hover state ends immediately when the pointer leaves a key or value, including over whitespace, punctuation, and the preview footer. A 120 ms visual transition smooths appearance and disappearance without a retention delay; it is disabled when reduced motion is requested. This feedback belongs to the preview and is not included in exports.
+Hover a key, value, or row to show its path immediately in the center of the preview footer. Highlighting, parent dashes and repeated-key dots appear after **1.5 seconds** of hovering. Moving within the same row does not restart the delay; changing rows, leaving the preview or scrolling cancels the previous wait. Array items start at **#1** and retain their original positions during search. Visible parent keys, the current key and its value turn white with a subtle glow in the dark theme and become darker in the light theme, without changing text width. Long paths are shortened.
+
+To the left of line numbers, a **dash** marks hierarchical parents and a **dot** marks visible lines with the exact same key, including in other objects. Search adds a **right-pointing triangle** to lines matching the query. Priority is **triangle > dot > dash**. Parents retained only for search context do not receive a triangle.
+
+Markers and the copy icon fade in and out over 140 ms; text and paths use 120 ms. Leaving an interactive target ends its hover state immediately, without a retention delay. Reduced motion disables these transitions. This feedback belongs to the preview and is not included in exports.
+
+## Copy a branch
+
+The **Copy** icon appears only when hovering the marker area to the left of a line number, or when it receives keyboard focus. Hovering text or the number does not reveal it. It temporarily replaces the marker without adding a column. On touch devices, tap this position to copy. The marker returns when the action disappears. The chevron and `…` remain dedicated to folding.
+
+Hovering or focusing the icon immediately highlights its copy target. Opening and closing lines of an object or array copy the same complete block, without its parent key or trailing comma, using the selected indentation. A scalar property copies as `"temperature": -18.4`, **without a trailing comma**; a scalar array item or root value copies on its own. Folding and search never remove data from this copy. Large numbers, duplicate keys and escapes are preserved. A checkmark confirms success for 1.5 seconds. The toolbar’s copy button still copies the complete document. Search triangles appear without waiting for the hover delay.
 
 ## How the colors work
 

@@ -3,7 +3,7 @@ import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
-import { parseJson, formatTree, filterTreeLines, richHtml, randomPalette } from "./engine.mjs";
+import { parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, richHtml, randomPalette } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
 import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
@@ -71,6 +71,7 @@ let model = null;
 let fullModel = null;
 let maxLevel = null;
 const collapsed = new Map();
+const copyFeedbackTimers = new Map();
 let toastTimer;
 let formatTimer;
 const configStorage = createConfigStorage();
@@ -134,6 +135,9 @@ function updateSearchControl() {
 }
 
 function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
+  const previousMatches = new Set([...preview.querySelectorAll(".search-match")].map(row => row.dataset.lineId));
+  for (const timer of copyFeedbackTimers.values()) clearTimeout(timer);
+  copyFeedbackTimers.clear();
   breadcrumb.reset();
   if (!tree || !model || !fullModel) {
     replacePreview(document.createDocumentFragment(), [], config);
@@ -142,24 +146,41 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     return;
   }
   const query = lineSearch.value.trim();
+  const searchTerm = query.toLowerCase();
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const searching = query.length > 0;
   const sourceLines = searching ? fullModel.lines : model.lines;
   const { lines, matchCount } = filterTreeLines(sourceLines, query);
+  const numberWidth = Math.max(30, String(fullModel.lines.length).length * 6 + 12);
+  const gutterWidth = numberWidth + 17;
+  preview.style.setProperty("--line-number-width", `${numberWidth}px`);
   const fragment = document.createDocumentFragment();
   const backgrounds = document.createElement("div");
   backgrounds.className = "surface-layer";
   backgrounds.setAttribute("aria-hidden", "true");
-  backgrounds.style.cssText = surfaceLayerStyle(47, model.shadowBlur);
+  backgrounds.style.cssText = surfaceLayerStyle(gutterWidth, model.shadowBlur);
   backgrounds.innerHTML = surfaceMarkup(buildSurfaces(lines), model);
   fragment.append(backgrounds);
   lines.forEach((line) => {
     const row = document.createElement("div");
     row.className = "json-row";
+    row.dataset.jsonPath = line.path;
+    row.dataset.lineId = `${line.path}:${line.kind === "close" ? "close" : "body"}`;
+    const searchMatch = searching && line.text.toLowerCase().includes(searchTerm);
+    row.classList.toggle("search-match", searchMatch);
+    row.classList.toggle("search-retained", searchMatch && previousMatches.has(row.dataset.lineId));
+    const leavingSearch = !searchMatch && previousMatches.has(row.dataset.lineId) && !reducedMotion;
+    row.classList.toggle("search-leaving", leavingSearch);
     row.classList.toggle("collapsed", line.container !== null && !line.container.expanded);
     const number = document.createElement("span");
     number.className = "line-number";
     number.textContent = String(line.lineNumber);
+    number.dataset.jsonPath = line.path;
     number.setAttribute("aria-hidden", "true");
+    const searchMarker = document.createElement("span");
+    searchMarker.className = "search-marker";
+    number.append(searchMarker);
+    if (leavingSearch) searchMarker.addEventListener("animationend", () => row.classList.remove("search-leaving"), { once: true });
     const gutter = document.createElement("span");
     gutter.className = "fold-gutter";
     if (line.container && !searching) {
@@ -216,9 +237,24 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     });
     code.append(surface);
     row.append(number, gutter, code);
+    const node = nodeAtPath(tree, line.path);
+    if (node) {
+      row.classList.add("has-branch-copy");
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "branch-copy";
+      copy.dataset.copyPath = line.path;
+      const label = t(node.type === "array" ? "Copy this array" : node.type === "object" ? "Copy this object"
+        : line.tokens.some(token => token.type === "key") ? "Copy this property" : "Copy this value");
+      copy.title = label;
+      copy.setAttribute("aria-label", label);
+      copy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      row.prepend(copy);
+    }
+    breadcrumb.registerRow(line.path, row, line.kind);
     fragment.append(row);
   });
-  replacePreview(fragment, lines, model, {
+  replacePreview(fragment, lines, { ...model, gutterWidth }, {
     animate: animateFolds && !searching, order: fullModel.lines, global: globalFold,
   });
   $("empty-preview").hidden = true;
@@ -1022,7 +1058,33 @@ maxLevelInput.addEventListener("change", () => {
 });
 $("depth-minus").addEventListener("click", () => setMaxLevel(maxLevelInput.valueAsNumber - 1));
 $("depth-plus").addEventListener("click", () => setMaxLevel(maxLevelInput.valueAsNumber + 1));
-preview.addEventListener("click", (event) => {
+preview.addEventListener("click", async (event) => {
+  const copy = event.target.closest("[data-copy-path]");
+  if (copy && tree && !copy.closest("[inert]")) {
+    try {
+      const text = formatCopyTarget(tree, copy.dataset.copyPath, config);
+      if (text === null) return;
+      if (!navigator.clipboard?.writeText) throw new Error("The clipboard is unavailable. Use the JSON export.");
+      await navigator.clipboard.writeText(text);
+      if (!copy.isConnected) return;
+      const label = copy.dataset.copyLabel ?? copy.getAttribute("aria-label");
+      copy.dataset.copyLabel = label;
+      clearTimeout(copyFeedbackTimers.get(copy));
+      copy.classList.add("is-copied");
+      copy.title = t("Copied");
+      copy.setAttribute("aria-label", t("Copied"));
+      notify("JSON copied.");
+      copyFeedbackTimers.set(copy, setTimeout(() => {
+        copy.classList.remove("is-copied");
+        copy.title = label;
+        copy.setAttribute("aria-label", label);
+        copyFeedbackTimers.delete(copy);
+      }, 1500));
+    } catch (error) {
+      notify(t("Could not copy: {message}", { message: t(error.message) }), true);
+    }
+    return;
+  }
   const button = event.target.closest("[data-collapse-path], [data-expand-path]");
   if (!button || !tree) return;
   const path = button.dataset.collapsePath ?? button.dataset.expandPath;

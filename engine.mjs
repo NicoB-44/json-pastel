@@ -93,6 +93,35 @@ export function parseJson(source) {
   return root;
 }
 
+// Positional paths distinguish duplicate keys and preserve array positions.
+export function nodeAtPath(root, path) {
+  if (!root || !/^0(?:\.(?:0|[1-9]\d*))*$/.test(path)) return null;
+  let node = root;
+  for (const index of path.split(".").slice(1)) {
+    node = node.children?.[Number(index)]?.node;
+    if (!node) return null;
+  }
+  return node;
+}
+
+export function formatBranch(root, path, config = DEFAULT_CONFIG) {
+  const node = nodeAtPath(root, path);
+  if (!node?.children) return null;
+  // Format the original tree, never round-trip through JSON.parse/stringify.
+  return formatTree(node, "dark", { config }).text;
+}
+
+export function formatCopyTarget(root, path, config = DEFAULT_CONFIG) {
+  const node = nodeAtPath(root, path);
+  if (!node) return null;
+  if (node.children) return formatBranch(root, path, config);
+  const separator = path.lastIndexOf(".");
+  const parent = separator < 0 ? null : nodeAtPath(root, path.slice(0, separator));
+  const child = parent?.children[Number(path.slice(separator + 1))];
+  // Copy a complete scalar property, with its original key/value lexemes and no comma.
+  return child?.key === undefined ? node.text : `${child.key}: ${node.text}`;
+}
+
 function rgbToHsl(r, g, b) {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
