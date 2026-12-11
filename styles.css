@@ -88,7 +88,7 @@ button svg { width: 18px; height: 18px; flex-shrink: 0; }
   cursor: pointer;
 }
 .local-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-right: 8px; }
-.local-badge > span { width: 5px; height: 5px; background: var(--green); border-radius: 50%; }
+.local-badge > svg { width: 14px; height: 14px; flex-shrink: 0; }
 .icon-button { width: var(--control-size); height: var(--control-size); display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: var(--control-radius); background: transparent; color: var(--muted); }
 .icon-button.small { border-color: transparent; width: var(--compact-size); height: var(--compact-size); border-radius: var(--compact-radius); }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid transparent; border-radius: var(--control-radius); padding: 10px 15px; font-size: 12px; font-weight: 600; line-height: 18px; text-decoration: none; }
@@ -326,10 +326,41 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
 .palette-drag-handle svg { width: 12px; height: 18px; pointer-events: none; }
 .palette-editor.is-dragging, .palette-editor.is-dragging .palette-drag-handle { cursor: grabbing; }
 .palette-insertion { position: absolute; z-index: 2; width: 3px; background: var(--accent-ui); border-radius: 2px; box-shadow: 0 0 0 1px var(--source); pointer-events: none; }
-input[type="color"] { width: 27px; height: 27px; padding: 0; background: transparent; border: 0; border-radius: 5px; cursor: pointer; }
-input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-input[type="color"]::-webkit-color-swatch { border: 1px solid var(--border); border-radius: 4px; }
-input[type="color"]::-moz-color-swatch { border: 1px solid var(--border); border-radius: 4px; }
+.color-swatch { width: 27px; height: 27px; flex-shrink: 0; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: var(--swatch-color); cursor: pointer; }
+.color-swatch[aria-expanded="true"] { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.color-picker { position: fixed; inset: auto; margin: 0; width: min(304px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 16px; overflow: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: 0 12px 40px #00000030, 0 2px 8px #00000012; font-size: 12px; }
+.color-picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.color-picker-heading strong { font-size: 12px; font-weight: 600; }
+.color-picker-close { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 20px; }
+.color-picker-close:hover { background: var(--hover); color: var(--text); }
+.color-picker-area { position: relative; height: 156px; border-radius: 7px; background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent), hsl(var(--picker-hue) 100% 50%); touch-action: none; cursor: crosshair; }
+.color-picker-area:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.color-picker-cursor { position: absolute; left: var(--picker-x); top: var(--picker-y); width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0009; transform: translate(-50%, -50%); pointer-events: none; }
+.color-picker-hue-row { display: flex; align-items: center; gap: 12px; margin: 15px 0; color: var(--muted); font-size: 11px; }
+.color-picker-hue-row input { appearance: none; flex: 1; min-width: 0; height: 12px; margin: 0; border: 0; border-radius: 8px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); cursor: pointer; touch-action: none; }
+.color-picker-hue-row input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border: 2px solid #fff; border-radius: 50%; background: hsl(var(--picker-hue, 0) 100% 50%); box-shadow: 0 0 0 1px #0007; }
+.color-picker-hue-row input::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid #fff; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1px #0007; }
+.color-picker-fields { display: grid; grid-template-columns: 1.8fr repeat(3, 1fr); gap: 7px; }
+.color-picker-fields label { min-width: 0; color: var(--muted); font-size: 10px; }
+.color-picker-fields input { display: block; width: 100%; min-width: 0; height: 34px; margin-top: 6px; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--compact-radius); background: var(--source); color: var(--text); font: 11px Consolas, monospace; }
+.color-picker-fields input[type="number"] { appearance: textfield; }
+.color-picker-fields input::-webkit-inner-spin-button, .color-picker-fields input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.color-picker-fields input[aria-invalid="true"] { border-color: var(--error); }
+.color-picker-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.color-picker-footer .button { min-height: 34px; padding: 7px 13px; font-size: 11px; }
+.color-picker-comparison { display: flex; height: 32px; border: 1px solid var(--border); border-radius: 6px; }
+.color-picker-original, .color-picker-current { width: 36px; border: 0; padding: 0; }
+.color-picker-original { border-radius: 5px 0 0 5px; }
+.color-picker-current { border-radius: 0 5px 5px 0; background: var(--picker-color); }
+.color-picker-original:hover { outline: 1px solid var(--text); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .color-picker-close { width: 36px; height: 36px; }
+  .color-picker-fields input { height: 40px; font-size: 16px; padding: 0 4px; }
+  .color-picker-footer .button { min-height: 40px; }
+}
+@media (forced-colors: active) {
+  .color-swatch, .color-picker-area, .color-picker-hue-row input, .color-picker-comparison { forced-color-adjust: none; }
+}
 .color-hex { width: 70px; padding: 2px; background: transparent; border: 1px solid transparent; border-radius: var(--compact-radius); color: var(--muted); font: 11px Consolas, monospace; }
 .remove-color { border: 0; border-radius: var(--compact-radius); background: transparent; color: var(--muted); width: 20px; height: 25px; font-size: 16px; padding: 0; }
 .remove-color:hover:not(:disabled) { color: var(--error); }

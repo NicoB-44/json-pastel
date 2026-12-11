@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
 import { parseJson, formatTree, richHtml, randomPalette, intensityAt, backgroundColor, paletteAt, hexToHsl } from "./engine.mjs";
 
+// Published formats keep their original effect defaults when the editor changes.
+const legacyConfig = () => ({ ...freshConfig(), levelShadows: false, radialGradients: false,
+  shadowIntensity: 100, gradientIntensity: 100, shadowBlur: 6 });
+
 function legacyCode(version, value) {
   const payload = btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return signedCode(version, payload);
@@ -90,7 +94,7 @@ test("configuration codes round-trip all settings and manual overrides without J
   });
   config.syntax.light.string = "#123123";
   const code = encodeConfig(config);
-  assert.match(code, /^JP8\.[\w-]+\.[\da-f]{8}$/);
+  assert.match(code, /^JP11\.[\w-]+\.[\da-f]{8}$/);
   assert.deepEqual(decodeConfig(code), config);
   assert.equal(encodeConfig(decodeConfig(code)), code);
   assert.ok(!Object.hasOwn(decodeConfig(code), "json"));
@@ -121,7 +125,7 @@ test("global is the default and legacy per-block settings normalize to global", 
 
 test("existing JP1 configuration codes keep their settings and enable hierarchical colors by default", () => {
   const legacyCode = "JP1.eyJ2ZXJzaW9uIjoxLCJwYWxldHRlIjpbIiNGN0M4RDgiLCIjRkFEN0YwIiwiI0NGRTZGRiIsIiNEN0Y3RjAiLCIjRkZGMUM5Il0sImNvbnRyYXN0U3RhcnQiOjEwMCwiY29udHJhc3RFbmQiOjUwLCJicmlnaHRuZXNzU3RhcnQiOjEwMCwiYnJpZ2h0bmVzc0VuZCI6MjAwLCJodWVTcHJlYWQiOjEwMCwiaW5kZW50IjoyLCJmb250U2l6ZSI6MTMsImxpbmVIZWlnaHQiOjI0LCJ0aGVtZU1vZGUiOiJkYXJrIiwibWF4TGV2ZWwiOm51bGwsImNvbGxhcHNlZCI6W10sImF1dG9NaW5pbWl6ZSI6dHJ1ZSwic291cmNlSGlkZGVuIjpmYWxzZSwic3ludGF4Ijp7ImRhcmsiOnsia2V5IjoiI0VFREFGNiIsInN0cmluZyI6IiNCRkU4RDQiLCJudW1iZXIiOiIjRkZFMUFBIiwiYm9vbGVhbiI6IiNCQURCRkYiLCJudWxsIjoiI0Q2QzRGNSIsInB1bmN0dWF0aW9uIjoiI0NDRDFEQyJ9LCJsaWdodCI6eyJrZXkiOiIjNzAzNDZCIiwic3RyaW5nIjoiIzI0NjU0NyIsIm51bWJlciI6IiM3QTRCMTAiLCJib29sZWFuIjoiIzI2NEY4NyIsIm51bGwiOiIjNkE0MjhEIiwicHVuY3R1YXRpb24iOiIjNDE0OTU4In19fQ.f6127c05";
-  assert.deepEqual(decodeConfig(legacyCode), { ...freshConfig(), autoMinimize: true });
+  assert.deepEqual(decodeConfig(legacyCode), { ...legacyConfig(), autoMinimize: true });
 });
 
 test("existing JP2 codes migrate to the global depth scale", () => {
@@ -169,7 +173,7 @@ test("invalid or corrupted configurations fail without mutating the active confi
   const config = freshConfig();
   const original = structuredClone(config);
   const code = encodeConfig(config);
-  for (const token of ["", code.slice(0, -1), ...[1, 2, 3, 4, 5, 6, 7, 9].map(version => code.replace("JP8.", `JP${version}.`)), code.slice(0, -8) + "00000000", "JP1.%%%%.00000000"]) {
+  for (const token of ["", code.slice(0, -1), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12].map(version => code.replace(/^JP\d+\./, `JP${version}.`)), code.slice(0, -8) + "00000000", "JP1.%%%%.00000000"]) {
     assert.throws(() => decodeConfig(token));
   }
   for (const patch of [
@@ -213,7 +217,7 @@ test("configuration codes restore large sets of deeply nested manual overrides",
 });
 
 test("published JP8 fixtures keep the same schema and checksum", () => {
-  const publishedDefaults = { ...freshConfig(), autoMinimize: true };
+  const publishedDefaults = { ...legacyConfig(), autoMinimize: true };
   assert.equal(encodeConfig(publishedDefaults), "JP8.gAAA.8a7531c3");
   assert.deepEqual(decodeConfig("JP8.gAAA.8a7531c3"), publishedDefaults);
   const config = { ...publishedDefaults, fontSize: 16, themeMode: "light", indent: 4 };
@@ -228,7 +232,7 @@ test("JP7 sparse links retain colors, settings and folds when re-encoded as JP8"
     syntax: { dark: { key: "#010203" }, light: { null: "#ABCDEF" } },
     maxLevel: 0, sourceHidden: true, collapsed: [["0", false], ["0.99999", true]],
   };
-  const expected = freshConfig();
+  const expected = legacyConfig();
   Object.assign(expected, { autoMinimize: true, ...changes, syntax: expected.syntax });
   expected.syntax.dark.key = "#010203";
   expected.syntax.light.null = "#ABCDEF";
@@ -238,7 +242,7 @@ test("JP7 sparse links retain colors, settings and folds when re-encoded as JP8"
 });
 
 function personalizedConfig(count) {
-  const config = freshConfig();
+  const config = legacyConfig();
   const color = i => "#" + ((0x123456 + i * 0x17539B) % 0x1000000).toString(16).padStart(6, "0").toUpperCase();
   Object.assign(config, {
     palette: Array.from({ length: count }, (_, i) => color(i)),
@@ -518,7 +522,7 @@ test("JP12 retains zero and one-pixel corners alongside effects, colors and fold
     assert.deepEqual(decodeConfig(code), config);
   }
   for (const cornerRadius of [2, 5, 12]) {
-    const config = { ...freshConfig(), cornerRadius };
+    const config = { ...legacyConfig(), cornerRadius };
     assert.match(encodeConfig(config), /^JP8\./);
     assert.deepEqual(decodeConfig(encodeConfig(config)), config);
   }

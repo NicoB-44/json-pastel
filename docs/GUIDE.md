@@ -24,12 +24,13 @@ Leading levels always stay neutral while each contains a single item. A root arr
 
 The last block keeps its color even when it is alone or empty. In `{"outer":{"a":1}}`, only the root stays neutral. The documents `{"a":1}`, `[]` and `{}` receive color at the root. Folding does not change this rule. This behavior is always enabled, including for older links that disabled it.
 
-The first colored item uses the first palette color. Two modes control how colors are assigned.
+The first colored item uses the first palette color. Three modes control how colors are assigned.
 
 - **Interpolated** (default). Each parent divides its color range into equal segments, one per child. Each child takes the starting color of its segment and subdivides it in turn. Intermediate hues follow a red–yellow–blue wheel where the path from yellow to blue passes through green. Saturation and brightness interpolate linearly.
 - **Alternating**. Each object or array cycles through the palette from the first color, without blending. With three colors, the first five children use positions 1, 2, 3, 1, 2.
+- **Hybrid**. The first level with multiple siblings cycles through the palette, skipping any leading single-child wrappers. Each branch receives the range from its color to the next palette color, wrapping from the last to the first. Descendants recursively subdivide that range without restarting the palette. Links using this mode are saved as **JP14**; older links remain readable.
 
-In both modes, **Depth** scales intensity across all branches using the maximum document depth minus the initial neutral levels. The default saturation range is 100% to 50% and the brightness range is 100% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
+In all three modes, **Depth** scales intensity across all branches using the maximum document depth minus the initial neutral levels. The default saturation range is 100% to 50% and the brightness range is 100% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
 
 The **Transparency** slider controls how much background color remains visible. At 0% backgrounds become neutral; shadow intensity and blur remain unchanged. At 100% the colors are unchanged. **Start** and **End** both default to 100%. The value varies linearly from the first colored level to the deepest level, regardless of folding. A single colored level uses the start value. Shadows are independent of this transparency in the preview and HTML/PNG exports.
 
@@ -48,6 +49,7 @@ The fixed Settings footer keeps **Reset** on the left and a configuration-copy b
 ### Palette and intensity
 
 - Use the color pickers or HEX fields to edit individual colors. The **+** button adds a color. A palette can contain 1 to 24 colors.
+- Palette and syntax swatches open the same integrated color picker in both themes. Drag in the color area, adjust hue, or enter HEX/RGB values. Changes appear immediately; the left comparison swatch restores the initial color. **Done**, **Esc**, or clicking outside closes the picker and keeps the selected color. In the color area, arrow keys adjust saturation and value; hold **Shift** for larger steps.
 - Copy the HEX list or replace it and select **Apply**. The field accepts `#RGB` and `#RRGGBB` values separated by spaces, commas, or semicolons. Invalid input leaves the active palette intact.
 - Drag a handle with the mouse or touch. A vertical line marks the insertion point across rows. On the keyboard, use the arrow keys on a handle, or **Home** and **End** to move it to an edge. A drop outside the palette or **Esc** cancels the drag. The preview and configuration link reflect the new order after the drop.
 - **Randomize** keeps the current number of colors. It chooses a starting hue and a base step on a cyclic 0–255 scale, varying the step within 24–127. Nearby successive colors stay distinct. Saturation starts in the 44–84% range with up to 11 percentage points of variation, and brightness in the 73–90% range with up to 6 points of variation.
@@ -62,16 +64,16 @@ Automatic source hiding is off by default; existing links retain their choice. O
 
 ### Shadows and gradients
 
-The **Shadows and gradients** card before **Display** contains two independent options, off by default:
+The **Shadows and gradients** card before **Display** contains two independent options, on by default with **50% shadow intensity** and **80% gradient intensity**:
 
 - **Outer shadows by level** draws a shadow around each continuous surface, including its right edge. Consecutive siblings stay joined even when their colors differ.
-- **Radial color gradients** keeps the main color on the left and introduces the next color at the bottom right. Alternating mode uses the next palette swatch, wrapping at the end; interpolated mode uses the end of the element's assigned interval. Each gradient spans its whole element rather than restarting on every row.
+- **Radial color gradients** keeps the main color on the left and introduces the next color at the bottom right. Alternating mode uses the next palette swatch, wrapping at the end; interpolated and hybrid modes use the end of the element's assigned interval. Each gradient spans its whole element rather than restarting on every row.
 
 Corners and shadows share the same closed contour, with the actual parent background visible through the corners. The right inset mirrors the left indentation. A common width follows the content while reserving space after the text; long lines remain accessible by horizontal scrolling. Search and folding recompute visible surfaces. Neutral levels receive neither effect. HTML and PNG exports retain both effects; rich-text copying keeps solid backgrounds for compatibility with receiving applications.
 
 Each effect has a checkbox, a slider and a numeric field from **0 to 100%**. At 0% the effect is invisible; at 100% it matches the original rendering. Unchecking turns off the effect and disables and dims both controls while retaining the chosen intensity. Checking restores that intensity.
 
-**Shadow blur** has its own slider and numeric field from **1 to 24 px**: low values give a sharp edge, high values a diffuse shadow. The default is **6 px**, preserving the previous rendering. Blur is independent of intensity, disabled while shadows are unchecked and retained for the next activation. HTML and PNG exports also retain it.
+**Shadow blur** has its own slider and numeric field from **1 to 24 px**: low values give a sharp edge, high values a diffuse shadow. The default is **16 px**. Blur is independent of intensity, disabled while shadows are unchecked and retained for the next activation. HTML and PNG exports also retain it.
 
 Custom intensities use **JP10** links; custom blur uses **JP11**, even when shadows are unchecked. Older links remain readable and restore defaults for missing settings (100% intensity, 6 px blur). With a radius of at least 2 px, blur at 6 px does not require the JP11 format.
 
@@ -79,7 +81,7 @@ Custom intensities use **JP10** links; custom blur uses **JP11**, even when shad
 
 The base address opens the default editor configuration. At the top of **Settings → Share your configuration**, **Open the link in full screen** is checked for new configurations. Uncheck it to create a link that opens in the normal layout. Existing configuration links retain their opening mode. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
 
-The checkbox adds `?fullscreen=1`. Customized settings add a compact `#config=JP8.…` fragment. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8 through JP13 depending on the selected settings. JP12 supports a radius of 0 or 1 px; JP13 retains disabled depth adjustments without changing older link formats. An invalid code displays a message and loads the defaults.
+The checkbox adds `?fullscreen=1`. Customized settings add a compact `#config=JP8.…` fragment. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8 through JP14 depending on the selected settings. JP12 supports a radius of 0 or 1 px; JP13 retains disabled depth adjustments without changing older link formats. An invalid code displays a message and loads the defaults.
 
 The link includes visual settings, maximum depth, source-panel visibility, and manual folds. Folds refer to positions in the tree and share common path prefixes in the compact code. More custom colors or manual folds still make the link longer. Opening the link leaves the source accessible, and the first valid document restores folds at matching positions.
 

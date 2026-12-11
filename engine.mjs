@@ -233,6 +233,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
   const colors = config.palette.map(hexToHsl);
   const neutral = neutralTextBackground(theme);
   const alternating = config.paletteMode === "alternating";
+  const hybrid = config.paletteMode === "hybrid";
   const firstColoredDepth = countNeutralLevels(root);
   // With colored root delimiters, the first children still start at intensity zero.
   const intensityStart = Math.max(1, firstColoredDepth);
@@ -308,10 +309,17 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
       let childContext;
       if (alternating) {
         childContext = { base: colors[index % colors.length], nextBase: colors[(index + 1) % colors.length] };
+      } else if (hybrid && !context.branchColors) {
+        // Single-child wrappers do not consume the initial alternation.
+        const base = colors[index % colors.length];
+        const nextBase = colors[(index + 1) % colors.length];
+        childContext = node.children.length === 1 ? context
+          : { start: 0, end: 1, base, nextBase, branchColors: [base, nextBase] };
       } else {
         const start = context.start + intervalSize * index;
         const end = context.start + intervalSize * (index + 1);
-        childContext = { start, end, base: paletteAt(start, colors), nextBase: paletteAt(end, colors) };
+        const branchColors = context.branchColors;
+        childContext = { start, end, base: paletteAt(start, branchColors ?? colors), nextBase: paletteAt(end, branchColors ?? colors), branchColors };
       }
       walk(
         child.node,
@@ -327,7 +335,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     add([token(close), ...suffix], context, ancestors, path, "close");
     roundBlock(blockStart, roundTop, roundBottom);
   };
-  walk(root, undefined, false, { base: colors[0], nextBase: alternating ? colors[1 % colors.length] : paletteAt(1, colors), start: 0, end: 1 }, [], "0", true, true);
+  walk(root, undefined, false, { base: colors[0], nextBase: alternating || hybrid ? colors[1 % colors.length] : paletteAt(1, colors), start: 0, end: 1 }, [], "0", true, true);
   return {
     lines,
     text: lines.map((line) => line.text).join("\n"),
