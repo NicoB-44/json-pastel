@@ -39,7 +39,7 @@ export function surfaceMarkup(surfaces, settings) {
     const radius = settings.roundedLines ? Math.min(settings.cornerRadius, settings.lineHeight / 2, height / 2) : 0;
     const corners = radius ? `border-top-left-radius:${radius}px;border-bottom-left-radius:${radius}px;border-top-right-radius:${radius}px;border-bottom-right-radius:${radius}px;` : "";
     const shadow = shadowAmount > 0 && surface.zones.some(zone => zone.colored)
-      ? `box-shadow:0 0 6px rgb(0 0 0 / ${24 * shadowAmount}%);` : "";
+      ? `box-shadow:0 0 ${settings.shadowBlur ?? 6}px rgb(0 0 0 / ${24 * shadowAmount}%);` : "";
     const zones = surface.zones.map(zone => {
       const gradient = gradientAmount > 0 && zone.colored
         ? `<span style="position:absolute;inset:0;opacity:${gradientAmount};background-image:radial-gradient(ellipse 85% 110% at 100% 100%,${zone.gradientEnd},${zone.background} 100%);"></span>` : "";
@@ -49,9 +49,9 @@ export function surfaceMarkup(surfaces, settings) {
   }).join("");
 }
 
-export function surfaceLayerStyle(gutter = 0) {
+export function surfaceLayerStyle(gutter = 0, shadowBlur = 6) {
   // Leave room for shadows around all four edges.
-  return `position:absolute;inset:0 0 0 ${gutter}px;pointer-events:none;clip-path:inset(-12px);`;
+  return `position:absolute;inset:0 0 0 ${gutter}px;pointer-events:none;clip-path:inset(-${Math.max(12, shadowBlur * 2)}px);`;
 }
 
 export function paintSurfaceCanvas(context, surfaces, settings, { x, y, width, characterWidth }) {
@@ -59,7 +59,8 @@ export function paintSurfaceCanvas(context, surfaces, settings, { x, y, width, c
   const gradientAmount = settings.radialGradients ? (settings.gradientIntensity ?? 100) / 100 : 0;
   context.save();
   context.beginPath();
-  context.rect(x - 12, y - 12, width + 24, Math.max(0, ...surfaces.map(surface => surface.end)) * settings.lineHeight + 24);
+  const shadowMargin = Math.max(12, (settings.shadowBlur ?? 6) * 2);
+  context.rect(x - shadowMargin, y - shadowMargin, width + shadowMargin * 2, Math.max(0, ...surfaces.map(surface => surface.end)) * settings.lineHeight + shadowMargin * 2);
   context.clip();
   for (const surface of surfaces) {
     const left = x + surface.depth * settings.indent * characterWidth;
@@ -84,7 +85,7 @@ export function paintSurfaceCanvas(context, surfaces, settings, { x, y, width, c
       // Canvas shadows use device pixels, independently of the drawing transform.
       const scale = Math.abs(context.getTransform().a);
       context.shadowOffsetX = 0;
-      context.shadowBlur = 6 * scale;
+      context.shadowBlur = (settings.shadowBlur ?? 6) * scale;
       context.fillStyle = surface.zones[0].background;
       context.fill();
       context.shadowColor = "transparent";

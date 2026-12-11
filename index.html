@@ -277,6 +277,7 @@
                 <button type="button" class="help-trigger" aria-label="Shadows and gradients help" aria-describedby="effects-tip"></button>
                 <div id="effects-tip" class="help-tip" role="tooltip" hidden>
                   <p>0% hides the effect. 100% applies its full intensity.</p>
+                  <p>Shadow blur controls softness: 1 px is sharp, 24 px is diffuse. The default is 6 px.</p>
                   <p>Uncheck an effect to turn it off and disable its controls. Its intensity is kept for the next time.</p>
                   <p>Shadows follow continuous levels. Gradients blend toward the next color at the bottom right of each element.</p>
                 </div>
@@ -285,6 +286,11 @@
                 <label class="checkbox-field"><input id="level-shadows" type="checkbox">Outer shadows by level</label>
                 <label class="number-field"><input id="shadowIntensity" data-config-number="shadowIntensity" type="number" min="0" max="100" step="1" value="100" aria-label="Shadow intensity percentage" disabled><span>%</span></label>
                 <input class="effect-range" type="range" min="0" max="100" step="1" value="100" data-effect-range="shadowIntensity" aria-label="Shadow intensity" disabled>
+              </div>
+              <div class="effect-setting shadow-blur-setting">
+                <label for="shadowBlur">Shadow blur</label>
+                <label class="number-field"><input id="shadowBlur" data-config-number="shadowBlur" type="number" min="1" max="24" step="1" value="6" aria-label="Shadow blur in pixels" disabled><span>px</span></label>
+                <input class="effect-range" type="range" min="1" max="24" step="1" value="6" data-effect-range="shadowBlur" aria-label="Shadow blur" disabled>
               </div>
               <div class="effect-setting">
                 <label class="checkbox-field"><input id="radial-gradients" type="checkbox">Radial color gradients</label>

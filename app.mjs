@@ -103,7 +103,7 @@ function renderPreviewLines() {
   const backgrounds = document.createElement("div");
   backgrounds.className = "surface-layer";
   backgrounds.setAttribute("aria-hidden", "true");
-  backgrounds.style.cssText = surfaceLayerStyle(47);
+  backgrounds.style.cssText = surfaceLayerStyle(47, model.shadowBlur);
   backgrounds.innerHTML = surfaceMarkup(buildSurfaces(lines), model);
   fragment.append(backgrounds);
   lines.forEach((line) => {
@@ -552,14 +552,15 @@ function renderSettings() {
 }
 
 function updateEffectControls() {
-  for (const [key, toggle] of [["shadowIntensity", "levelShadows"], ["gradientIntensity", "radialGradients"]]) {
+  for (const [key, toggle] of [["shadowIntensity", "levelShadows"], ["shadowBlur", "levelShadows"], ["gradientIntensity", "radialGradients"]]) {
     const number = $(key);
     const range = document.querySelector(`[data-effect-range="${key}"]`);
     number.value = range.value = String(config[key]);
     number.disabled = range.disabled = !config[toggle];
     number.removeAttribute("aria-invalid");
-    range.style.setProperty("--effect-fill", `${config[key]}%`);
-    range.setAttribute("aria-valuetext", `${config[key]} %`);
+    const fill = (config[key] - Number(range.min)) / (Number(range.max) - Number(range.min)) * 100;
+    range.style.setProperty("--effect-fill", `${fill}%`);
+    range.setAttribute("aria-valuetext", `${config[key]} ${key === "shadowBlur" ? "px" : "%"}`);
   }
   fieldError("effects-error");
 }
@@ -937,7 +938,7 @@ document.addEventListener("keydown", (event) => {
 document.querySelectorAll("[data-config-number]").forEach((field) => {
   field.addEventListener("input", () => {
     const key = field.dataset.configNumber;
-    const errorId = ["shadowIntensity", "gradientIntensity"].includes(key) ? "effects-error"
+    const errorId = ["shadowIntensity", "gradientIntensity", "shadowBlur"].includes(key) ? "effects-error"
       : ["indent", "fontSize", "lineHeight", "cornerRadius"].includes(key) ? "display-error" : "intensity-error";
     try {
       config = validateConfig({ ...currentConfig(), [key]: field.valueAsNumber });
