@@ -146,8 +146,23 @@ test("JP10 retains both intensities even when effects are unchecked, and old lin
   }
 });
 
-test("standalone HTML reuses surface geometry after folding and reopening", () => {
-  const model = makeModel({ levelShadows: true, radialGradients: true });
+test("shadow blur round-trips independently, retaining published defaults and validating bounds", () => {
+  for (let shadowBlur = 1; shadowBlur <= 24; shadowBlur++) for (const enabled of [false, true]) {
+    const config = { ...freshConfig(), shadowBlur, levelShadows: enabled, shadowIntensity: 50 };
+    const code = encodeConfig(config);
+    assert.equal(code.startsWith("JP11."), shadowBlur !== 6);
+    assert.deepEqual(decodeConfig(code), config);
+    assert.throws(() => decodeConfig(code.slice(0, -8) + "00000000"));
+    const model = makeModel(config);
+    const markup = surfaceMarkup(buildSurfaces(model.lines), model);
+    assert.equal(markup.includes(`box-shadow:0 0 ${shadowBlur}px rgb(0 0 0 / 12%);`), enabled);
+  }
+  for (const code of ["JP8.gAAA.8a7531c3", "JP9.gAFHg.d970555b"]) assert.equal(decodeConfig(code).shadowBlur, 6);
+  for (const shadowBlur of [0, -1, 25, 1.5, "6", NaN]) assert.throws(() => validateConfig({ ...freshConfig(), shadowBlur }));
+});
+
+test("standalone HTML reuses surface geometry and custom shadow blur after folding and reopening", () => {
+  const model = makeModel({ levelShadows: true, radialGradients: true, shadowBlur: 19 });
   const html = richHtml(model, "light");
   const layer = { innerHTML: "" };
   const rows = model.lines.map(line => ({ dataset: { path: line.path, kind: line.kind }, hidden: false,
@@ -182,8 +197,8 @@ test("surface construction handles deep and broad trees without multiplying cont
 });
 
 test("PNG paints continuous surfaces before text and scales shadows for the 2x canvas", async () => {
-  for (const intensity of [0, 50, 100]) {
-  const model = makeModel({ levelShadows: true, radialGradients: true, shadowIntensity: intensity, gradientIntensity: intensity });
+  for (const intensity of [0, 50, 100]) for (const shadowBlur of [1, 6, 24]) {
+  const model = makeModel({ levelShadows: true, radialGradients: true, shadowIntensity: intensity, gradientIntensity: intensity, shadowBlur });
   const calls = [];
   const stack = [];
   let scale = 1;
@@ -212,7 +227,7 @@ test("PNG paints continuous surfaces before text and scales shadows for the 2x c
     const surfaces = buildSurfaces(model.lines);
     const colored = surfaces.filter(surface => surface.zones.some(zone => zone.colored));
     assert.equal(calls.filter(call => call.type === "shadow").length, intensity ? colored.length : 0);
-    assert.ok(calls.filter(call => call.type === "shadow").every(call => call.blur === 12 && call.offset === 0));
+    assert.ok(calls.filter(call => call.type === "shadow").every(call => call.blur === shadowBlur * 2 && call.offset === 0));
     assert.ok(calls.filter(call => call.type === "shadow").every(call => call.color === `rgb(0 0 0 / ${24 * intensity / 100}%)`));
     assert.equal(calls.filter(call => call.type === "gradient").length, intensity ? surfaces.flatMap(surface => surface.zones).filter(zone => zone.colored).length : 0);
     assert.ok(calls.filter(call => call.type === "gradient").every(call => call.alpha === intensity / 100));

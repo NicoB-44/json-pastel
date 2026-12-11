@@ -61,13 +61,15 @@ Corners and shadows share the same closed contour, with the actual parent backgr
 
 Each effect has a checkbox, a slider and a numeric field from **0 to 100%**. At 0% the effect is invisible; at 100% it matches the original rendering. Unchecking turns off the effect and disables and dims both controls while retaining the chosen intensity. Checking restores that intensity.
 
-Custom intensities are stored in **JP10** links even when an effect is unchecked. Existing JP1–JP9 links remain readable and restore intensities to 100%. With default intensities, JP8 and JP9 links remain unchanged.
+**Shadow blur** has its own slider and numeric field from **1 to 24 px**: low values give a sharp edge, high values a diffuse shadow. The default is **6 px**, preserving the previous rendering. Blur is independent of intensity, disabled while shadows are unchecked and retained for the next activation. HTML and PNG exports also retain it.
+
+Custom intensities use **JP10** links; custom blur uses **JP11**, even when shadows are unchecked. Older links remain readable and restore defaults for missing settings (100% intensity, 6 px blur). JP8–JP10 links remain unchanged when blur is 6 px.
 
 ### Use a configuration on another device
 
 The base address opens the default editor configuration. Under **Settings → Your configuration**, select **Open in full screen by default** if desired. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
 
-The checkbox adds `?fullscreen=1`. Customized settings add a compact `#config=JP8.…` fragment. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8, JP9 or JP10 depending on the selected effects and intensities. An invalid code displays a message and loads the defaults.
+The checkbox adds `?fullscreen=1`. Customized settings add a compact `#config=JP8.…` fragment. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8, JP9, JP10 or JP11 depending on the selected effects, intensities and blur. An invalid code displays a message and loads the defaults.
 
 The link includes visual settings, maximum depth, source-panel visibility, and manual folds. Folds refer to positions in the tree and share common path prefixes in the compact code. More custom colors or manual folds still make the link longer. Opening the link leaves the source accessible, and the first valid document restores folds at matching positions.
 

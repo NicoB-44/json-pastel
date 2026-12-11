@@ -338,6 +338,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     levelShadows: Boolean(config.levelShadows),
     radialGradients: Boolean(config.radialGradients),
     shadowIntensity: config.shadowIntensity ?? 100,
+    shadowBlur: config.shadowBlur ?? 6,
     gradientIntensity: config.gradientIntensity ?? 100,
   };
 }
@@ -411,10 +412,10 @@ export function richHtml(model, theme = "dark", standalone = true, collapsed = n
   }).join("");
   const settings = { lineHeight: model.lineHeight, indent: model.indent, cornerRadius: model.cornerRadius,
     roundedLines: model.roundedLines, levelShadows: model.levelShadows, radialGradients: model.radialGradients,
-    shadowIntensity: model.shadowIntensity, gradientIntensity: model.gradientIntensity };
+    shadowIntensity: model.shadowIntensity, gradientIntensity: model.gradientIntensity, shadowBlur: model.shadowBlur };
   const paintLines = model.lines.map(line => ({ depth: line.indents.length, path: line.path,
     background: line.background, gradientEnd: line.gradientEnd, colored: line.colored }));
-  const backgrounds = interactive ? `<span class="surface-layer" aria-hidden="true" style="${surfaceLayerStyle(20)}">${surfaceMarkup(buildSurfaces(paintLines), settings)}</span>` : "";
+  const backgrounds = interactive ? `<span class="surface-layer" aria-hidden="true" style="${surfaceLayerStyle(20, model.shadowBlur)}">${surfaceMarkup(buildSurfaces(paintLines), settings)}</span>` : "";
   const fragment = `<pre style="margin:0;padding:24px;background-color:${background};font-family:Consolas,'Liberation Mono',monospace;font-size:${model.fontSize}px;line-height:${model.lineHeight}px;white-space:pre;width:max-content;min-width:100%;box-sizing:border-box;"><span style="display:block;position:relative;isolation:isolate;">${backgrounds}${content}</span></pre>`;
   if (!standalone) return fragment;
   const collapseScript = `<script>

@@ -31,7 +31,7 @@ const JP7_DEFAULTS = {
   },
 };
 
-export const DEFAULT_CONFIG = { ...structuredClone(JP7_DEFAULTS), levelShadows: false, radialGradients: false, shadowIntensity: 100, gradientIntensity: 100 };
+export const DEFAULT_CONFIG = { ...structuredClone(JP7_DEFAULTS), levelShadows: false, radialGradients: false, shadowIntensity: 100, gradientIntensity: 100, shadowBlur: 6 };
 export const freshConfig = () => structuredClone(DEFAULT_CONFIG);
 
 export function normalizeHex(value) {
@@ -96,6 +96,7 @@ export function validateConfig(value) {
   }
   // Full configuration codes created before these settings omit them.
   value = {
+    shadowBlur: 6,
     shadowIntensity: 100,
     gradientIntensity: 100,
     levelShadows: false,
@@ -126,6 +127,7 @@ export function validateConfig(value) {
     brightnessStart: [0, 250], brightnessEnd: [0, 250],
     transparencyStart: [0, 100], transparencyEnd: [0, 100],
     shadowIntensity: [0, 100], gradientIntensity: [0, 100],
+    shadowBlur: [1, 24],
     hueSpread: [0, 100], indent: [1, 8], fontSize: [10, 24], lineHeight: [14, 44], cornerRadius: [2, 12],
   };
   for (const [key, [min, max]] of Object.entries(ranges)) {
@@ -192,6 +194,8 @@ const JP9_FIELDS = [...JP8_FIELDS, ["levelShadows", 1, [false, true]], ["radialG
 const JP9_DEFAULTS = { ...structuredClone(JP8_DEFAULTS), levelShadows: false, radialGradients: false };
 const JP10_FIELDS = [...JP9_FIELDS, ["shadowIntensity", 7, 0], ["gradientIntensity", 7, 0]];
 const JP10_DEFAULTS = { ...structuredClone(JP9_DEFAULTS), shadowIntensity: 100, gradientIntensity: 100 };
+const JP11_FIELDS = [...JP10_FIELDS, ["shadowBlur", 5, 1]];
+const JP11_DEFAULTS = { ...structuredClone(JP10_DEFAULTS), shadowBlur: 6 };
 const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
 
 // Pack directly into URL-safe six-bit characters without JSON or byte padding.
@@ -328,16 +332,19 @@ export function encodeConfig(value) {
   config.collapsed.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
   const effects = config.levelShadows || config.radialGradients;
   const intensities = config.shadowIntensity !== 100 || config.gradientIntensity !== 100;
-  const version = intensities ? "JP10" : effects ? "JP9" : "JP8";
-  const payload = intensities ? encodeCompact(config, JP10_FIELDS, JP10_DEFAULTS)
+  const blur = config.shadowBlur !== 6;
+  const version = blur ? "JP11" : intensities ? "JP10" : effects ? "JP9" : "JP8";
+  const payload = blur ? encodeCompact(config, JP11_FIELDS, JP11_DEFAULTS)
+    : intensities ? encodeCompact(config, JP10_FIELDS, JP10_DEFAULTS)
     : effects ? encodeCompact(config, JP9_FIELDS, JP9_DEFAULTS) : encodeCompact(config);
   return `${version}.${payload}.${checksum(version + "." + payload)}`;
 }
 
 export function decodeConfig(token) {
   if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Configuration code is too long or invalid.");
-  const match = /^JP(10|[1-9])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
+  const match = /^JP(11|10|[1-9])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
   if (!match || checksum((Number(match[1]) >= 8 ? `JP${match[1]}.` : "") + match[2]) !== match[3]) throw new Error("Invalid or incomplete configuration code.");
+  if (match[1] === "11") return decodeCompact(match[2], JP11_FIELDS, JP11_DEFAULTS);
   if (match[1] === "10") return decodeCompact(match[2], JP10_FIELDS, JP10_DEFAULTS);
   if (match[1] === "9") return decodeCompact(match[2], JP9_FIELDS, JP9_DEFAULTS);
   if (match[1] === "8") return decodeCompact(match[2]);
