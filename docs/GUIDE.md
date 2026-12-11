@@ -4,7 +4,7 @@
 
 ## Enter JSON or open a file
 
-Paste a document, drop one file onto the source panel, or select **Try an example**. The sample expedition includes objects, arrays, and seven levels of nesting, counting the root as level 0. With automatic source hiding enabled, a valid paste, file drop, or example opens the full-screen preview on mobile. Select **Edit JSON** to return to the source.
+Paste a document, drop one file onto the source panel, or select **Try an example**. The sample expedition includes objects, arrays, and seven levels of nesting, counting the root as level 0. With automatic source hiding enabled, a valid paste, file drop, or example opens the full-screen preview on mobile. Select **Open side panel**, then **Source**, to edit the document without leaving full screen.
 
 The editor rejects files over **3 MB** before reading them and enforces a limit of **1 million characters** after UTF-8 decoding. Typing, clearing the editor, or dropping another file cancels the effect of any earlier read still in progress.
 
@@ -16,9 +16,9 @@ English is the initial language. Select **EN / FR** in the header to change lang
 
 The default palette is `#F7C8D8`, `#FAD7F0`, `#CFE6FF`, `#D7F7F0`, and `#FFF1C9`. Text and indentation use a neutral background slightly darker than the line numbers and fold controls area. This background remains visible when hierarchical colors are off.
 
-By default, leading levels stay neutral while each contains a single item. A root array counts as one item. In `[{"test":"bla"},{"test":"bli"}]`, the brackets and their indentation stay neutral. The two objects are siblings, so each gets a color. All their descendants receive colors too.
+Leading levels always stay neutral while each contains a single item. A root array counts as one item. In `[{"test":"bla"},{"test":"bli"}]`, the brackets and their indentation stay neutral. The two objects are siblings, so each gets a color. All their descendants receive colors too.
 
-The last block keeps its color even when it is alone or empty. In `{"outer":{"a":1}}`, only the root stays neutral. The documents `{"a":1}`, `[]` and `{}` receive color at the root. Folding does not change this rule. You can disable neutral levels under **Depth**.
+The last block keeps its color even when it is alone or empty. In `{"outer":{"a":1}}`, only the root stays neutral. The documents `{"a":1}`, `[]` and `{}` receive color at the root. Folding does not change this rule. This behavior is always enabled, including for older links that disabled it.
 
 The first colored item uses the first palette color. Two modes control how colors are assigned.
 
@@ -33,7 +33,9 @@ The default theme is dark. The header button cycles through dark, light, and sys
 
 ## Settings
 
-**Settings** stays expanded below the editor; scroll down to reach all its controls. On desktop, the editor adapts to the viewport height, leaving the settings heading and the start of its content visible when space allows. Small screens keep a readable minimum editor height. **Reset** restores the default settings and preserves the current source-panel visibility.
+The left panel has two tabs: **Source** for the JSON and **Settings** for its appearance. Settings scroll independently while the preview stays visible. Switching tabs preserves their scroll positions and the preview width. The tabs remain accessible at the top; use the left/right arrows, Home or End to switch with the keyboard. On narrow screens the panel sits above the preview. Both tabs also work in full screen.
+
+**Your configuration** appears first, followed by Palette, Depth, Shadows and gradients, Display, and Syntax highlighting. **Reset** restores defaults without changing whether the side panel is open. The guided tour opens the appropriate tab at each step and restores your previous view when it ends.
 
 ### Palette and intensity
 
@@ -46,13 +48,13 @@ The default theme is dark. The header button cycles through dark, light, and sys
 
 ### Display and the source panel
 
-Adjust indentation (1–8 spaces), text size, line height, corner radius (2–12 px, default 5), syntax colors for each theme, automatic source hiding, and rounded blocks. A 4 px inset separates the colored block’s left edge from its first character, including at the root. Only the outer left corners of a group are rounded. The parent color shows through those corners, and right edges stay square. PNG and HTML exports include the chosen radius.
+Adjust indentation (1–8 spaces), text size, line height, corner radius (0–12 px, default 5), syntax colors for each theme, and automatic source hiding. Set the radius to 0 for square corners. A 4 px inset separates the colored block’s left edge from its first character, including at the root. Only the outer left corners of a group are rounded. The parent color shows through those corners, and right edges stay square. PNG and HTML exports include the chosen radius.
 
-On desktop, automatic source hiding collapses the source after a valid paste, file drop, or example load. Invalid input keeps the source available for correction. The left-pointing chevron at the right of the source header hides the panel manually. The panel icon at the left of the preview reopens it with the original text. The animation respects the system’s reduced-motion preference.
+Automatic source hiding is off by default; existing links retain their choice. On desktop, enabling it collapses the source after a valid paste, file drop, or example load. Invalid input keeps the source available for correction. The left-pointing chevron at the right of the source header hides the panel manually. The panel icon at the left of the preview reopens it with the original text. The animation respects the system’s reduced-motion preference.
 
 ### Shadows and gradients
 
-The **Shadows and gradients** card below **Syntax highlighting** contains two independent options, off by default:
+The **Shadows and gradients** card before **Display** contains two independent options, off by default:
 
 - **Outer shadows by level** draws a shadow around each continuous surface, including its right edge. Consecutive siblings stay joined even when their colors differ.
 - **Radial color gradients** keeps the main color on the left and introduces the next color at the bottom right. Alternating mode uses the next palette swatch, wrapping at the end; interpolated mode uses the end of the element's assigned interval. Each gradient spans its whole element rather than restarting on every row.
@@ -63,19 +65,19 @@ Each effect has a checkbox, a slider and a numeric field from **0 to 100%**. At 
 
 **Shadow blur** has its own slider and numeric field from **1 to 24 px**: low values give a sharp edge, high values a diffuse shadow. The default is **6 px**, preserving the previous rendering. Blur is independent of intensity, disabled while shadows are unchecked and retained for the next activation. HTML and PNG exports also retain it.
 
-Custom intensities use **JP10** links; custom blur uses **JP11**, even when shadows are unchecked. Older links remain readable and restore defaults for missing settings (100% intensity, 6 px blur). JP8–JP10 links remain unchanged when blur is 6 px.
+Custom intensities use **JP10** links; custom blur uses **JP11**, even when shadows are unchecked. Older links remain readable and restore defaults for missing settings (100% intensity, 6 px blur). With a radius of at least 2 px, blur at 6 px does not require the JP11 format.
 
 ### Use a configuration on another device
 
-The base address opens the default editor configuration. Under **Settings → Your configuration**, select **Open in full screen by default** if desired. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
+The base address opens the default editor configuration. At the top of **Settings → Your configuration**, **Open in full screen by default** is checked for new configurations. Uncheck it to create a link that opens in the normal layout. Existing configuration links retain their opening mode. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
 
-The checkbox adds `?fullscreen=1`. Customized settings add a compact `#config=JP8.…` fragment. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8, JP9, JP10 or JP11 depending on the selected effects, intensities and blur. An invalid code displays a message and loads the defaults.
+The checkbox adds `?fullscreen=1`. Customized settings add a compact `#config=JP8.…` fragment. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8 through JP12 depending on the selected settings. JP12 supports a radius of 0 or 1 px without changing older link formats. An invalid code displays a message and loads the defaults.
 
 The link includes visual settings, maximum depth, source-panel visibility, and manual folds. Folds refer to positions in the tree and share common path prefixes in the compact code. More custom colors or manual folds still make the link longer. Opening the link leaves the source accessible, and the first valid document restores folds at matching positions.
 
 ## Full screen
 
-The expand button in the preview header makes the editor fill the page. Use the source-panel button to edit the document. Click expand again or press **Esc** to restore the previous panel layout and scroll position. The checkbox in **Your configuration** controls how its link opens.
+The expand button in the preview header makes the editor fill the page. Use **Open side panel** to access either Source or Settings while staying in full screen. Click expand again or press **Esc** to restore the previous panel layout and scroll position. The checkbox in **Your configuration** controls how its link opens.
 
 ## Search and folding
 

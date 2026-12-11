@@ -31,7 +31,7 @@ const JP7_DEFAULTS = {
   },
 };
 
-export const DEFAULT_CONFIG = { ...structuredClone(JP7_DEFAULTS), levelShadows: false, radialGradients: false, shadowIntensity: 100, gradientIntensity: 100, shadowBlur: 6 };
+export const DEFAULT_CONFIG = { ...structuredClone(JP7_DEFAULTS), autoMinimize: false, levelShadows: false, radialGradients: false, shadowIntensity: 100, gradientIntensity: 100, shadowBlur: 6 };
 export const freshConfig = () => structuredClone(DEFAULT_CONFIG);
 
 export function normalizeHex(value) {
@@ -119,6 +119,8 @@ export function validateConfig(value) {
   const config = { ...value, palette: value.palette.map(normalizeHex) };
   if (!["interpolated", "alternating"].includes(config.paletteMode)) throw new Error("Invalid palette mode.");
   if ([config.neutralSingleLevels, config.levelShadows, config.radialGradients].some(value => typeof value !== "boolean")) throw new Error("Invalid display settings.");
+  // Retain the field in older link formats, but always apply neutral leading levels.
+  config.neutralSingleLevels = true;
   if (typeof config.hierarchicalColors !== "boolean") throw new Error("Hierarchical colors must be enabled or disabled.");
   if (!["dynamic", "consistent"].includes(config.depthMode)) throw new Error("Depth mode must be dynamic or consistent.");
   config.depthMode = "consistent";
@@ -128,7 +130,7 @@ export function validateConfig(value) {
     transparencyStart: [0, 100], transparencyEnd: [0, 100],
     shadowIntensity: [0, 100], gradientIntensity: [0, 100],
     shadowBlur: [1, 24],
-    hueSpread: [0, 100], indent: [1, 8], fontSize: [10, 24], lineHeight: [14, 44], cornerRadius: [2, 12],
+    hueSpread: [0, 100], indent: [1, 8], fontSize: [10, 24], lineHeight: [14, 44], cornerRadius: [0, 12],
   };
   for (const [key, [min, max]] of Object.entries(ranges)) {
     if (!Number.isInteger(config[key]) || config[key] < min || config[key] > max) {
@@ -196,6 +198,9 @@ const JP10_FIELDS = [...JP9_FIELDS, ["shadowIntensity", 7, 0], ["gradientIntensi
 const JP10_DEFAULTS = { ...structuredClone(JP9_DEFAULTS), shadowIntensity: 100, gradientIntensity: 100 };
 const JP11_FIELDS = [...JP10_FIELDS, ["shadowBlur", 5, 1]];
 const JP11_DEFAULTS = { ...structuredClone(JP10_DEFAULTS), shadowBlur: 6 };
+// JP12 extends the radius to 0–12 without changing the offset in older links.
+const JP12_FIELDS = JP11_FIELDS.map(field => field[0] === "cornerRadius" ? ["cornerRadius", 4, 0] : field);
+const JP12_DEFAULTS = { ...structuredClone(JP11_DEFAULTS), autoMinimize: false };
 const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
 
 // Pack directly into URL-safe six-bit characters without JSON or byte padding.
@@ -333,8 +338,10 @@ export function encodeConfig(value) {
   const effects = config.levelShadows || config.radialGradients;
   const intensities = config.shadowIntensity !== 100 || config.gradientIntensity !== 100;
   const blur = config.shadowBlur !== 6;
-  const version = blur ? "JP11" : intensities ? "JP10" : effects ? "JP9" : "JP8";
-  const payload = blur ? encodeCompact(config, JP11_FIELDS, JP11_DEFAULTS)
+  const smallRadius = config.cornerRadius < 2;
+  const version = smallRadius ? "JP12" : blur ? "JP11" : intensities ? "JP10" : effects ? "JP9" : "JP8";
+  const payload = smallRadius ? encodeCompact(config, JP12_FIELDS, JP12_DEFAULTS)
+    : blur ? encodeCompact(config, JP11_FIELDS, JP11_DEFAULTS)
     : intensities ? encodeCompact(config, JP10_FIELDS, JP10_DEFAULTS)
     : effects ? encodeCompact(config, JP9_FIELDS, JP9_DEFAULTS) : encodeCompact(config);
   return `${version}.${payload}.${checksum(version + "." + payload)}`;
@@ -342,8 +349,9 @@ export function encodeConfig(value) {
 
 export function decodeConfig(token) {
   if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Configuration code is too long or invalid.");
-  const match = /^JP(11|10|[1-9])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
+  const match = /^JP(12|11|10|[1-9])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
   if (!match || checksum((Number(match[1]) >= 8 ? `JP${match[1]}.` : "") + match[2]) !== match[3]) throw new Error("Invalid or incomplete configuration code.");
+  if (match[1] === "12") return decodeCompact(match[2], JP12_FIELDS, JP12_DEFAULTS);
   if (match[1] === "11") return decodeCompact(match[2], JP11_FIELDS, JP11_DEFAULTS);
   if (match[1] === "10") return decodeCompact(match[2], JP10_FIELDS, JP10_DEFAULTS);
   if (match[1] === "9") return decodeCompact(match[2], JP9_FIELDS, JP9_DEFAULTS);

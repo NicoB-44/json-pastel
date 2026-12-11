@@ -79,7 +79,7 @@ test("configuration codes round-trip all settings and manual overrides without J
   const config = freshConfig();
   Object.assign(config, {
     palette: ["#123456", "#ABCDEF"],
-    paletteMode: "alternating", neutralSingleLevels: false,
+    paletteMode: "alternating", neutralSingleLevels: true,
     saturationStart: 0, saturationEnd: 250,
     brightnessStart: 75, brightnessEnd: 225,
     transparencyStart: 85, transparencyEnd: 15,
@@ -121,7 +121,7 @@ test("global is the default and legacy per-block settings normalize to global", 
 
 test("existing JP1 configuration codes keep their settings and enable hierarchical colors by default", () => {
   const legacyCode = "JP1.eyJ2ZXJzaW9uIjoxLCJwYWxldHRlIjpbIiNGN0M4RDgiLCIjRkFEN0YwIiwiI0NGRTZGRiIsIiNEN0Y3RjAiLCIjRkZGMUM5Il0sImNvbnRyYXN0U3RhcnQiOjEwMCwiY29udHJhc3RFbmQiOjUwLCJicmlnaHRuZXNzU3RhcnQiOjEwMCwiYnJpZ2h0bmVzc0VuZCI6MjAwLCJodWVTcHJlYWQiOjEwMCwiaW5kZW50IjoyLCJmb250U2l6ZSI6MTMsImxpbmVIZWlnaHQiOjI0LCJ0aGVtZU1vZGUiOiJkYXJrIiwibWF4TGV2ZWwiOm51bGwsImNvbGxhcHNlZCI6W10sImF1dG9NaW5pbWl6ZSI6dHJ1ZSwic291cmNlSGlkZGVuIjpmYWxzZSwic3ludGF4Ijp7ImRhcmsiOnsia2V5IjoiI0VFREFGNiIsInN0cmluZyI6IiNCRkU4RDQiLCJudW1iZXIiOiIjRkZFMUFBIiwiYm9vbGVhbiI6IiNCQURCRkYiLCJudWxsIjoiI0Q2QzRGNSIsInB1bmN0dWF0aW9uIjoiI0NDRDFEQyJ9LCJsaWdodCI6eyJrZXkiOiIjNzAzNDZCIiwic3RyaW5nIjoiIzI0NjU0NyIsIm51bWJlciI6IiM3QTRCMTAiLCJib29sZWFuIjoiIzI2NEY4NyIsIm51bGwiOiIjNkE0MjhEIiwicHVuY3R1YXRpb24iOiIjNDE0OTU4In19fQ.f6127c05";
-  assert.deepEqual(decodeConfig(legacyCode), freshConfig());
+  assert.deepEqual(decodeConfig(legacyCode), { ...freshConfig(), autoMinimize: true });
 });
 
 test("existing JP2 codes migrate to the global depth scale", () => {
@@ -173,7 +173,7 @@ test("invalid or corrupted configurations fail without mutating the active confi
     assert.throws(() => decodeConfig(token));
   }
   for (const patch of [
-    { version: 7 }, { palette: [] }, { palette: ["blue"] }, { hueSpread: 101 }, { brightnessEnd: 251 }, { cornerRadius: 1 }, { cornerRadius: 13 },
+    { version: 7 }, { palette: [] }, { palette: ["blue"] }, { hueSpread: 101 }, { brightnessEnd: 251 }, { cornerRadius: -1 }, { cornerRadius: 13 },
     { indent: 2.5 }, { fontSize: 24, lineHeight: 14 }, { themeMode: "neon" },
     { depthMode: "periwinkle" }, { paletteMode: "unknown" }, { neutralSingleLevels: "true" },
     { maxLevel: -1 }, { autoMinimize: "true" }, { sourceHidden: 1 }, { hierarchicalColors: "true" }, { roundedLines: "true" }, { extra: "unknown" },
@@ -213,22 +213,23 @@ test("configuration codes restore large sets of deeply nested manual overrides",
 });
 
 test("published JP8 fixtures keep the same schema and checksum", () => {
-  assert.equal(encodeConfig(freshConfig()), "JP8.gAAA.8a7531c3");
-  assert.deepEqual(decodeConfig("JP8.gAAA.8a7531c3"), freshConfig());
-  const config = { ...freshConfig(), fontSize: 16, themeMode: "light", indent: 4 };
+  const publishedDefaults = { ...freshConfig(), autoMinimize: true };
+  assert.equal(encodeConfig(publishedDefaults), "JP8.gAAA.8a7531c3");
+  assert.deepEqual(decodeConfig("JP8.gAAA.8a7531c3"), publishedDefaults);
+  const config = { ...publishedDefaults, fontSize: 16, themeMode: "light", indent: 4 };
   assert.deepEqual(decodeConfig("JP8.gAuygA.f056ba5b"), config);
   assert.equal(encodeConfig(config), "JP8.gAuygA.f056ba5b");
 });
 
 test("JP7 sparse links retain colors, settings and folds when re-encoded as JP8", () => {
   const changes = {
-    palette: ["#000000", "#FFFFFF", "#012345"], paletteMode: "alternating", neutralSingleLevels: false,
+    palette: ["#000000", "#FFFFFF", "#012345"], paletteMode: "alternating", neutralSingleLevels: true,
     transparencyStart: 0, transparencyEnd: 37, fontSize: 24, lineHeight: 44,
     syntax: { dark: { key: "#010203" }, light: { null: "#ABCDEF" } },
     maxLevel: 0, sourceHidden: true, collapsed: [["0", false], ["0.99999", true]],
   };
   const expected = freshConfig();
-  Object.assign(expected, { ...changes, syntax: expected.syntax });
+  Object.assign(expected, { autoMinimize: true, ...changes, syntax: expected.syntax });
   expected.syntax.dark.key = "#010203";
   expected.syntax.light.null = "#ABCDEF";
   const oldLink = legacyCode(7, changes);
@@ -243,7 +244,7 @@ function personalizedConfig(count) {
     palette: Array.from({ length: count }, (_, i) => color(i)),
     saturationStart: 123, saturationEnd: 76, brightnessStart: 111, brightnessEnd: 177,
     transparencyStart: 92, transparencyEnd: 81, hierarchicalColors: false,
-    paletteMode: "alternating", neutralSingleLevels: false, roundedLines: false,
+    paletteMode: "alternating", neutralSingleLevels: true, roundedLines: false,
     cornerRadius: 7, indent: 4, fontSize: 16, lineHeight: 28, themeMode: "light",
     maxLevel: 8, autoMinimize: false, sourceHidden: true,
   });
@@ -290,6 +291,7 @@ test("JP8 restores randomized settings, all palette sizes and boundary values", 
     const original = structuredClone(config);
     const code = encodeConfig(config);
     const expected = structuredClone(config);
+    expected.neutralSingleLevels = true;
     expected.collapsed.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
     assert.deepEqual(decodeConfig(code), expected);
     assert.deepEqual(config, original, "encoding must not reorder the caller's folds");
@@ -464,4 +466,41 @@ test("custom indentation, typography and syntax colors carry through HTML export
   assert.ok(html.includes("line-height:30px"));
   assert.ok(html.includes("min-height:30px"));
   assert.ok(html.includes("color:#FEDCBA"));
+});
+
+
+test("new configurations keep the source open while existing shared links retain auto-hide", () => {
+  assert.equal(freshConfig().autoMinimize, false);
+  assert.deepEqual(decodeConfig(encodeConfig(freshConfig())), freshConfig());
+  assert.equal(decodeConfig("JP8.gAAA.8a7531c3").autoMinimize, true);
+  assert.equal(decodeConfig(legacyCode(7, {})).autoMinimize, true);
+});
+
+test("JP12 retains zero and one-pixel corners alongside effects, colors and folds", () => {
+  for (const cornerRadius of [0, 1]) for (const autoMinimize of [false, true]) {
+    const config = personalizedConfig(7);
+    Object.assign(config, { cornerRadius, roundedLines: cornerRadius > 0, autoMinimize,
+      levelShadows: true, radialGradients: true, shadowIntensity: 43, gradientIntensity: 67, shadowBlur: 14,
+      collapsed: [["0.1", true], ["0.2", false]] });
+    const code = encodeConfig(config);
+    assert.match(code, /^JP12\./);
+    assert.deepEqual(decodeConfig(code), config);
+  }
+  for (const cornerRadius of [2, 5, 12]) {
+    const config = { ...freshConfig(), cornerRadius };
+    assert.match(encodeConfig(config), /^JP8\./);
+    assert.deepEqual(decodeConfig(encodeConfig(config)), config);
+  }
+});
+
+
+test("legacy neutral-level opt-outs normalize to the always-enabled behavior", () => {
+  const legacy = { ...freshConfig(), neutralSingleLevels: false };
+  assert.equal(validateConfig(legacy).neutralSingleLevels, true);
+  for (const token of ["JP8.gEAg.62d294e9", legacyCode(7, { neutralSingleLevels: false }), legacyCode(6, legacy)]) {
+    const restored = decodeConfig(token);
+    assert.equal(restored.neutralSingleLevels, true);
+    assert.equal(decodeConfig(encodeConfig(restored)).neutralSingleLevels, true);
+  }
+  assert.equal(legacy.neutralSingleLevels, false, "validation does not mutate its input");
 });

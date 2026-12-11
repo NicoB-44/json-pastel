@@ -98,7 +98,7 @@ test("shadows, gradients and rounding work independently and disappear on neutra
 });
 
 test("JP9 restores independent effects without altering published JP8 settings", () => {
-  assert.equal(encodeConfig(freshConfig()), "JP8.gAAA.8a7531c3");
+  assert.equal(encodeConfig({ ...freshConfig(), autoMinimize: true }), "JP8.gAAA.8a7531c3");
   for (const levelShadows of [false, true]) for (const radialGradients of [false, true]) {
     const config = { ...freshConfig(), levelShadows, radialGradients, palette: ["#123456", "#ABCDEF"], collapsed: [["0.0", true]] };
     const code = encodeConfig(config);
