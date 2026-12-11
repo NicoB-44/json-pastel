@@ -1,9 +1,14 @@
 import http from "node:http";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+const previewId = createHash("sha256").update(root).digest("hex");
+const host = "127.0.0.1";
 const files = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
@@ -46,6 +51,7 @@ export function createPreviewServer() {
     try {
       const content = await readFile(path.join(root, file[0]));
       response.writeHead(200, {
+        "X-JSON-Pastel-Preview": previewId,
         "Content-Type": file[1],
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
@@ -60,19 +66,52 @@ export function createPreviewServer() {
   });
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT || 4173);
+async function servesThisProject(url) {
+  try {
+    const response = await fetch(url, { method: "HEAD", redirect: "error", signal: AbortSignal.timeout(1000) });
+    return response.ok && response.headers.get("x-json-pastel-preview") === previewId;
+  } catch {
+    return false;
+  }
+}
+
+export async function startPreview(port = 4173, attempts = 10) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
-    console.error("PORT must be an integer between 0 and 65535.");
-    process.exitCode = 1;
-  } else {
+    throw new Error("PORT must be an integer between 0 and 65535.");
+  }
+  for (let offset = 0; offset < attempts && port + offset <= 65535; offset++) {
+    const candidate = port + offset;
     const server = createPreviewServer();
-    server.on("error", (error) => {
-      console.error(`Could not start JSON pastel on port ${port}: ${error.message}`);
-      process.exitCode = 1;
-    });
-    server.listen(port, "127.0.0.1", () => {
-      console.log(`JSON pastel: http://localhost:${server.address().port}`);
-    });
+    try {
+      server.listen(candidate, host);
+      await once(server, "listening");
+    } catch (error) {
+      if (error.code !== "EADDRINUSE" && error.code !== "EACCES") throw error;
+      const url = `http://${host}:${candidate}/`;
+      if (await servesThisProject(url)) return { url, server: null };
+      continue;
+    }
+    const url = `http://${host}:${server.address().port}/`;
+    if (await servesThisProject(url)) return { url, server };
+    server.close();
+    throw new Error(`The preview did not respond at ${url}`);
+  }
+  throw new Error(`No available preview port between ${port} and ${Math.min(port + attempts - 1, 65535)}.`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const open = process.argv.includes("--open");
+    const { url, server } = await startPreview(Number(process.env.PORT || 4173), process.env.PORT ? 1 : 10);
+    const address = open ? url + "?lang=fr" : url;
+    console.log(`JSON pastel: ${address}`);
+    if (server) console.log("Ctrl+C to stop the preview.");
+    if (open && process.platform === "win32") {
+      const browser = spawn("explorer.exe", [address], { windowsHide: true, stdio: "ignore" });
+      browser.on("error", () => console.error(`Open ${address} in your browser.`));
+    }
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
   }
 }

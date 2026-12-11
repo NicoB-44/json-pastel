@@ -2,7 +2,41 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { once } from "node:events";
-import { createPreviewServer } from "./server.mjs";
+import { createPreviewServer, startPreview } from "./server.mjs";
+
+test("the launcher returns a verified loopback URL and reuses the same project", async (t) => {
+  const { url, server } = await startPreview(0);
+  t.after(() => server.close());
+  assert.equal(url, `http://127.0.0.1:${server.address().port}/`);
+  const response = await fetch(url);
+  assert.match(await response.text(), /id="json-input"/);
+  assert.deepEqual(await startPreview(server.address().port), { url, server: null });
+});
+
+test("the launcher skips an unrelated server without following its redirects", async (t) => {
+  let followed = false;
+  const other = http.createServer((request, response) => {
+    if (request.url !== "/") followed = true;
+    response.writeHead(302, { Location: "/other" });
+    response.end();
+  });
+  other.listen(0, "127.0.0.1");
+  await once(other, "listening");
+  t.after(() => other.close());
+  const { port } = other.address();
+  await assert.rejects(startPreview(port, 1), /No available preview port/);
+  if (port === 65535) return;
+  const { url, server } = await startPreview(port);
+  t.after(() => server?.close());
+  assert.notEqual(Number(new URL(url).port), port);
+  assert.equal(followed, false);
+  const response = await fetch(new URL("app.mjs", url), { method: "HEAD" });
+  assert.equal(response.status, 200);
+});
+
+test("an invalid port fails before starting a preview", async () => {
+  for (const port of [NaN, -1, 1.5, 65536]) await assert.rejects(startPreview(port), /PORT/);
+});
 
 test("the preview server serves only public assets and survives malformed requests", async () => {
   const server = createPreviewServer();

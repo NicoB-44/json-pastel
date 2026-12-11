@@ -20,11 +20,20 @@ Dans la zone JSON, **Tab** insère une indentation. **Maj+Tab** revient au contr
 
 Palette : `#F7C8D8`, `#FAD7F0`, `#CFE6FF`, `#D7F7F0`, `#FFF1C9`.
 
-La racine utilise toujours la première couleur du nuancier. Pour N enfants, l’intervalle de couleur du parent est partagé en N segments à l’aide de N+1 bornes ; chaque enfant reçoit la couleur de départ de son segment. Les teintes intermédiaires utilisent une roue RYB définie par correspondance de hue avec la roue RVB : rouge → orange → jaune → vert → bleu → violet. Le jaune et le bleu passent ainsi par le vert plutôt que par le rouge/magenta. La saturation et la luminosité s’interpolent linéairement en HSL.
+Le texte et ses retraits ont un fond neutre légèrement plus foncé que celui des numéros de ligne et des chevrons. Ce fond reste visible quand la coloration hiérarchique est désactivée.
 
-Chaque enfant hérite du segment qui lui est attribué, et ses propres enfants le subdivisent à leur tour. Cela répartit les couleurs sur toute l’échelle sans reboucler de la dernière couleur à la première. Avec un seul enfant, il reçoit la couleur au début de l’intervalle de son parent. Saturation et luminosité suivent les mêmes positions sur l’échelle ; aucun sous-bloc ne repart sur le nuancier complet.
+Par défaut, chaque niveau initial reste neutre tant qu’il ne comporte qu’un élément. Un tableau racine compte pour un seul élément. Dans `[{"test":"bla"},{"test":"bli"}]`, les crochets et leur bande d’indentation restent neutres. Les deux objets sont au même niveau et reçoivent chacun une couleur. Tous leurs descendants sont ensuite colorés.
 
-Le réglage **Profondeur** utilise l’échelle **globale** : la profondeur maximale absolue du JSON détermine les pas d’intensité pour toutes les branches. Par défaut : saturation (100 % → 50 %) et luminosité (100 % → 200 %). La luminosité est remappée dans une plage adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
+Le dernier bloc garde toujours sa couleur, même s’il est seul ou vide. Dans `{"outer":{"a":1}}`, seule la racine est neutre. Les documents `{"a":1}`, `[]` et `{}` sont colorés dès la racine. Le repli ne change pas cette règle. La case dans **Profondeur** permet de désactiver la neutralisation des premiers niveaux.
+
+Le premier élément coloré utilise la première teinte du nuancier. Deux modes déterminent la répartition des couleurs.
+
+- **Interpolé** (par défaut). Chaque parent divise sa plage de couleurs en autant de segments qu’il a d’enfants. Chaque enfant prend la couleur de départ de son segment et le subdivise à son tour. Les teintes intermédiaires suivent une roue RYB où le passage du jaune au bleu traverse le vert. La saturation et la luminosité sont interpolées linéairement.
+- **Alterné**. Chaque objet ou tableau recommence à la première couleur et parcourt le nuancier en boucle, sans teinte intermédiaire. Avec trois couleurs, les cinq premiers éléments utilisent les indices 1, 2, 3, 1, 2.
+
+Dans les deux modes, **Profondeur** calcule l’intensité sur l’ensemble du document en excluant les niveaux neutres du début. La saturation passe par défaut de 100 % à 50 % et la luminosité de 100 % à 200 %. La luminosité est adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
+
+Le double curseur **Transparence** règle la part de couleur visible. À 0 %, le rendu est identique à celui de la hiérarchie désactivée. À 100 %, les couleurs restent intactes. **Départ** et **Fin** valent 100 % par défaut. La valeur varie linéairement entre le premier niveau coloré et le niveau le plus profond, même si des blocs sont repliés. S’il n’y a qu’un niveau coloré, seule la valeur de départ s’applique.
 
 Le thème est sombre par défaut. Le bouton alterne sombre, clair et automatique (réagit au système). Le lien de configuration reprend ce choix.
 

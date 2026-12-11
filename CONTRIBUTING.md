@@ -11,7 +11,7 @@ Choose a template in [GitHub Issues](https://github.com/NicoB-44/json-pastel/iss
 ## Propose a change
 
 1. Fork the repository and create a branch.
-2. Run `node server.mjs` and open <http://localhost:4173>. Node.js 20 or later is sufficient. There are no packages to install.
+2. Run `node server.mjs` and open the URL printed in the terminal. On Windows, double-click `test-local.cmd` to launch the server and open the browser. Node.js 20 or later is sufficient. There are no packages to install.
 3. Keep the change focused and follow the existing project conventions.
 4. Run `node --test`. For interface changes, check both themes, English and French, a narrow viewport, and keyboard navigation.
 5. Open a pull request against `main`. Describe the problem, your changes, and how you checked them. Include a screenshot for a visual change.

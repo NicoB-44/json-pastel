@@ -9,8 +9,12 @@ const JP7_DEFAULTS = {
   saturationEnd: 50,
   brightnessStart: 100,
   brightnessEnd: 200,
+  transparencyStart: 100,
+  transparencyEnd: 100,
   hueSpread: 100,
   hierarchicalColors: true,
+  paletteMode: "interpolated",
+  neutralSingleLevels: true,
   roundedLines: true,
   cornerRadius: 5,
   indent: 2,
@@ -90,21 +94,33 @@ export function validateConfig(value) {
   } else if (value.version === 5) {
     value = { ...value, version: 6, cornerRadius: 5 };
   }
+  // Full configuration codes created before these settings omit them.
+  value = {
+    hierarchicalColors: true,
+    paletteMode: DEFAULT_CONFIG.paletteMode,
+    neutralSingleLevels: DEFAULT_CONFIG.neutralSingleLevels,
+    transparencyStart: DEFAULT_CONFIG.transparencyStart,
+    transparencyEnd: DEFAULT_CONFIG.transparencyEnd,
+    ...value,
+  };
   const keys = Object.keys(DEFAULT_CONFIG);
   if (Object.keys(value).some((key) => !keys.includes(key))
-    || keys.some((key) => key !== "hierarchicalColors" && !Object.hasOwn(value, key))) {
+    || keys.some((key) => !Object.hasOwn(value, key))) {
     throw new Error("Missing or unknown configuration fields.");
   }
   if (!Array.isArray(value.palette) || value.palette.length < 1 || value.palette.length > 24) {
     throw new Error("The palette must contain 1 to 24 colors.");
   }
-  const config = { hierarchicalColors: true, ...value, palette: value.palette.map(normalizeHex) };
+  const config = { ...value, palette: value.palette.map(normalizeHex) };
+  if (!["interpolated", "alternating"].includes(config.paletteMode)) throw new Error("Invalid palette mode.");
+  if (typeof config.neutralSingleLevels !== "boolean") throw new Error("Invalid display settings.");
   if (typeof config.hierarchicalColors !== "boolean") throw new Error("Hierarchical colors must be enabled or disabled.");
   if (!["dynamic", "consistent"].includes(config.depthMode)) throw new Error("Depth mode must be dynamic or consistent.");
   config.depthMode = "consistent";
   const ranges = {
     saturationStart: [0, 250], saturationEnd: [0, 250],
     brightnessStart: [0, 250], brightnessEnd: [0, 250],
+    transparencyStart: [0, 100], transparencyEnd: [0, 100],
     hueSpread: [0, 100], indent: [1, 8], fontSize: [10, 24], lineHeight: [14, 44], cornerRadius: [2, 12],
   };
   for (const [key, [min, max]] of Object.entries(ranges)) {
