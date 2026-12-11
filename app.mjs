@@ -7,11 +7,13 @@ import { parseJson, formatTree, filterTreeLines, richHtml, randomPalette } from 
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
 import { deriveAccent } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
+import { createFoldMotion } from "./fold-motion.mjs";
 
 const $ = (id) => document.getElementById(id);
 const input = $("json-input");
 const sourceArea = document.querySelector(".source-area");
 const preview = $("preview");
+const replacePreview = createFoldMotion(preview);
 const lineSearch = $("line-search");
 const themeToggle = $("theme-toggle");
 const exportToggle = $("export-toggle");
@@ -91,8 +93,9 @@ function updateSearchControl() {
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>';
 }
 
-function renderPreviewLines() {
+function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   if (!tree || !model || !fullModel) {
+    replacePreview(document.createDocumentFragment(), [], config);
     $("search-count").hidden = true;
     $("search-empty").hidden = true;
     return;
@@ -151,14 +154,16 @@ function renderPreviewLines() {
     row.append(number, gutter, code);
     fragment.append(row);
   });
-  preview.replaceChildren(fragment);
+  replacePreview(fragment, lines, model, {
+    animate: animateFolds && !searching, order: fullModel.lines, global: globalFold,
+  });
   $("empty-preview").hidden = true;
   $("search-empty").hidden = !searching || matchCount > 0;
   $("search-count").textContent = `${matchCount.toLocaleString(language)} ${t(matchCount === 1 ? "result" : "results")}`;
   $("search-count").hidden = !searching;
 }
 
-function render({ rebuildFullModel = true } = {}) {
+function render({ rebuildFullModel = true, animateFolds = false, globalFold = false } = {}) {
   if (!tree) {
     updateColorControls();
     return;
@@ -176,7 +181,7 @@ function render({ rebuildFullModel = true } = {}) {
     : formatTree(tree, theme, { maxLevel, collapsed, config });
   preview.style.setProperty("--code-font-size", `${config.fontSize}px`);
   preview.style.setProperty("--code-line-height", `${config.lineHeight}px`);
-  renderPreviewLines();
+  renderPreviewLines({ animateFolds, globalFold });
   $("depth-status").textContent = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   const lineCount = model.lines.length === fullModel.lines.length
     ? `${model.lines.length.toLocaleString(language)} ${t(fullModel.lines.length === 1 ? "line" : "lines")}`
@@ -904,9 +909,10 @@ function setMaxLevel(value) {
   }
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
+  if (maxLevel === value && collapsed.size === 0) return;
   maxLevel = value;
   collapsed.clear();
-  render({ rebuildFullModel: false });
+  render({ rebuildFullModel: false, animateFolds: true, globalFold: true });
 }
 maxLevelInput.addEventListener("input", () => {
   if (maxLevelInput.value !== "") setMaxLevel(maxLevelInput.valueAsNumber);
@@ -923,7 +929,7 @@ preview.addEventListener("click", (event) => {
   const path = button.dataset.collapsePath;
   const scrollTop = $("preview-scroll").scrollTop;
   collapsed.set(path, button.getAttribute("aria-expanded") === "true");
-  render({ rebuildFullModel: false });
+  render({ rebuildFullModel: false, animateFolds: true });
   $("preview-scroll").scrollTop = scrollTop;
   preview.querySelector(`[data-collapse-path="${path}"]`)?.focus({ preventScroll: true });
 });

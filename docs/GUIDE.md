@@ -87,6 +87,8 @@ Enter a whole number under **Depth** or use **− / +**, from 0 to the document�
 
 Use the arrow on any nonempty container to override its fold state, including by keyboard. Expanding one branch beyond the maximum affects that branch only. Its children still follow the depth limit or their own overrides. Folding and reopening a parent preserves its children’s overrides, as does changing the theme.
 
+In the editor, folding and depth changes use a short animation to help you keep your place. Repeated actions redirect the movement without waiting. Large views use a lighter effect, and the system preference for reduced motion disables these animations.
+
 Changing the depth limit clears all manual overrides, including those in hidden branches. Editing the JSON also clears manual overrides. Folds change the preview only. Copies and exports contain the full document with its indentation and colors.
 
 ## Exports and limits

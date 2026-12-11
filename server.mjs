@@ -16,6 +16,7 @@ const files = new Map([
   ["/language.mjs", ["language.mjs", "text/javascript; charset=utf-8"]],
   ["/engine.mjs", ["engine.mjs", "text/javascript; charset=utf-8"]],
   ["/surfaces.mjs", ["surfaces.mjs", "text/javascript; charset=utf-8"]],
+  ["/fold-motion.mjs", ["fold-motion.mjs", "text/javascript; charset=utf-8"]],
   ["/config.mjs", ["config.mjs", "text/javascript; charset=utf-8"]],
   ["/accent.mjs", ["accent.mjs", "text/javascript; charset=utf-8"]],
   ["/example.fr.mjs", ["example.fr.mjs", "text/javascript; charset=utf-8"]],
