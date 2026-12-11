@@ -169,7 +169,25 @@ textarea::placeholder { color: transparent; }
 .paste-prompt button { pointer-events: auto; margin-top: 25px; font-size: 11px; }
 .paste-prompt button > span { margin-left: 9px; }
 .source-footer, .preview-footer { height: 40px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); font-size: 10px; color: var(--faint); flex-shrink: 0; gap: 12px; }
-#search-count { margin-left: auto; margin-right: 12px; color: var(--muted); font-size: 10px; white-space: nowrap; }
+.preview-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr); }
+.preview-footer > #format-status, .preview-footer-details { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.preview-footer-details { display: flex; justify-content: flex-end; gap: 12px; }
+#search-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); white-space: nowrap; }
+#depth-status { flex-shrink: 0; }
+.json-breadcrumb { min-width: 0; display: flex; justify-content: center; align-items: baseline; white-space: nowrap; color: var(--muted); font-size: 12px; opacity: 0; transition: opacity 120ms ease-out; }
+.json-breadcrumb.is-active { opacity: 1; }
+.breadcrumb-trail { min-width: 0; flex: 0 1 auto; display: flex; align-items: baseline; overflow: hidden; }
+.breadcrumb-ancestors { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.breadcrumb-leaf { min-width: 0; flex-shrink: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.breadcrumb-ancestors:not(:empty) ~ .breadcrumb-leaf { max-width: 70%; }
+.breadcrumb-value { min-width: 0; max-width: 35%; flex: 0 2 auto; overflow: hidden; text-overflow: ellipsis; color: var(--accent-ink); white-space: pre; }
+.breadcrumb-separator { flex-shrink: 0; color: var(--faint); white-space: pre; }
+.breadcrumb-index { color: var(--faint); }
+:is(.json-key, .json-value) { --path-ink: white; --path-parent-strength: 100%; --path-current-strength: 100%; --path-glow: 0 0 5px color-mix(in srgb, var(--token-color) 65%, transparent), 0 0 12px color-mix(in srgb, var(--token-color) 25%, transparent); color: var(--token-color); transition: color 120ms ease-out, text-shadow 120ms ease-out; }
+[data-theme="light"] :is(.json-key, .json-value) { --path-ink: black; --path-parent-strength: 75%; --path-current-strength: 90%; --path-glow: none; }
+.json-key.path-parent { color: color-mix(in srgb, var(--token-color), var(--path-ink) var(--path-parent-strength)); text-shadow: var(--path-glow); }
+:is(.json-key, .json-value).path-current { color: color-mix(in srgb, var(--token-color), var(--path-ink) var(--path-current-strength)); text-shadow: var(--path-glow); }
+@media (forced-colors: active) { :is(.json-key, .json-value):is(.path-parent, .path-current) { text-decoration: underline; text-underline-offset: 3px; } }
 kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding: 2px 4px; border-radius: 4px; color: var(--muted); }
 .preview-scroll { height: 440px; overflow: auto; position: relative; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding: 20px 20px 22px 13px; }
 .json-preview { --code-font-size: 13px; --code-line-height: 24px; min-width: 100%; width: max-content; font: var(--code-font-size)/var(--code-line-height) Consolas, "Liberation Mono", monospace; tab-size: 2; }
@@ -182,6 +200,8 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .fold-toggle { display: flex; align-items: center; justify-content: center; width: 17px; height: var(--code-line-height); padding: 0; border: 0; border-radius: 3px; color: var(--muted); background: transparent; }
 .fold-toggle svg { width: 12px; height: 12px; transition: transform .15s; }
 .fold-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.fold-ellipsis { appearance: none; display: inline; padding: 0; margin: 0; border: 0; border-radius: 2px; background: transparent; color: inherit; font: inherit; vertical-align: baseline; cursor: pointer; }
+.fold-ellipsis:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .json-row.collapsed .line-code { cursor: default; }
 .line-code { flex: 1; white-space: pre; display: flex; }
 .line-surface { flex: 1; display: block; white-space: pre; padding: 0 18px 0 4px; }

@@ -16,6 +16,10 @@ Un fichier de plus de **3 Mo** est refusé avant lecture. Après décodage UTF-8
 
 Dans la zone JSON, **Tab** insère une indentation. **Maj+Tab** revient au contrôle précédent ; **Échap puis Tab** passe au contrôle suivant. Les autres contrôles utilisent la navigation habituelle du navigateur.
 
+## Chemin au survol
+
+Survolez une clé ou une valeur dans l’aperçu formaté pour afficher son chemin au centre du pied de l’aperçu. Les éléments des tableaux sont numérotés à partir de **#1** et conservent leur position d’origine pendant une recherche. Les clés parentes visibles, la clé courante et sa valeur sont accentuées : texte blanc avec un léger halo en thème sombre, texte plus foncé en thème clair, sans changer la largeur du texte. Les chemins longs sont abrégés. Le survol cesse immédiatement dès que le pointeur quitte le texte d’une clé ou d’une valeur, y compris sur les espaces, la ponctuation et le pied de l’aperçu. Une transition visuelle de 120 ms accompagne l’apparition et la disparition, sans délai de maintien ; elle est désactivée si la réduction des animations est demandée. Cette indication est propre à l’aperçu et n’est pas incluse dans les exports.
+
 ## Nuances
 
 Palette : `#F7C8D8`, `#FAD7F0`, `#CFE6FF`, `#D7F7F0`, `#FFF1C9`.
@@ -92,7 +96,7 @@ Le champ de recherche dans l’en-tête de l’aperçu filtre les lignes sur une
 
 Le contrôle **Profondeur** accepte une saisie entière ou les boutons **− / +**, de 0 à la profondeur du JSON. La racine compte comme niveau 0. Les objets et tableaux non vides de niveau inférieur ou égal au maximum sont ouverts ; ceux au-delà sont repliés en `{ … }` ou `[ … ]`. Les valeurs simples et les blocs vides restent visibles.
 
-Chaque bloc possède une flèche de repli individuelle, utilisable aussi au clavier. Un dépliage manuel au-delà du maximum ouvre seulement ce bloc ; ses enfants suivent toujours le niveau maximal, sauf réglage manuel propre. Les replis des descendants sont conservés lorsqu’on replie puis déplie leur parent, et lors d’un changement de thème.
+Chaque bloc possède une flèche de repli individuelle, utilisable aussi au clavier. Dans l’aperçu, cliquez aussi sur les `…` d’un bloc replié pour le déployer ; ce bouton fonctionne également avec Entrée ou Espace. Un dépliage manuel au-delà du maximum ouvre seulement ce bloc ; ses enfants suivent toujours le niveau maximal, sauf réglage manuel propre. Les replis des descendants sont conservés lorsqu’on replie puis déplie leur parent, et lors d’un changement de thème.
 
 Dans l’éditeur, les replis et changements de profondeur sont accompagnés d’une animation courte pour garder ses repères. Les actions successives réorientent le mouvement sans attendre. Les vues volumineuses utilisent un effet allégé ; la préférence système de réduction des animations désactive ces effets.
 
