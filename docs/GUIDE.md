@@ -54,9 +54,9 @@ On desktop, automatic source hiding collapses the source after a valid paste, fi
 
 The base address opens the default editor configuration. Under **Settings → Your configuration**, select **Open in full screen by default** if desired. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
 
-The checkbox adds `?fullscreen=1`. Customized settings add a `#config=JP7.…` fragment containing the differences from the versioned defaults. The editor restores the exact values and checks a corruption checksum. Links containing JP1 through JP6 codes are also supported. An invalid code displays a message and loads the defaults.
+The checkbox adds `?fullscreen=1`. Customized settings add a compact `#config=JP8.…` fragment. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8. An invalid code displays a message and loads the defaults.
 
-The link includes visual settings, maximum depth, source-panel visibility, and manual folds. Folds refer to positions in the tree. Opening the link leaves the source accessible, and the first valid document restores folds at matching positions.
+The link includes visual settings, maximum depth, source-panel visibility, and manual folds. Folds refer to positions in the tree and share common path prefixes in the compact code. More custom colors or manual folds still make the link longer. Opening the link leaves the source accessible, and the first valid document restores folds at matching positions.
 
 ## Full screen
 
