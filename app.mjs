@@ -115,8 +115,8 @@ function setAvailable(available) {
   $("copy-json").disabled = !available;
   menu.querySelectorAll("button").forEach((button) => { button.disabled = !available; });
   maxLevelInput.disabled = !available;
-  $("depth-minus").disabled = !available || maxLevel <= 0;
-  $("depth-plus").disabled = !available || maxLevel >= tree.height;
+  $("depth-minus").disabled = !available || maxLevelInput.valueAsNumber <= 0;
+  $("depth-plus").disabled = !available || maxLevelInput.valueAsNumber >= tree.height;
   if (!available) maxLevelInput.value = "";
 }
 
@@ -230,17 +230,19 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
     updateColorControls();
     return;
   }
-  maxLevel = maxLevel === null ? tree.height : Math.min(maxLevel, tree.height);
+  // Keep automatic depth automatic as the document grows. A manual limit is
+  // only clamped for display, so a temporarily shallower edit cannot lower it.
+  const visibleMaxLevel = Math.min(maxLevel ?? tree.height, tree.height);
   maxLevelInput.max = String(tree.height);
-  maxLevelInput.value = String(maxLevel);
+  maxLevelInput.value = String(visibleMaxLevel);
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
   // Folding changes only the visible model. Keep the complete model for exports
   // and search; reuse it directly when every branch is already expanded.
   if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config });
-  model = maxLevel >= tree.height && collapsed.size === 0
+  model = visibleMaxLevel >= tree.height && collapsed.size === 0
     ? fullModel
-    : formatTree(tree, theme, { maxLevel, collapsed, config });
+    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config });
   preview.style.setProperty("--code-font-size", `${config.fontSize}px`);
   preview.style.setProperty("--code-line-height", `${config.lineHeight}px`);
   renderPreviewLines({ animateFolds, globalFold });
@@ -998,8 +1000,9 @@ function setMaxLevel(value) {
   }
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
-  if (maxLevel === value && collapsed.size === 0) return;
-  maxLevel = value;
+  const nextMaxLevel = value === tree.height ? null : value;
+  if (maxLevel === nextMaxLevel && collapsed.size === 0) return;
+  maxLevel = nextMaxLevel;
   collapsed.clear();
   render({ rebuildFullModel: false, animateFolds: true, globalFold: true });
 }
@@ -1010,8 +1013,8 @@ maxLevelInput.addEventListener("change", () => {
   setMaxLevel(maxLevelInput.valueAsNumber);
   if (!maxLevelInput.checkValidity()) maxLevelInput.reportValidity();
 });
-$("depth-minus").addEventListener("click", () => setMaxLevel(maxLevel - 1));
-$("depth-plus").addEventListener("click", () => setMaxLevel(maxLevel + 1));
+$("depth-minus").addEventListener("click", () => setMaxLevel(maxLevelInput.valueAsNumber - 1));
+$("depth-plus").addEventListener("click", () => setMaxLevel(maxLevelInput.valueAsNumber + 1));
 preview.addEventListener("click", (event) => {
   const button = event.target.closest("[data-collapse-path], [data-expand-path]");
   if (!button || !tree) return;

@@ -45,7 +45,9 @@ export function normalizeHex(value) {
 
 export function parsePalette(text) {
   if (text.length > 2000) throw new Error("The color list is too long.");
-  const values = text.trim().split(/[\s,;]+/).filter(Boolean);
+  // Keep whole 3/6-digit runs: never truncate a malformed or alpha-bearing code.
+  const values = (text.match(/#?[0-9a-f]+/gi) ?? [])
+    .filter(value => /^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value));
   if (!values.length || values.length > 24) throw new Error("The palette must contain 1 to 24 colors.");
   return values.map(normalizeHex);
 }

@@ -123,7 +123,7 @@
                         </div>
                         <p id="palette-accent-help"><strong>Colors</strong> Select a color to edit it. The first sets the interface accent. Randomize keeps the color count.</p>
                         <p id="palette-reorder-help"><strong>Order</strong> Drag a handle or focus it and use the left and right arrow keys.</p>
-                        <p id="palette-help"><strong>HEX color list</strong> Separate 1 to 24 codes with spaces, commas or semicolons, then select Apply.</p>
+                        <p id="palette-help"><strong>HEX color list</strong> Paste 1 to 24 HEX colors. No separator is needed between # codes. Other non-HEX characters act as separators; incomplete fragments are ignored. Use the checkmark or press Enter.</p>
                       </div>
                     </div>
                     <div class="palette-actions">
@@ -139,8 +139,11 @@
                   </div>
                   <div id="palette-preview" class="palette-preview" aria-label="Current palette"></div>
                   <div id="palette-editor" class="palette-editor" role="list" aria-label="Palette colors in order"></div>
-                  <label class="field-label" for="palette-hex">HEX color list</label>
-                  <div class="field-with-button"><input id="palette-hex" class="settings-input mono" type="text" spellcheck="false" aria-describedby="palette-help palette-error"><button id="copy-palette" class="button secondary" type="button">Copy</button><button id="apply-palette" class="button secondary" type="button">Apply</button></div>
+                  <div class="field-with-button">
+                    <input id="palette-hex" class="settings-input mono" type="text" spellcheck="false" aria-label="HEX color list" title="Paste 1 to 24 HEX colors. No separator is needed between # codes. Other non-HEX characters act as separators; incomplete fragments are ignored. Use the checkmark or press Enter." aria-describedby="palette-help palette-error">
+                    <button id="copy-palette" class="button secondary" type="button" aria-label="Copy HEX color list" title="Copy HEX color list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg></button>
+                    <button id="apply-palette" class="button secondary" type="button" aria-label="Apply HEX color list" title="Apply HEX color list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button>
+                  </div>
                   <p id="palette-error" class="field-error" role="alert" hidden></p>
                 </div>
                 <div class="settings-card">
