@@ -6,6 +6,7 @@ import { pngBlob } from "./png-export.mjs";
 import { parseJson, formatTree, filterTreeLines, richHtml, randomPalette } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
 import { deriveAccent } from "./accent.mjs";
+import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
 
 const $ = (id) => document.getElementById(id);
 const input = $("json-input");
@@ -99,12 +100,16 @@ function renderPreviewLines() {
   const sourceLines = searching ? fullModel.lines : model.lines;
   const { lines, matchCount } = filterTreeLines(sourceLines, query);
   const fragment = document.createDocumentFragment();
+  const backgrounds = document.createElement("div");
+  backgrounds.className = "surface-layer";
+  backgrounds.setAttribute("aria-hidden", "true");
+  backgrounds.style.cssText = surfaceLayerStyle(47);
+  backgrounds.innerHTML = surfaceMarkup(buildSurfaces(lines), model);
+  fragment.append(backgrounds);
   lines.forEach((line) => {
     const row = document.createElement("div");
     row.className = "json-row";
     row.classList.toggle("collapsed", line.container !== null && !line.container.expanded);
-    row.classList.toggle("rounded-top", Boolean(line.roundTop));
-    row.classList.toggle("rounded-bottom", Boolean(line.roundBottom));
     const number = document.createElement("span");
     number.className = "line-number";
     number.textContent = String(line.lineNumber);
@@ -125,17 +130,15 @@ function renderPreviewLines() {
     }
     const code = document.createElement("span");
     code.className = "line-code";
-    code.style.backgroundColor = line.underlay;
     line.indents.forEach((indent) => {
       const segment = document.createElement("span");
       segment.className = "indent";
       segment.textContent = indent.text;
-      segment.style.backgroundColor = indent.background;
       code.append(segment);
     });
     const surface = document.createElement("span");
     surface.className = "line-surface";
-    surface.style.backgroundColor = line.background;
+    surface.style.paddingRight = `calc(18px + ${line.indents.length * model.indent}ch)`;
     line.tokens.forEach((token) => {
       const span = document.createElement("span");
       span.textContent = token.text;
@@ -171,7 +174,6 @@ function render({ rebuildFullModel = true } = {}) {
     : formatTree(tree, theme, { maxLevel, collapsed, config });
   preview.style.setProperty("--code-font-size", `${config.fontSize}px`);
   preview.style.setProperty("--code-line-height", `${config.lineHeight}px`);
-  preview.style.setProperty("--corner-radius", `${config.cornerRadius}px`);
   renderPreviewLines();
   $("depth-status").textContent = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   const lineCount = model.lines.length === fullModel.lines.length
@@ -539,11 +541,27 @@ function renderSettings() {
   updateIntensityRanges();
   $("auto-minimize").checked = config.autoMinimize;
   $("rounded-lines").checked = config.roundedLines;
+  $("level-shadows").checked = config.levelShadows;
+  $("radial-gradients").checked = config.radialGradients;
+  updateEffectControls();
   $("settings-theme").value = themeMode;
   renderSyntaxEditor();
   updateColorControls();
   document.querySelectorAll(".settings [aria-invalid]").forEach((field) => field.removeAttribute("aria-invalid"));
-  for (const id of ["palette-error", "intensity-error", "display-error", "config-error"]) fieldError(id);
+  for (const id of ["palette-error", "intensity-error", "display-error", "effects-error", "config-error"]) fieldError(id);
+}
+
+function updateEffectControls() {
+  for (const [key, toggle] of [["shadowIntensity", "levelShadows"], ["gradientIntensity", "radialGradients"]]) {
+    const number = $(key);
+    const range = document.querySelector(`[data-effect-range="${key}"]`);
+    number.value = range.value = String(config[key]);
+    number.disabled = range.disabled = !config[toggle];
+    number.removeAttribute("aria-invalid");
+    range.style.setProperty("--effect-fill", `${config[key]}%`);
+    range.setAttribute("aria-valuetext", `${config[key]} %`);
+  }
+  fieldError("effects-error");
 }
 
 function updateIntensityRanges() {
@@ -573,6 +591,7 @@ function updateColorControls() {
 function settingsChanged({ palette = false } = {}) {
   if (palette) updatePalettePreview();
   updateIntensityRanges();
+  updateEffectControls();
   render();
   updateConfigLink();
 }
@@ -918,7 +937,8 @@ document.addEventListener("keydown", (event) => {
 document.querySelectorAll("[data-config-number]").forEach((field) => {
   field.addEventListener("input", () => {
     const key = field.dataset.configNumber;
-    const errorId = ["indent", "fontSize", "lineHeight", "cornerRadius"].includes(key) ? "display-error" : "intensity-error";
+    const errorId = ["shadowIntensity", "gradientIntensity"].includes(key) ? "effects-error"
+      : ["indent", "fontSize", "lineHeight", "cornerRadius"].includes(key) ? "display-error" : "intensity-error";
     try {
       config = validateConfig({ ...currentConfig(), [key]: field.valueAsNumber });
       field.removeAttribute("aria-invalid");
@@ -928,6 +948,12 @@ document.querySelectorAll("[data-config-number]").forEach((field) => {
       field.setAttribute("aria-invalid", "true");
       fieldError(errorId, error.message);
     }
+  });
+});
+document.querySelectorAll("[data-effect-range]").forEach((range) => {
+  range.addEventListener("input", () => {
+    config = validateConfig({ ...currentConfig(), [range.dataset.effectRange]: range.valueAsNumber });
+    settingsChanged();
   });
 });
 document.querySelectorAll("[data-intensity-range]").forEach((range) => {
@@ -1149,6 +1175,12 @@ $("rounded-lines").addEventListener("change", (event) => {
   config.roundedLines = event.target.checked;
   settingsChanged();
 });
+for (const [id, key] of [["level-shadows", "levelShadows"], ["radial-gradients", "radialGradients"]]) {
+  $(id).addEventListener("change", (event) => {
+    config[key] = event.target.checked;
+    settingsChanged();
+  });
+}
 function loadConfiguration(value) {
   config = value;
   themeMode = config.themeMode;

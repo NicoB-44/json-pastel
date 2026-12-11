@@ -256,6 +256,7 @@
               <label class="checkbox-field"><input id="rounded-lines" type="checkbox" checked>Round the corners of color blocks</label>
               <p id="display-error" class="field-error" role="alert" hidden></p>
             </div>
+            <div class="settings-stack">
             <div class="settings-card">
               <div class="settings-card-title">
                 <div class="setting-heading">
@@ -269,6 +270,29 @@
                 <span id="syntax-theme-label">Dark theme</span>
               </div>
               <div id="syntax-editor" class="syntax-editor"></div>
+            </div>
+            <div class="settings-card" id="effects-card">
+              <div class="setting-heading">
+                <h3>Shadows and gradients</h3>
+                <button type="button" class="help-trigger" aria-label="Shadows and gradients help" aria-describedby="effects-tip"></button>
+                <div id="effects-tip" class="help-tip" role="tooltip" hidden>
+                  <p>0% hides the effect. 100% applies its full intensity.</p>
+                  <p>Uncheck an effect to turn it off and disable its controls. Its intensity is kept for the next time.</p>
+                  <p>Shadows follow continuous levels. Gradients blend toward the next color at the bottom right of each element.</p>
+                </div>
+              </div>
+              <div class="effect-setting">
+                <label class="checkbox-field"><input id="level-shadows" type="checkbox">Outer shadows by level</label>
+                <label class="number-field"><input id="shadowIntensity" data-config-number="shadowIntensity" type="number" min="0" max="100" step="1" value="100" aria-label="Shadow intensity percentage" disabled><span>%</span></label>
+                <input class="effect-range" type="range" min="0" max="100" step="1" value="100" data-effect-range="shadowIntensity" aria-label="Shadow intensity" disabled>
+              </div>
+              <div class="effect-setting">
+                <label class="checkbox-field"><input id="radial-gradients" type="checkbox">Radial color gradients</label>
+                <label class="number-field"><input id="gradientIntensity" data-config-number="gradientIntensity" type="number" min="0" max="100" step="1" value="100" aria-label="Gradient intensity percentage" disabled><span>%</span></label>
+                <input class="effect-range" type="range" min="0" max="100" step="1" value="100" data-effect-range="gradientIntensity" aria-label="Gradient intensity" disabled>
+              </div>
+              <p id="effects-error" class="field-error" role="alert" hidden></p>
+            </div>
             </div>
           </div>
           </div>

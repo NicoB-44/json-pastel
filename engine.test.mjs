@@ -385,8 +385,9 @@ test("rounded blocks mark subtree boundaries and preserve square rendering when 
   const html = richHtml(rounded);
   assert.ok(html.includes("border-top-left-radius:9px;"));
   assert.ok(html.includes("border-bottom-left-radius:9px;"));
-  assert.ok(html.includes("padding:0 18px 0 4px;"));
-  assert.ok(!html.includes("border-top-right-radius"));
+  assert.ok(html.includes("padding:0 calc(18px + 0ch) 0 4px;"));
+  assert.ok(html.includes("border-top-right-radius:9px;"));
+  assert.ok(html.includes("border-bottom-right-radius:9px;"));
   assert.ok(html.includes(`background-color:${nestedValue.underlay};`));
 
   const square = formatTree(tree, "dark", { config: { ...DEFAULT_CONFIG, roundedLines: false } });

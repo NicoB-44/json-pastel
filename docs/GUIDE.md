@@ -50,11 +50,24 @@ Adjust indentation (1–8 spaces), text size, line height, corner radius (2–12
 
 On desktop, automatic source hiding collapses the source after a valid paste, file drop, or example load. Invalid input keeps the source available for correction. The left-pointing chevron at the right of the source header hides the panel manually. The panel icon at the left of the preview reopens it with the original text. The animation respects the system’s reduced-motion preference.
 
+### Shadows and gradients
+
+The **Shadows and gradients** card below **Syntax highlighting** contains two independent options, off by default:
+
+- **Outer shadows by level** draws a shadow around each continuous surface, including its right edge. Consecutive siblings stay joined even when their colors differ.
+- **Radial color gradients** keeps the main color on the left and introduces the next color at the bottom right. Alternating mode uses the next palette swatch, wrapping at the end; interpolated mode uses the end of the element's assigned interval. Each gradient spans its whole element rather than restarting on every row.
+
+Corners and shadows share the same closed contour, with the actual parent background visible through the corners. The right inset mirrors the left indentation. A common width follows the content while reserving space after the text; long lines remain accessible by horizontal scrolling. Search and folding recompute visible surfaces. Neutral levels receive neither effect. HTML and PNG exports retain both effects; rich-text copying keeps solid backgrounds for compatibility with receiving applications.
+
+Each effect has a checkbox, a slider and a numeric field from **0 to 100%**. At 0% the effect is invisible; at 100% it matches the original rendering. Unchecking turns off the effect and disables and dims both controls while retaining the chosen intensity. Checking restores that intensity.
+
+Custom intensities are stored in **JP10** links even when an effect is unchecked. Existing JP1–JP9 links remain readable and restore intensities to 100%. With default intensities, JP8 and JP9 links remain unchanged.
+
 ### Use a configuration on another device
 
 The base address opens the default editor configuration. Under **Settings → Your configuration**, select **Open in full screen by default** if desired. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
 
-The checkbox adds `?fullscreen=1`. Customized settings add a compact `#config=JP8.…` fragment. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8. An invalid code displays a message and loads the defaults.
+The checkbox adds `?fullscreen=1`. Customized settings add a compact `#config=JP8.…` fragment. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8, JP9 or JP10 depending on the selected effects and intensities. An invalid code displays a message and loads the defaults.
 
 The link includes visual settings, maximum depth, source-panel visibility, and manual folds. Folds refer to positions in the tree and share common path prefixes in the compact code. More custom colors or manual folds still make the link longer. Opening the link leaves the source accessible, and the first valid document restores folds at matching positions.
 
@@ -76,8 +89,8 @@ Changing the depth limit clears all manual overrides, including those in hidden 
 
 | Format | Result |
 | --- | --- |
-| PNG at 2× | Every line, including backgrounds, syntax colors, and rounded corners. Images exceeding 16,384 px per dimension or 32 million pixels in total are rejected. |
-| Standalone HTML | Selectable text, indentation, backgrounds, corners, and syntax colors with inline styles. The file opens directly in a browser and uses no scripts or remote resources. |
+| PNG at 2× | Every line, including backgrounds, syntax colors, and enabled corners, shadows and gradients. Images exceeding 16,384 px per dimension or 32 million pixels in total are rejected. |
+| Standalone HTML | Selectable text, indentation, backgrounds, corners, shadows, gradients and syntax colors. An embedded script supports folding and recalculates surfaces. The complete document is retained, with no remote resources. |
 | Rich text | HTML and plain JSON on the clipboard. Requires browser support and HTTPS or localhost. The receiving app may strip styles. Use the HTML file when exact appearance matters. |
 | JSON | Complete formatted text, without colors. |
 
