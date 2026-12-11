@@ -18,10 +18,17 @@ function signedCode(version, payload) {
   return `JP${version}.${payload}.${hash.toString(16).padStart(8, "0")}`;
 }
 
-test("HEX lists accept shorthand, spaces, commas and semicolons without dropping invalid entries", () => {
+test("HEX lists accept adjacent hash codes and arbitrary non-HEX separators", () => {
   assert.equal(normalizeHex(" abc "), "#AABBCC");
   assert.deepEqual(parsePalette("#abc, 123456;\n#def"), ["#AABBCC", "#123456", "#DDEEFF"]);
-  for (const text of ["", "#12345", "#ffffff garbage #000000", "red", "#12345678", Array(25).fill("#fff").join(",")]) {
+  assert.deepEqual(parsePalette("#A3BBF0#679AEC#ED6EB1#F0A07C"), ["#A3BBF0", "#679AEC", "#ED6EB1", "#F0A07C"]);
+  assert.deepEqual(parsePalette('["#abc" / (123456) | #def] → #012345'), ["#AABBCC", "#123456", "#DDEEFF", "#012345"]);
+  assert.deepEqual(parsePalette("#abc#123456#def"), ["#AABBCC", "#123456", "#DDEEFF"]);
+  assert.deepEqual(parsePalette("fffz000"), ["#FFFFFF", "#000000"]);
+  assert.deepEqual(parsePalette("#fff#12345#000#12345678"), ["#FFFFFF", "#000000"]);
+  assert.deepEqual(parsePalette("#ffffff garbage #000000"), ["#FFFFFF", "#000000"]);
+  assert.equal(parsePalette(Array(24).fill("#abc").join("")).length, 24);
+  for (const text of ["", "#12345", "red", "#12345678", "#fff000fff", Array(25).fill("#fff").join(""), " ".repeat(2001)]) {
     assert.throws(() => parsePalette(text));
   }
 });

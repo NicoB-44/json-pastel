@@ -364,12 +364,14 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
 .color-hex { width: 70px; padding: 2px; background: transparent; border: 1px solid transparent; border-radius: var(--compact-radius); color: var(--muted); font: 11px Consolas, monospace; }
 .remove-color { border: 0; border-radius: var(--compact-radius); background: transparent; color: var(--muted); width: 20px; height: 25px; font-size: 16px; padding: 0; }
 .remove-color:hover:not(:disabled) { color: var(--error); }
-.field-label { display: block; font-size: 11px; color: var(--muted); margin: 18px 0 9px; }
-.field-with-button { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-.field-with-button > .settings-input { flex-basis: 100%; }
+.field-with-button { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, var(--control-size)); align-items: center; gap: 7px; margin-top: 14px; }
+.field-with-button > .settings-input { height: var(--control-size); }
 .settings-input { min-width: 0; width: 100%; border: 1px solid var(--border); border-radius: var(--compact-radius); background: var(--panel); color: var(--text); padding: 10px 11px; font: 11px "Segoe UI", sans-serif; }
 .settings-input.mono { font-family: Consolas, monospace; }
-.field-with-button .button { font-size: 11px; padding: 9px 12px; flex-shrink: 0; }
+.field-with-button .button { width: var(--control-size); height: var(--control-size); padding: 0; border-radius: var(--compact-radius); }
+@media (pointer: coarse) {
+  .field-with-button { --control-size: var(--touch-size); }
+}
 .field-error { color: var(--error); font-size: 11px; line-height: 1.7; margin: 10px 0 0; }
 .settings-input[aria-invalid="true"], .color-hex[aria-invalid="true"], .number-field:has(input[aria-invalid="true"]) { border-color: var(--error); }
 .range-table { display: grid; grid-template-columns: minmax(0, 1fr) 65px 65px; align-items: center; gap: 12px 7px; font-size: 11px; color: var(--muted); margin: 16px 0 0; }
@@ -447,8 +449,6 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
   .switch-label { display: none; }
   .range-table { grid-template-columns: minmax(0, 1fr) 65px 65px; gap: 12px 7px; font-size: 10px; }
   .settings-card { padding: 14px; }
-  .field-with-button { flex-wrap: wrap; }
-  .field-with-button > .settings-input { flex-basis: 100%; }
 }
 @media (max-width: 700px) {
   .app-shell { padding: 0 18px; }
