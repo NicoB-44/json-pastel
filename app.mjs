@@ -217,6 +217,9 @@ function update({ loadedDocument = false } = {}) {
     tree = parseJson(source);
     if (pendingView) {
       for (const [path, folded] of pendingView.collapsed) collapsed.set(path, folded);
+      // Restore the saved setting too: in full screen, setSourceHidden only
+      // updates the temporary presentation state used until leaving full screen.
+      sourceHidden = pendingView.sourceHidden;
       setSourceHidden(pendingView.sourceHidden);
       pendingView = null;
     }
