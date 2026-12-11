@@ -31,7 +31,7 @@ const JP7_DEFAULTS = {
   },
 };
 
-export const DEFAULT_CONFIG = structuredClone(JP7_DEFAULTS);
+export const DEFAULT_CONFIG = { ...structuredClone(JP7_DEFAULTS), levelShadows: false, radialGradients: false, shadowIntensity: 100, gradientIntensity: 100 };
 export const freshConfig = () => structuredClone(DEFAULT_CONFIG);
 
 export function normalizeHex(value) {
@@ -96,6 +96,10 @@ export function validateConfig(value) {
   }
   // Full configuration codes created before these settings omit them.
   value = {
+    shadowIntensity: 100,
+    gradientIntensity: 100,
+    levelShadows: false,
+    radialGradients: false,
     hierarchicalColors: true,
     paletteMode: DEFAULT_CONFIG.paletteMode,
     neutralSingleLevels: DEFAULT_CONFIG.neutralSingleLevels,
@@ -113,7 +117,7 @@ export function validateConfig(value) {
   }
   const config = { ...value, palette: value.palette.map(normalizeHex) };
   if (!["interpolated", "alternating"].includes(config.paletteMode)) throw new Error("Invalid palette mode.");
-  if (typeof config.neutralSingleLevels !== "boolean") throw new Error("Invalid display settings.");
+  if ([config.neutralSingleLevels, config.levelShadows, config.radialGradients].some(value => typeof value !== "boolean")) throw new Error("Invalid display settings.");
   if (typeof config.hierarchicalColors !== "boolean") throw new Error("Hierarchical colors must be enabled or disabled.");
   if (!["dynamic", "consistent"].includes(config.depthMode)) throw new Error("Depth mode must be dynamic or consistent.");
   config.depthMode = "consistent";
@@ -121,6 +125,7 @@ export function validateConfig(value) {
     saturationStart: [0, 250], saturationEnd: [0, 250],
     brightnessStart: [0, 250], brightnessEnd: [0, 250],
     transparencyStart: [0, 100], transparencyEnd: [0, 100],
+    shadowIntensity: [0, 100], gradientIntensity: [0, 100],
     hueSpread: [0, 100], indent: [1, 8], fontSize: [10, 24], lineHeight: [14, 44], cornerRadius: [2, 12],
   };
   for (const [key, [min, max]] of Object.entries(ranges)) {
@@ -182,6 +187,11 @@ const JP8_FIELDS = [
 ];
 const JP8_SYNTAX = ["dark", "light"].flatMap(theme =>
   ["key", "string", "number", "boolean", "null", "punctuation"].map(type => [theme, type]));
+// JP9 adds independent surface effects; JP7/JP8 baselines remain frozen.
+const JP9_FIELDS = [...JP8_FIELDS, ["levelShadows", 1, [false, true]], ["radialGradients", 1, [false, true]]];
+const JP9_DEFAULTS = { ...structuredClone(JP8_DEFAULTS), levelShadows: false, radialGradients: false };
+const JP10_FIELDS = [...JP9_FIELDS, ["shadowIntensity", 7, 0], ["gradientIntensity", 7, 0]];
+const JP10_DEFAULTS = { ...structuredClone(JP9_DEFAULTS), shadowIntensity: 100, gradientIntensity: 100 };
 const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
 
 // Pack directly into URL-safe six-bit characters without JSON or byte padding.
@@ -222,13 +232,13 @@ class ConfigBitsReader {
   }
 }
 
-function encodeCompact(config) {
+function encodeCompact(config, fields = JP8_FIELDS, defaults = JP8_DEFAULTS) {
   const bits = new ConfigBitsWriter();
-  const changed = JP8_FIELDS.map(([key]) => config[key] !== JP8_DEFAULTS[key]);
-  const sparseCost = JP8_FIELDS.length + JP8_FIELDS.reduce((sum, [, width], i) => sum + (changed[i] ? width : 0), 0);
-  const sparse = sparseCost < JP8_FIELDS.reduce((sum, [, width]) => sum + width, 0);
+  const changed = fields.map(([key]) => config[key] !== defaults[key]);
+  const sparseCost = fields.length + fields.reduce((sum, [, width], i) => sum + (changed[i] ? width : 0), 0);
+  const sparse = sparseCost < fields.reduce((sum, [, width]) => sum + width, 0);
   bits.write(Number(sparse), 1);
-  JP8_FIELDS.forEach(([key, width, values], i) => {
+  fields.forEach(([key, width, values], i) => {
     if (sparse) bits.write(Number(changed[i]), 1);
     if (!sparse || changed[i]) bits.write(Array.isArray(values) ? values.indexOf(config[key]) : config[key] - values, width);
   });
@@ -263,11 +273,11 @@ function encodeCompact(config) {
   return bits.finish();
 }
 
-function decodeCompact(payload) {
+function decodeCompact(payload, fields = JP8_FIELDS, defaults = JP8_DEFAULTS) {
   const bits = new ConfigBitsReader(payload);
-  const config = structuredClone(JP8_DEFAULTS);
+  const config = structuredClone(defaults);
   const sparse = bits.read(1);
-  for (const [key, width, values] of JP8_FIELDS) {
+  for (const [key, width, values] of fields) {
     if (sparse && !bits.read(1)) continue;
     const value = bits.read(width);
     config[key] = Array.isArray(values) ? values[value] : value + values;
@@ -316,14 +326,20 @@ function restoreOverrides(defaults, changes) {
 export function encodeConfig(value) {
   const config = validateConfig(value);
   config.collapsed.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-  const payload = encodeCompact(config);
-  return `JP8.${payload}.${checksum("JP8." + payload)}`;
+  const effects = config.levelShadows || config.radialGradients;
+  const intensities = config.shadowIntensity !== 100 || config.gradientIntensity !== 100;
+  const version = intensities ? "JP10" : effects ? "JP9" : "JP8";
+  const payload = intensities ? encodeCompact(config, JP10_FIELDS, JP10_DEFAULTS)
+    : effects ? encodeCompact(config, JP9_FIELDS, JP9_DEFAULTS) : encodeCompact(config);
+  return `${version}.${payload}.${checksum(version + "." + payload)}`;
 }
 
 export function decodeConfig(token) {
   if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Configuration code is too long or invalid.");
-  const match = /^JP([1-8])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
-  if (!match || checksum((match[1] === "8" ? "JP8." : "") + match[2]) !== match[3]) throw new Error("Invalid or incomplete configuration code.");
+  const match = /^JP(10|[1-9])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
+  if (!match || checksum((Number(match[1]) >= 8 ? `JP${match[1]}.` : "") + match[2]) !== match[3]) throw new Error("Invalid or incomplete configuration code.");
+  if (match[1] === "10") return decodeCompact(match[2], JP10_FIELDS, JP10_DEFAULTS);
+  if (match[1] === "9") return decodeCompact(match[2], JP9_FIELDS, JP9_DEFAULTS);
   if (match[1] === "8") return decodeCompact(match[2]);
   let value;
   try { value = JSON.parse(atob(match[2].replace(/-/g, "+").replace(/_/g, "/"))); }

@@ -1,0 +1,229 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { buildSurfaces, surfaceMarkup } from "./surfaces.mjs";
+import { parseJson, formatTree, filterTreeLines, richHtml, backgroundColor, hexToHsl, intensityAt, paletteAt } from "./engine.mjs";
+import { freshConfig, encodeConfig, decodeConfig, validateConfig } from "./config.mjs";
+import { pngBlob } from "./png-export.mjs";
+
+const sample = '{"observations":[{"secteur":"Rosee","mesures":{"temperature":-18.4,"luminosite":0.82}},{"secteur":"Brume","mesures":{"temperature":-31.2,"luminosite":0.64}}]}';
+const makeModel = (config = {}, options = {}) => formatTree(parseJson(sample), "light", { config: { ...freshConfig(), ...config }, ...options });
+
+test("adjacent objects share one contour but keep distinct continuous color zones", () => {
+  const model = makeModel();
+  const surfaces = buildSurfaces(model.lines);
+  const objects = surfaces.filter(surface => surface.depth === 2);
+  assert.equal(objects.length, 1, "no new contour between consecutive array objects");
+  assert.deepEqual(objects[0].zones.map(zone => [zone.path, zone.start, zone.end]), [["0.0.0", 2, 9], ["0.0.1", 9, 16]]);
+  assert.deepEqual([objects[0].start, objects[0].end], [2, 16]);
+  assert.equal(surfaces.filter(surface => surface.depth === 3).length, 2, "returning to the parent separates deeper surfaces");
+  assert.equal(surfaces.filter(surface => surface.depth === 4).length, 2);
+  assert.notEqual(objects[0].zones[0].background, objects[0].zones[1].background);
+  assert.equal(surfaces[0].end, model.lines.length, "parent continues behind all descendants");
+});
+
+test("search recomputes both corners and bounds when only a middle sibling remains", () => {
+  const model = formatTree(parseJson('{"first":1,"middle":2,"last":3}'));
+  const { lines } = filterTreeLines(model.lines, "middle");
+  const surfaces = buildSurfaces(lines);
+  assert.deepEqual(surfaces.map(surface => [surface.depth, surface.start, surface.end]), [[0, 0, 3], [1, 1, 2]]);
+  const html = surfaceMarkup(surfaces, model);
+  assert.equal((html.match(/class="level-surface"/g) || []).length, 2);
+  assert.equal((html.match(/border-top-left-radius/g) || []).length, 4);
+  assert.equal((html.match(/border-bottom-left-radius/g) || []).length, 4);
+  assert.equal((html.match(/border-top-right-radius/g) || []).length, 4);
+  assert.equal((html.match(/border-bottom-right-radius/g) || []).length, 4);
+  assert.deepEqual(buildSurfaces(filterTreeLines(model.lines, "missing").lines), []);
+});
+
+test("folding shrinks surfaces and preserves each element's color endpoints", () => {
+  const full = makeModel();
+  const folded = makeModel({}, { collapsed: new Map([["0.0.0", true]]) });
+  const objects = buildSurfaces(folded.lines).find(surface => surface.depth === 2);
+  assert.equal(objects.zones.length, 2);
+  assert.equal(objects.zones[0].end - objects.zones[0].start, 1);
+  assert.equal(objects.zones[1].end - objects.zones[1].start, 7);
+  const original = full.lines.find(line => line.path === "0.0.0");
+  assert.equal(objects.zones[0].background, original.background);
+  assert.equal(objects.zones[0].gradientEnd, original.gradientEnd);
+});
+
+test("without gradients each painted band retains the original ancestor or row color", () => {
+  for (const paletteMode of ["interpolated", "alternating"]) {
+    const model = makeModel({ paletteMode });
+    const surfaces = buildSurfaces(model.lines);
+    model.lines.forEach((line, i) => {
+      const expected = [...line.indents.map(indent => indent.background), line.background];
+      expected.forEach((color, depth) => {
+        const surface = surfaces.find(surface => surface.depth === depth && surface.start <= i && surface.end > i);
+        const zone = surface.zones.find(zone => zone.start <= i && zone.end > i);
+        assert.equal(zone.background, color, `row ${i}, depth ${depth}`);
+      });
+    });
+  }
+});
+
+test("gradient endpoints use the next alternating swatch or the end of the interpolated interval", () => {
+  const root = parseJson('{"a":1,"b":2,"c":3}');
+  const config = { ...freshConfig(), palette: ["#FF0000", "#00FF00", "#0000FF"], neutralSingleLevels: false };
+  const colors = config.palette.map(hexToHsl);
+  for (const mode of ["alternating", "interpolated"]) {
+    const model = formatTree(root, "light", { config: { ...config, paletteMode: mode } });
+    const siblings = model.lines.slice(1, -1);
+    siblings.forEach((line, i) => {
+      const endpoint = mode === "alternating" ? colors[(i + 1) % colors.length] : paletteAt((i + 1) / 3, colors);
+      assert.equal(line.gradientEnd, backgroundColor(endpoint, intensityAt(0, 1, config), "light"));
+    });
+  }
+  const mono = makeModel({ palette: ["#123456"] });
+  assert.ok(mono.lines.every(line => line.background === line.gradientEnd));
+});
+
+test("shadows, gradients and rounding work independently and disappear on neutral surfaces", () => {
+  for (const levelShadows of [false, true]) for (const radialGradients of [false, true]) for (const roundedLines of [false, true]) {
+    const model = makeModel({ levelShadows, radialGradients, roundedLines });
+    const surfaces = buildSurfaces(model.lines);
+    const html = surfaceMarkup(surfaces, model);
+    const colored = surfaces.filter(surface => surface.zones.some(zone => zone.colored));
+    assert.equal((html.match(/box-shadow:/g) || []).length, levelShadows ? colored.length : 0);
+    assert.equal(html.includes("radial-gradient("), radialGradients);
+    assert.equal(html.includes("border-top-left-radius:"), roundedLines);
+    for (const config of [{ hierarchicalColors: false }, { transparencyStart: 0, transparencyEnd: 0 }]) {
+      const neutral = makeModel({ ...config, levelShadows, radialGradients, roundedLines });
+      const paint = surfaceMarkup(buildSurfaces(neutral.lines), neutral);
+      assert.ok(!paint.includes("box-shadow:"));
+      assert.ok(!paint.includes("radial-gradient("));
+    }
+  }
+});
+
+test("JP9 restores independent effects without altering published JP8 settings", () => {
+  assert.equal(encodeConfig(freshConfig()), "JP8.gAAA.8a7531c3");
+  for (const levelShadows of [false, true]) for (const radialGradients of [false, true]) {
+    const config = { ...freshConfig(), levelShadows, radialGradients, palette: ["#123456", "#ABCDEF"], collapsed: [["0.0", true]] };
+    const code = encodeConfig(config);
+    assert.ok(code.startsWith(levelShadows || radialGradients ? "JP9." : "JP8."));
+    assert.deepEqual(decodeConfig(code), config);
+    assert.throws(() => decodeConfig(code.slice(0, -8) + "00000000"));
+    const wrongVersion = code.startsWith("JP9.") ? code.replace("JP9.", "JP8.") : code.replace("JP8.", "JP9.");
+    assert.throws(() => decodeConfig(wrongVersion));
+  }
+  for (const key of ["levelShadows", "radialGradients"]) assert.throws(() => validateConfig({ ...freshConfig(), [key]: "true" }));
+});
+
+test("intensities scale effects independently, with 0 invisible and 100 preserving the original rendering", () => {
+  const full = makeModel({ levelShadows: true, radialGradients: true });
+  const geometry = buildSurfaces(full.lines);
+  const html = surfaceMarkup(geometry, full);
+  assert.equal(surfaceMarkup(geometry, { ...full, shadowIntensity: 100, gradientIntensity: 100 }), html);
+  assert.equal(surfaceMarkup(geometry, { ...full, shadowIntensity: 0, gradientIntensity: 0 }),
+    surfaceMarkup(geometry, { ...full, levelShadows: false, radialGradients: false }));
+  const half = surfaceMarkup(geometry, { ...full, shadowIntensity: 50, gradientIntensity: 25 });
+  assert.ok(half.includes("rgb(0 0 0 / 12%)"));
+  assert.ok(half.includes("opacity:0.25;"));
+  assert.ok(!surfaceMarkup(geometry, { ...full, shadowIntensity: 0 }).includes("box-shadow"));
+  assert.ok(surfaceMarkup(geometry, { ...full, shadowIntensity: 0 }).includes("radial-gradient"));
+  assert.ok(!surfaceMarkup(geometry, { ...full, gradientIntensity: 0 }).includes("radial-gradient"));
+  assert.ok(surfaceMarkup(geometry, { ...full, gradientIntensity: 0 }).includes("box-shadow"));
+});
+
+test("JP10 retains both intensities even when effects are unchecked, and old links restore 100 percent", () => {
+  for (const shadowIntensity of [0, 1, 25, 50, 99, 100]) for (const gradientIntensity of [0, 1, 50, 100]) {
+    for (const enabled of [false, true]) {
+      const config = { ...freshConfig(), levelShadows: enabled, radialGradients: !enabled, shadowIntensity, gradientIntensity };
+      const code = encodeConfig(config);
+      assert.deepEqual(decodeConfig(code), config);
+      assert.equal(code.startsWith("JP10."), shadowIntensity !== 100 || gradientIntensity !== 100);
+      assert.equal(encodeConfig(decodeConfig(code)), code);
+    }
+  }
+  for (const code of ["JP8.gAAA.8a7531c3", "JP9.gAFHg.d970555b"]) {
+    assert.equal(decodeConfig(code).shadowIntensity, 100);
+    assert.equal(decodeConfig(code).gradientIntensity, 100);
+  }
+  for (const key of ["shadowIntensity", "gradientIntensity"]) for (const invalid of [-1, 101, .5, "50", NaN]) {
+    assert.throws(() => validateConfig({ ...freshConfig(), [key]: invalid }));
+  }
+});
+
+test("standalone HTML reuses surface geometry after folding and reopening", () => {
+  const model = makeModel({ levelShadows: true, radialGradients: true });
+  const html = richHtml(model, "light");
+  const layer = { innerHTML: "" };
+  const rows = model.lines.map(line => ({ dataset: { path: line.path, kind: line.kind }, hidden: false,
+    querySelector: () => ({ hidden: false }) }));
+  const buttons = model.lines.flatMap((line, i) => line.container ? [{ dataset: { collapsePath: line.path },
+    setAttribute() {}, closest: () => rows[i], addEventListener(event, callback) { this.click = callback; } }] : []);
+  vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {
+    document: { querySelectorAll: selector => selector === ".json-row" ? rows : buttons, querySelector: () => layer },
+  });
+  const full = surfaceMarkup(buildSurfaces(model.lines), model);
+  assert.equal(layer.innerHTML, full);
+  buttons.find(button => button.dataset.collapsePath === "0.0.0").click();
+  const visible = model.lines.filter((_, i) => !rows[i].hidden);
+  assert.equal(visible.length, 12);
+  assert.equal(layer.innerHTML, surfaceMarkup(buildSurfaces(visible), model));
+  buttons.find(button => button.dataset.collapsePath === "0.0.0").click();
+  assert.equal(layer.innerHTML, full);
+  assert.ok(!richHtml(model, "light", false).includes("<script>"));
+  const clipboard = richHtml(model, "light", false);
+  assert.ok(!clipboard.includes("surface-layer"));
+  assert.ok(!clipboard.includes("radial-gradient"));
+  for (const line of model.lines) assert.ok(clipboard.includes(`background-color:${line.background};`));
+});
+
+test("surface construction handles deep and broad trees without multiplying contours per line", () => {
+  const model = formatTree(parseJson(JSON.stringify(Array.from({ length: 3000 }, (_, i) => ({ index: i })))));
+  const surfaces = buildSurfaces(model.lines);
+  assert.equal(surfaces.filter(surface => surface.depth === 1).length, 1);
+  assert.equal(surfaces.length, 3002);
+  const deep = formatTree(parseJson('['.repeat(99) + '0' + ']'.repeat(99)));
+  assert.equal(buildSurfaces(deep.lines).length, 100);
+});
+
+test("PNG paints continuous surfaces before text and scales shadows for the 2x canvas", async () => {
+  for (const intensity of [0, 50, 100]) {
+  const model = makeModel({ levelShadows: true, radialGradients: true, shadowIntensity: intensity, gradientIntensity: intensity });
+  const calls = [];
+  const stack = [];
+  let scale = 1;
+  const context = {
+    shadowColor: "transparent", shadowOffsetX: 0, shadowBlur: 0, globalAlpha: 1,
+    save() { stack.push({ scale, shadowColor: this.shadowColor, shadowOffsetX: this.shadowOffsetX, shadowBlur: this.shadowBlur, globalAlpha: this.globalAlpha }); },
+    restore() { const { scale: savedScale, ...state } = stack.pop(); scale = savedScale; Object.assign(this, state); },
+    scale(x) { scale *= x; },
+    getTransform() { return { a: scale }; },
+    measureText(text) { return { width: text.length * 8 }; },
+    fill() { calls.push({ type: "shadow", blur: this.shadowBlur, offset: this.shadowOffsetX, color: this.shadowColor }); },
+    fillText(text) { calls.push({ type: "text", text, shadow: this.shadowColor }); },
+    createRadialGradient(...args) {
+      calls.push({ type: "gradient", args, alpha: this.globalAlpha });
+      return { addColorStop(offset, color) { calls.push({ type: "stop", offset, color }); } };
+    },
+  };
+  for (const name of ["beginPath", "moveTo", "lineTo", "arcTo", "closePath", "clip", "rect", "fillRect", "translate"]) {
+    context[name] = (...args) => { calls.push({ type: name, args }); };
+  }
+  const canvas = { getContext: () => context, toBlob: callback => callback(new Blob(["fixture"], { type: "image/png" })) };
+  const oldDocument = globalThis.document;
+  globalThis.document = { fonts: { ready: Promise.resolve() }, createElement: () => canvas };
+  try {
+    assert.equal((await pngBlob(model, "light")).type, "image/png");
+    const surfaces = buildSurfaces(model.lines);
+    const colored = surfaces.filter(surface => surface.zones.some(zone => zone.colored));
+    assert.equal(calls.filter(call => call.type === "shadow").length, intensity ? colored.length : 0);
+    assert.ok(calls.filter(call => call.type === "shadow").every(call => call.blur === 12 && call.offset === 0));
+    assert.ok(calls.filter(call => call.type === "shadow").every(call => call.color === `rgb(0 0 0 / ${24 * intensity / 100}%)`));
+    assert.equal(calls.filter(call => call.type === "gradient").length, intensity ? surfaces.flatMap(surface => surface.zones).filter(zone => zone.colored).length : 0);
+    assert.ok(calls.filter(call => call.type === "gradient").every(call => call.alpha === intensity / 100));
+    const firstJson = calls.findIndex(call => call.type === "text" && call.text === "{");
+    assert.ok(calls.findLastIndex(call => call.type === "gradient") < firstJson);
+    assert.ok(calls.filter(call => call.type === "text").every(call => call.shadow === "transparent"));
+    assert.equal(canvas.height, (model.lines.length * model.lineHeight + 96) * 2);
+    assert.equal(stack.length, 0);
+  } finally {
+    if (oldDocument === undefined) delete globalThis.document;
+    else globalThis.document = oldDocument;
+  }
+  }
+});

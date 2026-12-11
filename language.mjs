@@ -1,5 +1,16 @@
 // English source strings map to their French translations.
 const french = {
+  "Shadows and gradients": "Ombres et dégradés",
+  "Shadows and gradients help": "Aide sur les ombres et dégradés",
+  "Shadow intensity": "Intensité de l’ombre",
+  "Shadow intensity percentage": "Intensité de l’ombre en pourcentage",
+  "Gradient intensity": "Intensité du dégradé",
+  "Gradient intensity percentage": "Intensité du dégradé en pourcentage",
+  "0% hides the effect. 100% applies its full intensity.": "À 0 %, l’effet est invisible. À 100 %, son intensité est maximale.",
+  "Uncheck an effect to turn it off and disable its controls. Its intensity is kept for the next time.": "Décochez un effet pour le désactiver et griser ses réglages. Son intensité est conservée pour la prochaine activation.",
+  "Shadows follow continuous levels. Gradients blend toward the next color at the bottom right of each element.": "Les ombres suivent les niveaux continus. Les dégradés tendent vers la couleur suivante en bas à droite de chaque élément.",
+  "Outer shadows by level": "Ombres extérieures par niveau",
+  "Radial color gradients": "Dégradés radiaux de couleur",
   "A local tool for reading JSON with pastel colors that reveal its structure. Export as PNG or rich HTML.": "Un outil local pour rendre votre JSON lisible avec des nuances pastel hiérarchiques. Exportez en PNG ou en HTML enrichi.",
   "JSON pastel — See the structure in color.": "JSON pastel — La structure prend couleur.",
   "JSON pastel home": "JSON pastel, accueil",

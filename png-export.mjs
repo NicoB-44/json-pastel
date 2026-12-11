@@ -1,4 +1,5 @@
 import { surfaceColor } from "./engine.mjs";
+import { buildSurfaces, paintSurfaceCanvas } from "./surfaces.mjs";
 
 export async function pngBlob(snapshot, selectedTheme) {
   await document.fonts.ready;
@@ -8,7 +9,10 @@ export async function pngBlob(snapshot, selectedTheme) {
   const font = `${snapshot.fontSize}px Consolas, "Liberation Mono", monospace`;
   const lineHeight = snapshot.lineHeight;
   context.font = font;
-  const width = Math.max(640, Math.ceil(Math.max(...snapshot.lines.map((line) => context.measureText(line.text).width))) + 68);
+  const characterWidth = context.measureText(" ").width;
+  // Each line needs room for its mirrored indentation and a gap after the text.
+  const width = Math.max(640, Math.ceil(Math.max(...snapshot.lines.map((line) =>
+    context.measureText(line.text).width + line.indents.length * snapshot.indent * characterWidth))) + 86);
   const height = snapshot.lines.length * lineHeight + 96;
   const scale = 2;
   if (width * scale > 16384 || height * scale > 16384 || width * height * scale * scale > 32_000_000) {
@@ -28,32 +32,10 @@ export async function pngBlob(snapshot, selectedTheme) {
   context.fillText(`${snapshot.lines.length} lignes · ${snapshot.depth} niveaux`, width - 32, 37);
   context.textAlign = "left";
   context.font = font;
+  paintSurfaceCanvas(context, buildSurfaces(snapshot.lines), snapshot, { x: 32, y: 64, width: width - 64, characterWidth });
   snapshot.lines.forEach((line, index) => {
     const top = 64 + index * lineHeight;
-    let x = 32;
-    context.fillStyle = line.underlay;
-    context.fillRect(32, top, width - 64, lineHeight);
-    line.indents.forEach((indent) => {
-      const segmentWidth = context.measureText(indent.text).width;
-      context.fillStyle = indent.background;
-      context.fillRect(x, top, segmentWidth, lineHeight);
-      x += segmentWidth;
-    });
-    const radius = Math.min(snapshot.cornerRadius, lineHeight / 2, (width - 32 - x) / 2);
-    const topLeft = line.roundTop ? radius : 0;
-    const bottomLeft = line.roundBottom ? radius : 0;
-    context.beginPath();
-    context.moveTo(x + topLeft, top);
-    context.lineTo(width - 32, top);
-    context.lineTo(width - 32, top + lineHeight);
-    context.lineTo(x + bottomLeft, top + lineHeight);
-    context.quadraticCurveTo(x, top + lineHeight, x, top + lineHeight - bottomLeft);
-    context.lineTo(x, top + topLeft);
-    context.quadraticCurveTo(x, top, x + topLeft, top);
-    context.closePath();
-    context.fillStyle = line.background;
-    context.fill();
-    x += 4;
+    let x = 36 + line.indents.length * snapshot.indent * characterWidth;
     line.tokens.forEach((token) => {
       context.fillStyle = token.color;
       context.fillText(token.text, x, top + (lineHeight + snapshot.fontSize * .7) / 2);

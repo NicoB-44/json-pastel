@@ -57,11 +57,24 @@ Indentation (1 à 8 espaces), taille de texte, interligne, rayon des coins (2 à
 
 Sur ordinateur, la rétraction automatique masque le panneau « Votre JSON » après un collage valide, un dépôt de fichier valide ou le chargement de l’exemple. Pour le réduire manuellement, cliquez sur le chevron orienté vers la gauche, à droite de son en-tête. L’icône de panneau latéral, tout à gauche de l’aperçu, permet de le rouvrir avec son contenu. Le bouton reste accessible dans les deux états. Les collages et fichiers JSON invalides gardent le panneau ouvert pour correction. Déposez un seul fichier à la fois dans la zone de saisie ; son contenu est lu localement et passe par la même validation que le texte collé. L’animation utilise une accélération et une décélération souples et respecte la préférence système de réduction des animations. La rétraction automatique peut être désactivée.
 
+### Ombres et dégradés
+
+Le bloc **Ombres et dégradés**, sous **Coloration syntaxique**, regroupe deux options indépendantes, désactivées par défaut :
+
+- **Ombres extérieures par niveau** : une ombre tout autour de chaque surface continue, y compris à droite. Les éléments consécutifs du même niveau restent jointifs, même si leurs couleurs diffèrent.
+- **Dégradés radiaux de couleur** : chaque élément conserve sa couleur principale à gauche, avec la couleur suivante en bas à droite. En alterné, la couleur suivante vient du nuancier (avec retour au début) ; en interpolé, elle correspond à la fin de l’intervalle attribué à l’élément. Le dégradé couvre toute sa hauteur, sans recommencer à chaque ligne.
+
+Les arrondis et les ombres partagent le même contour fermé ; le fond du parent apparaît dans les coins. Le retrait à droite reflète l’indentation à gauche. La largeur commune s’adapte au contenu, en réservant une marge après le texte ; les longues lignes restent accessibles par défilement horizontal. Les surfaces sont recalculées après recherche ou repliage. Les niveaux neutralisés restent sans dégradé ni ombre. Les effets sont repris dans les exports HTML et PNG ; la copie enrichie conserve les aplats pour rester compatible avec les applications de destination.
+
+Chaque effet possède une coche, un curseur et un champ numérique de **0 à 100 %**. À 0 %, l’effet est invisible ; à 100 %, son rendu est celui de la première version. Décocher désactive l’effet et grise le curseur ainsi que le champ numérique, tout en conservant la valeur choisie. Recocher réactive l’effet à cette valeur.
+
+Les intensités personnalisées sont enregistrées dans le lien au format **JP10**, même si l’effet est décoché. Les liens JP1 à JP9 restent lisibles et restaurent les intensités à 100 %. Sans intensité personnalisée, les formats JP8 et JP9 restent inchangés.
+
 ### Ouvrir ses réglages sur un autre appareil
 
 L’adresse d’accueil ouvre l’éditeur avec les réglages par défaut. Dans **Paramétrage → Votre configuration**, le lien reprend vos choix. Cochez **Ouvrir en plein écran par défaut** pour que ce lien lance l’éditeur en plein écran. Cliquez sur **Copier** pour enregistrer le lien dans vos favoris ou le coller dans le navigateur d’un autre appareil. Cliquez directement sur le lien pour l’essayer dans un nouvel onglet.
 
-Le lien par défaut utilise l’adresse d’accueil. La case ajoute `?fullscreen=1`. Une personnalisation ajoute le fragment compact `#config=JP8.…`. Les valeurs et les couleurs RVB exactes sont regroupées dans des caractères compatibles avec les URL, en omettant les valeurs par défaut lorsque cela réduit la taille. L’encodage et la restauration se font dans le navigateur, sans raccourcisseur externe, stockage serveur ni requête réseau pour les réglages. Le navigateur vérifie une somme de contrôle. Les anciens liens JP1 à JP7 restent lisibles ; les nouveaux liens copiés utilisent JP8. Un code invalide à l’ouverture charge les réglages par défaut et affiche un message.
+Le lien par défaut utilise l’adresse d’accueil. La case ajoute `?fullscreen=1`. Une personnalisation ajoute le fragment compact `#config=JP8.…`. Les valeurs et les couleurs RVB exactes sont regroupées dans des caractères compatibles avec les URL, en omettant les valeurs par défaut lorsque cela réduit la taille. L’encodage et la restauration se font dans le navigateur, sans raccourcisseur externe, stockage serveur ni requête réseau pour les réglages. Le navigateur vérifie une somme de contrôle. Les anciens liens JP1 à JP7 restent lisibles ; les nouveaux liens copiés utilisent JP8, JP9 ou JP10 selon les effets et intensités choisis. Un code invalide à l’ouverture charge les réglages par défaut et affiche un message.
 
 Le lien contient les réglages visuels, le niveau maximal, la visibilité du panneau source et les replis manuels. Les replis utilisent la position des branches dans l’arbre et partagent leurs préfixes communs dans le code compact. Davantage de couleurs personnalisées ou de replis manuels allongent toujours le lien. À l’ouverture, la saisie est accessible. Le premier document JSON valide retrouve les replis aux positions correspondantes. Le document lui-même reste dans l’onglet d’origine.
 
@@ -81,8 +94,8 @@ Modifier le maximum efface **tous** les réglages manuels et réapplique la règ
 
 ## Exports
 
-- **PNG 2×** : toutes les lignes, fonds hiérarchiques, arrondis activés et couleurs syntaxiques. Les grandes images sont refusées explicitement plutôt que tronquées : dimensions maximales 16 384 px et 32 millions de pixels.
-- **HTML autonome** : export texte non destructeur, sans script, avec styles intégrés. Texte sélectionnable, fonds, arrondis activés, couleurs syntaxiques et espaces préservés ; ouvrir dans un navigateur. Aucune ressource distante.
+- **PNG 2×** : toutes les lignes, fonds hiérarchiques, arrondis, ombres et dégradés activés, et couleurs syntaxiques. Les grandes images sont refusées explicitement plutôt que tronquées : dimensions maximales 16 384 px et 32 millions de pixels.
+- **HTML autonome** : texte sélectionnable, couleurs, arrondis, ombres et dégradés activés, avec styles intégrés. Un script local permet de replier les branches et recalcule leurs surfaces. Le document complet est conservé. Aucune ressource distante.
 - **Copie enrichie** : HTML et JSON brut dans le presse-papiers. Nécessite un navigateur compatible et un contexte sécurisé (localhost ou HTTPS). L’application de destination peut supprimer certains styles : le fichier HTML reste le format de référence.
 - **JSON** : texte formaté sans couleurs.
 

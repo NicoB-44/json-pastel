@@ -1,5 +1,6 @@
 import { t, language } from "./language.mjs";
 import { DEFAULT_CONFIG } from "./config.mjs";
+import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
 
 export const PALETTE = DEFAULT_CONFIG.palette;
 export const MAX_LENGTH = 1_000_000;
@@ -239,6 +240,8 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
   // Reach the end value on the deepest level, independent of the current folds.
   const opacitySteps = Math.max(1, root.height - intensityStart);
   const indentation = " ".repeat(config.indent);
+  // Row corner hints are retained for the portable rich-text clipboard fallback.
+  // Preview, standalone HTML and PNG derive their contours from buildSurfaces.
   const roundBlock = (start, roundTop, roundBottom) => {
     if (!config.roundedLines) return;
     if (roundTop) lines[start].roundTop = true;
@@ -248,6 +251,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     if (lines.length >= MAX_LINES) throw new Error(t("The preview exceeds the limit of {n} lines.", { n: MAX_LINES.toLocaleString(language) }));
     const colorDepth = Math.max(0, ancestors.length - intensityStart);
     const opacity = mix(config.transparencyStart, config.transparencyEnd, colorDepth / opacitySteps) / 100;
+    const colored = config.hierarchicalColors !== false && ancestors.length >= firstColoredDepth && opacity > 0;
     const background = config.hierarchicalColors === false || ancestors.length < firstColoredDepth
       ? neutral
       : backgroundColor(context.base, intensityAt(colorDepth, colorHeight, config), theme, opacity);
@@ -257,6 +261,8 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
       kind,
       tokens,
       background,
+      colored,
+      gradientEnd: colored ? backgroundColor(context.nextBase ?? context.base, intensityAt(colorDepth, colorHeight, config), theme, opacity) : background,
       indents: ancestors.map((ancestor) => ({ text: indentation, background: ancestor.background })),
       underlay: ancestors.at(-1)?.background ?? surfaceColor(theme),
       text: indentation.repeat(ancestors.length) + tokens.map((token) => token.text).join(""),
@@ -299,10 +305,11 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     node.children.forEach((child, index) => {
       let childContext;
       if (alternating) {
-        childContext = { base: colors[index % colors.length] };
+        childContext = { base: colors[index % colors.length], nextBase: colors[(index + 1) % colors.length] };
       } else {
         const start = context.start + intervalSize * index;
-        childContext = { start, end: context.start + intervalSize * (index + 1), base: paletteAt(start, colors) };
+        const end = context.start + intervalSize * (index + 1);
+        childContext = { start, end, base: paletteAt(start, colors), nextBase: paletteAt(end, colors) };
       }
       walk(
         child.node,
@@ -318,7 +325,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     add([token(close), ...suffix], context, ancestors, path, "close");
     roundBlock(blockStart, roundTop, roundBottom);
   };
-  walk(root, undefined, false, { base: colors[0], start: 0, end: 1 }, [], "0", true, true);
+  walk(root, undefined, false, { base: colors[0], nextBase: alternating ? colors[1 % colors.length] : paletteAt(1, colors), start: 0, end: 1 }, [], "0", true, true);
   return {
     lines,
     text: lines.map((line) => line.text).join("\n"),
@@ -327,6 +334,11 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     lineHeight: config.lineHeight,
     roundedLines: config.roundedLines,
     cornerRadius: config.cornerRadius,
+    indent: config.indent,
+    levelShadows: Boolean(config.levelShadows),
+    radialGradients: Boolean(config.radialGradients),
+    shadowIntensity: config.shadowIntensity ?? 100,
+    gradientIntensity: config.gradientIntensity ?? 100,
   };
 }
 
@@ -364,12 +376,12 @@ export function richHtml(model, theme = "dark", standalone = true, collapsed = n
     .filter((line) => line.kind === "close")
     .map((line) => [line.path, line.tokens.at(-1)?.text === "," ? line.tokens.at(-1) : null]));
   const content = model.lines.map((line) => {
-    const indentation = line.indents.map((indent) => `<span style="display:block;flex:0 0 auto;background-color:${indent.background};white-space:pre;">${indent.text}</span>`).join("");
+    const indentation = line.indents.map((indent) => `<span style="display:block;flex:0 0 auto;${interactive ? "" : `background-color:${indent.background};`}white-space:pre;">${indent.text}</span>`).join("");
     const renderTokens = (tokens) => tokens.map((token) => `<span style="color:${token.color};">${escapeHtml(token.text)}</span>`).join("");
     const text = renderTokens(line.tokens);
-    const corners = line.roundTop || line.roundBottom
-      ? `${line.roundTop ? `border-top-left-radius:${model.cornerRadius}px;` : ""}${line.roundBottom ? `border-bottom-left-radius:${model.cornerRadius}px;` : ""}`
-      : "";
+    // Clipboard consumers often strip positioning and scripts. Keep the existing
+    // in-flow colored rows there; standalone exports retain the complete effects.
+    const fallback = interactive ? "" : `background-color:${line.background};${line.roundTop ? `border-top-left-radius:${model.cornerRadius}px;` : ""}${line.roundBottom ? `border-bottom-left-radius:${model.cornerRadius}px;` : ""}`;
     const container = interactive && line.container;
     const foldControl = interactive
       ? container
@@ -388,19 +400,30 @@ export function richHtml(model, theme = "dark", standalone = true, collapsed = n
       ? `<span class="expanded-content">${text}</span><span class="folded-content" hidden>${renderTokens(alternateTokens)}</span>`
       : text;
     const rowAttributes = interactive
-      ? ` class="json-row${line.roundTop ? " rounded-top" : ""}${line.roundBottom ? " rounded-bottom" : ""}" data-path="${escapeHtml(line.path)}" data-kind="${escapeHtml(line.kind)}"`
+      ? ` class="json-row" data-path="${escapeHtml(line.path)}" data-kind="${escapeHtml(line.kind)}"`
       : "";
-    const surface = `<span class="line-surface" style="display:block;flex:1;background-color:${line.background};white-space:pre;padding:0 18px 0 4px;${corners}">${code}</span>`;
+    const rightPadding = interactive ? `calc(18px + ${line.indents.length * model.indent}ch)` : "18px";
+    const surface = `<span class="line-surface" style="display:block;flex:1;white-space:pre;padding:0 ${rightPadding} 0 4px;${fallback}">${code}</span>`;
     const lineCode = interactive
-      ? `<span class="line-code" style="display:flex;flex:1;white-space:pre;background-color:${line.underlay};">${indentation}${surface}</span>`
+      ? `<span class="line-code" style="display:flex;flex:1;white-space:pre;">${indentation}${surface}</span>`
       : `${indentation}${surface}`;
-    return `<span${rowAttributes} style="display:flex;min-height:${model.lineHeight}px;white-space:pre;background-color:${interactive ? background : line.underlay};">${foldControl}${lineCode}</span>`;
+    return `<span${rowAttributes} style="position:relative;display:flex;min-height:${model.lineHeight}px;white-space:pre;${interactive ? "" : `background-color:${line.underlay};`}">${foldControl}${lineCode}</span>`;
   }).join("");
-  const fragment = `<pre style="margin:0;padding:24px;background-color:${background};font-family:Consolas,'Liberation Mono',monospace;font-size:${model.fontSize}px;line-height:${model.lineHeight}px;white-space:pre;width:max-content;min-width:100%;box-sizing:border-box;">${content}</pre>`;
+  const settings = { lineHeight: model.lineHeight, indent: model.indent, cornerRadius: model.cornerRadius,
+    roundedLines: model.roundedLines, levelShadows: model.levelShadows, radialGradients: model.radialGradients,
+    shadowIntensity: model.shadowIntensity, gradientIntensity: model.gradientIntensity };
+  const paintLines = model.lines.map(line => ({ depth: line.indents.length, path: line.path,
+    background: line.background, gradientEnd: line.gradientEnd, colored: line.colored }));
+  const backgrounds = interactive ? `<span class="surface-layer" aria-hidden="true" style="${surfaceLayerStyle(20)}">${surfaceMarkup(buildSurfaces(paintLines), settings)}</span>` : "";
+  const fragment = `<pre style="margin:0;padding:24px;background-color:${background};font-family:Consolas,'Liberation Mono',monospace;font-size:${model.fontSize}px;line-height:${model.lineHeight}px;white-space:pre;width:max-content;min-width:100%;box-sizing:border-box;"><span style="display:block;position:relative;isolation:isolate;">${backgrounds}${content}</span></pre>`;
   if (!standalone) return fragment;
   const collapseScript = `<script>
 const collapsedPaths = new Set(${JSON.stringify(foldedPaths)});
 const rows = [...document.querySelectorAll('.json-row')];
+const paintLines = ${JSON.stringify(paintLines)};
+const paintSettings = ${JSON.stringify(settings)};
+${buildSurfaces.toString()}
+${surfaceMarkup.toString()}
 function renderFolds() {
   for (const row of rows) {
     const path = row.dataset.path;
@@ -425,6 +448,7 @@ function renderFolds() {
     row.querySelector('.expanded-content').hidden = !expanded;
     row.querySelector('.folded-content').hidden = expanded;
   }
+  document.querySelector('.surface-layer').innerHTML = surfaceMarkup(buildSurfaces(paintLines.filter((_, index) => !rows[index].hidden)), paintSettings);
 }
 for (const button of document.querySelectorAll('.fold-toggle')) {
   button.addEventListener('click', () => {

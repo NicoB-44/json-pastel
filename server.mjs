@@ -7,7 +7,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const previewId = createHash("sha256").update(root).digest("hex");
 const host = "127.0.0.1";
 const files = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
@@ -16,6 +15,7 @@ const files = new Map([
   ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],
   ["/language.mjs", ["language.mjs", "text/javascript; charset=utf-8"]],
   ["/engine.mjs", ["engine.mjs", "text/javascript; charset=utf-8"]],
+  ["/surfaces.mjs", ["surfaces.mjs", "text/javascript; charset=utf-8"]],
   ["/config.mjs", ["config.mjs", "text/javascript; charset=utf-8"]],
   ["/accent.mjs", ["accent.mjs", "text/javascript; charset=utf-8"]],
   ["/example.fr.mjs", ["example.fr.mjs", "text/javascript; charset=utf-8"]],
@@ -28,6 +28,9 @@ const files = new Map([
   ["/docs/images/json-pastel.fr.png", ["docs/images/json-pastel.fr.png", "image/png"]],
   ["/docs/images/json-pastel.png", ["docs/images/json-pastel.png", "image/png"]],
 ]);
+// Reuse a server only if it serves the current module set. An older process may
+// share this checkout while still rejecting modules added since it started.
+const previewId = createHash("sha256").update(root).update(JSON.stringify([...files.keys()])).digest("hex");
 export function createPreviewServer() {
   return http.createServer(async (request, response) => {
     if (request.method !== "GET" && request.method !== "HEAD") {
