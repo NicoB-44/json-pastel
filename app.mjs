@@ -3,7 +3,7 @@ import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
-import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, richHtml, randomPalette } from "./engine.mjs";
+import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
 import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
@@ -174,6 +174,9 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const gutterWidth = 2 * actionWidth + numberWidth;
   preview.style.setProperty("--gutter-action-width", `${actionWidth}px`);
   preview.style.setProperty("--line-number-width", `${numberWidth}px`);
+  preview.style.setProperty("--surface-gutter", `${gutterWidth}px`);
+  preview.style.setProperty("--surface-radius", `${model.roundedLines ? Math.min(model.cornerRadius, model.lineHeight / 2) : 0}px`);
+  preview.style.setProperty("--surface-neutral", neutralTextBackground(theme));
   const fragment = document.createDocumentFragment();
   const backgrounds = document.createElement("div");
   backgrounds.className = "surface-layer";
@@ -292,12 +295,12 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
   maxLevelInput.value = String(visibleMaxLevel);
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
-  // Folding changes only the visible model. Keep the complete model for exports
-  // and search; reuse it directly when every branch is already expanded.
-  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config });
+  // Keep the colored layer ready so toggling it never rebuilds the text or interrupts a fold.
+  const previewConfig = { ...config, hierarchicalColors: true };
+  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig });
   model = visibleMaxLevel >= tree.height && collapsed.size === 0
     ? fullModel
-    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config });
+    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config: previewConfig });
   preview.style.setProperty("--code-font-size", `${config.fontSize}px`);
   preview.style.setProperty("--code-line-height", `${config.lineHeight}px`);
   renderPreviewLines({ animateFolds, globalFold });
@@ -462,7 +465,7 @@ function updatePalettePreview() {
       return swatch;
     }));
   }
-  $("palette-card").setAttribute("aria-label", t("Palette: {colors}", { colors: config.palette.join(", ") }));
+  $("palette-card").setAttribute("aria-description", t("Palette: {colors}", { colors: config.palette.join(", ") }));
   $("palette-caption").textContent = t(config.palette.length === 1 ? "{n} color. Endless shades." : "{n} colors. Endless shades.", { n: config.palette.length });
   $("palette-hex").value = config.palette.join(", ");
   $("palette-hex").removeAttribute("aria-invalid");
@@ -773,6 +776,7 @@ function updateIntensityRanges() {
 
 function updateColorControls() {
   const enabled = config.hierarchicalColors;
+  preview.classList.toggle("hierarchy-off", !enabled);
   $("hierarchy-toggle").setAttribute("aria-checked", String(enabled));
   $("hierarchy-toggle").title = t(enabled ? "Turn off hierarchical backgrounds" : "Turn on hierarchical backgrounds");
   preview.setAttribute("aria-label", t(enabled ? "Formatted JSON with hierarchical colors" : "Formatted JSON with syntax highlighting only"));
@@ -808,6 +812,11 @@ function setSidebarMode(mode, focusTab = false) {
 for (const mode of ["source", "settings"]) {
   $(`${mode}-tab`).addEventListener("click", () => setSidebarMode(mode));
 }
+$("palette-card").addEventListener("click", () => {
+  if (sourceHidden) setSourceHidden(false);
+  setSidebarMode("settings", true);
+  $("settings").scrollTop = 0;
+});
 $("sidebar-tabs").addEventListener("keydown", (event) => {
   if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
   event.preventDefault();
@@ -927,7 +936,8 @@ function download(blob, filename) {
 
 async function performExport(kind) {
   if (!fullModel) return;
-  const snapshot = fullModel;
+  // Exports follow the switch immediately, even while the preview is fading.
+  const snapshot = config.hierarchicalColors || kind === "json" ? fullModel : formatTree(tree, theme, { config });
   const selectedTheme = theme;
   closeMenu();
   try {
@@ -1067,7 +1077,8 @@ lineSearch.addEventListener("input", () => {
 });
 $("hierarchy-toggle").addEventListener("click", () => {
   config.hierarchicalColors = !config.hierarchicalColors;
-  settingsChanged();
+  updateColorControls();
+  updateConfigLink();
 });
 $("copy-json").addEventListener("click", async () => {
   if (!fullModel) return;

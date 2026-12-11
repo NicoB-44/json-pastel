@@ -30,6 +30,7 @@ const french = {
   "Source": "Source",
   "Side panel": "Panneau latéral",
   "Open side panel": "Ouvrir le panneau",
+  "Open palette settings": "Ouvrir les paramètres du nuancier",
   "Hide side panel": "Masquer le panneau",
   "In the Source tab, paste your JSON, drop a file, or try an example. Your content stays in this browser.": "Dans l’onglet Source, collez votre JSON, déposez un fichier ou essayez un exemple. Votre contenu reste dans ce navigateur.",
   "Switch between Source and Settings here. Scroll through the settings to adjust the colors and display while keeping the preview in view.": "Basculez ici entre Source et Paramètres. Faites défiler les réglages pour ajuster les couleurs et l’affichage tout en gardant un œil sur l’aperçu.",

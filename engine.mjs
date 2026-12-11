@@ -250,7 +250,7 @@ export function backgroundColor(base, intensity, theme, opacity = 1) {
 
 export const SYNTAX = DEFAULT_CONFIG.syntax;
 export const surfaceColor = (theme) => theme === "dark" ? "#191c20" : "#ffffff";
-const neutralTextBackground = (theme) => theme === "dark" ? "#14171b" : "#f7f8fa";
+export const neutralTextBackground = (theme) => theme === "dark" ? "#14171b" : "#f7f8fa";
 
 function countNeutralLevels(root) {
   let depth = 0;
