@@ -1,0 +1,172 @@
+import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
+
+// Open and folded headers describe the same row; closing braces have their own key.
+const rowKey = (line) => `${line.path}:${line.kind === "close" ? "close" : "body"}`;
+const easeOut = (progress) => 1 - (1 - progress) ** 3;
+
+export function createFoldMotion(preview) {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let current = [];
+  let frame = 0;
+  let finish = null;
+  let lightAnimation = null;
+
+  function settle() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    finish?.();
+    finish = null;
+    lightAnimation?.cancel();
+    lightAnimation = null;
+    preview.classList.remove("fold-animating");
+  }
+
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) settle();
+  });
+
+  return function replace(fragment, lines, settings, { animate = false, order = lines, global = false } = {}) {
+    const rows = [...fragment.querySelectorAll(".json-row")];
+    const next = lines.map((line, index) => ({
+      key: rowKey(line), line, row: rows[index], height: settings.lineHeight,
+    }));
+    const previous = new Map(current.map((entry) => [entry.key, entry]));
+    const nextKeys = new Set(next.map((entry) => entry.key));
+    const changing = next.some((entry) => !previous.has(entry.key))
+      || current.some((entry) => !nextKeys.has(entry.key)) || Boolean(finish);
+
+    if (!animate || reducedMotion.matches || !current.length || !changing) {
+      settle();
+      preview.replaceChildren(fragment);
+      current = next;
+      return;
+    }
+
+    // Keep the last displayed heights when another click interrupts the movement.
+    cancelAnimationFrame(frame);
+    finish = null;
+    lightAnimation?.cancel();
+    lightAnimation = null;
+    const rank = new Map(order.map((line, index) => [rowKey(line), index]));
+    const entries = next.map((entry) => ({ ...entry,
+      height: previous.get(entry.key)?.height ?? 0, target: settings.lineHeight,
+    }));
+    for (const entry of current) {
+      if (!nextKeys.has(entry.key)) entries.push({ ...entry, target: 0 });
+    }
+    entries.sort((a, b) => rank.get(a.key) - rank.get(b.key));
+
+    // Large documents still acknowledge the action without thousands of layout
+    // writes per frame. The final document is immediately usable in this mode.
+    if (entries.length > 1200) {
+      const opening = next.length >= current.filter((entry) => entry.height > 0).length;
+      preview.classList.remove("fold-animating");
+      preview.replaceChildren(fragment);
+      current = next;
+      lightAnimation = preview.animate([
+        { opacity: .75, transform: `translateY(${opening ? -5 : 5}px)` },
+        { opacity: 1, transform: "translateY(0)" },
+      ], { duration: 140, easing: "cubic-bezier(.16, 1, .3, 1)" });
+      return;
+    }
+
+    const finalBackground = fragment.querySelector(".surface-layer");
+    const surfaces = buildSurfaces(entries.map((entry) => entry.line));
+    const background = document.createElement("div");
+    background.className = "surface-layer";
+    background.setAttribute("aria-hidden", "true");
+    background.style.cssText = surfaceLayerStyle(47, settings.shadowBlur);
+    background.innerHTML = surfaceMarkup(surfaces, settings);
+    const paints = surfaces.map((surface, index) => {
+      const element = background.children[index];
+      return { ...surface, element, zones: surface.zones.map((zone, i) => ({
+        ...zone, element: element.firstElementChild.children[i],
+      })) };
+    });
+    const starts = entries.map((entry) => entry.height);
+    const moving = entries.filter((entry) => entry.height !== entry.target);
+    // Reveal each contiguous run from its header, instead of squeezing every
+    // line at once. Only the edge of a run is clipped; the text keeps its rhythm.
+    const runs = [];
+    entries.forEach((entry, index) => {
+      const direction = Math.sign(entry.target - entry.height);
+      if (!direction) return;
+      let run = runs.at(-1);
+      if (!run || run.end !== index || run.direction !== direction) {
+        run = { start: index, end: index, direction, distance: 0 };
+        runs.push(run);
+      }
+      run.end = index + 1;
+      run.distance += Math.abs(entry.target - entry.height);
+    });
+    for (const entry of entries) {
+      entry.row.inert = entry.target === 0;
+      if (!entry.target) entry.row.setAttribute("aria-hidden", "true");
+      else entry.row.removeAttribute("aria-hidden");
+    }
+
+    function paint(progress) {
+      const eased = easeOut(progress);
+      const offsets = [0];
+      for (const run of runs) {
+        let remaining = run.distance * eased;
+        for (let step = 0; step < run.end - run.start; step++) {
+          const index = run.direction > 0 ? run.start + step : run.end - step - 1;
+          const entry = entries[index];
+          const distance = Math.min(remaining, Math.abs(entry.target - starts[index]));
+          entry.height = starts[index] + run.direction * distance;
+          remaining -= distance;
+        }
+      }
+      entries.forEach((entry, index) => {
+        offsets.push(offsets[index] + entry.height);
+      });
+      for (const entry of moving) {
+        entry.row.style.height = `${entry.height}px`;
+        entry.row.style.minHeight = "0";
+        entry.row.style.overflow = "clip";
+        entry.row.style.opacity = String(Math.min(1, entry.height / (settings.lineHeight * .65)));
+      }
+      for (const surface of paints) {
+        const top = offsets[surface.start];
+        const height = offsets[surface.end] - top;
+        surface.element.style.top = `${top}px`;
+        surface.element.style.height = `${height}px`;
+        surface.element.style.opacity = String(Math.min(1, height / settings.lineHeight));
+        for (const zone of surface.zones) {
+          zone.element.style.top = `${offsets[zone.start] - top}px`;
+          zone.element.style.height = `${offsets[zone.end] - offsets[zone.start]}px`;
+        }
+      }
+    }
+
+    finish = () => {
+      for (const entry of entries) {
+        if (!entry.target) entry.row.remove();
+        else {
+          entry.row.removeAttribute("style");
+          entry.row.inert = false;
+          entry.height = settings.lineHeight;
+        }
+      }
+      background.replaceWith(finalBackground);
+      current = entries.filter((entry) => entry.target > 0);
+      preview.classList.remove("fold-animating");
+    };
+    current = entries;
+    const oldHeight = starts.reduce((sum, height) => sum + height, 0);
+    const duration = global ? 220 : next.length * settings.lineHeight >= oldHeight ? 200 : 160;
+    preview.classList.add("fold-animating");
+    paint(0);
+    preview.replaceChildren(background, ...entries.map((entry) => entry.row));
+    const start = performance.now();
+    function tick(now) {
+      if (reducedMotion.matches) { settle(); return; }
+      const progress = Math.min(1, (now - start) / duration);
+      paint(progress);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+      else settle();
+    }
+    frame = requestAnimationFrame(tick);
+  };
+}

@@ -94,6 +94,8 @@ Le contrôle **Profondeur** accepte une saisie entière ou les boutons **− / +
 
 Chaque bloc possède une flèche de repli individuelle, utilisable aussi au clavier. Un dépliage manuel au-delà du maximum ouvre seulement ce bloc ; ses enfants suivent toujours le niveau maximal, sauf réglage manuel propre. Les replis des descendants sont conservés lorsqu’on replie puis déplie leur parent, et lors d’un changement de thème.
 
+Dans l’éditeur, les replis et changements de profondeur sont accompagnés d’une animation courte pour garder ses repères. Les actions successives réorientent le mouvement sans attendre. Les vues volumineuses utilisent un effet allégé ; la préférence système de réduction des animations désactive ces effets.
+
 Modifier le maximum efface **tous** les réglages manuels et réapplique la règle à tout l’arbre, y compris aux blocs masqués. Modifier le JSON efface également les réglages manuels. Aucun repli ne change les nuances, l’indentation, le JSON d’origine ni les exports : les copies et fichiers exportés restent complets.
 
 ## Exports
