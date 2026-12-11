@@ -1,6 +1,6 @@
 import { t } from "./language.mjs";
 
-// This baseline is part of the JP7 file format. Keep it when introducing future defaults.
+// This baseline is part of the JP7 and JP8 file formats. Keep it when introducing future defaults.
 const JP7_DEFAULTS = {
   version: 6,
   depthMode: "consistent",
@@ -165,19 +165,141 @@ function checksum(text) {
   return hash.toString(16).padStart(8, "0");
 }
 
-// Arrays are ordered values; nested objects (including syntax colors) use sparse overrides.
-function overrides(value, defaults) {
-  const result = {};
-  for (const [key, baseline] of Object.entries(defaults)) {
-    const item = value[key];
-    if (baseline && typeof baseline === "object" && !Array.isArray(baseline)) {
-      const nested = overrides(item, baseline);
-      if (Object.keys(nested).length) result[key] = nested;
-    } else if (JSON.stringify(item) !== JSON.stringify(baseline)) {
-      result[key] = item;
+// JP8 is a frozen wire format: field order, widths, enums and defaults must not
+// change. Introduce a new code version when adding settings to this schema.
+const JP8_DEFAULTS = structuredClone(JP7_DEFAULTS);
+const JP8_FIELDS = [
+  ["saturationStart", 8, 0], ["saturationEnd", 8, 0],
+  ["brightnessStart", 8, 0], ["brightnessEnd", 8, 0],
+  ["transparencyStart", 7, 0], ["transparencyEnd", 7, 0],
+  ["hierarchicalColors", 1, [false, true]],
+  ["paletteMode", 1, ["interpolated", "alternating"]],
+  ["neutralSingleLevels", 1, [false, true]], ["roundedLines", 1, [false, true]],
+  ["cornerRadius", 4, 2], ["indent", 3, 1], ["fontSize", 4, 10], ["lineHeight", 5, 14],
+  ["themeMode", 2, ["dark", "light", "system"]],
+  ["maxLevel", 7, [null, ...Array.from({ length: 101 }, (_, index) => index)]],
+  ["autoMinimize", 1, [false, true]], ["sourceHidden", 1, [false, true]],
+];
+const JP8_SYNTAX = ["dark", "light"].flatMap(theme =>
+  ["key", "string", "number", "boolean", "null", "punctuation"].map(type => [theme, type]));
+const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
+
+// Pack directly into URL-safe six-bit characters without JSON or byte padding.
+class ConfigBitsWriter {
+  chars = [];
+  value = 0;
+  count = 0;
+  write(value, width) {
+    for (let bit = width - 1; bit >= 0; bit--) {
+      this.value = this.value * 2 + ((value >>> bit) & 1);
+      if (++this.count === 6) {
+        this.chars.push(CODE_ALPHABET[this.value]);
+        this.value = this.count = 0;
+      }
     }
   }
-  return result;
+  finish() {
+    if (this.count) this.chars.push(CODE_ALPHABET[this.value << (6 - this.count)]);
+    return this.chars.join("");
+  }
+}
+
+class ConfigBitsReader {
+  position = 0;
+  constructor(payload) { this.payload = payload; }
+  read(width) {
+    if (this.position + width > this.payload.length * 6) throw new Error("Invalid or incomplete configuration code.");
+    let value = 0;
+    for (let bit = 0; bit < width; bit++, this.position++) {
+      const digit = CODE_ALPHABET.indexOf(this.payload[Math.floor(this.position / 6)]);
+      value = value * 2 + ((digit >>> (5 - this.position % 6)) & 1);
+    }
+    return value;
+  }
+  finish() {
+    const remaining = this.payload.length * 6 - this.position;
+    if (remaining > 5 || this.read(remaining) !== 0) throw new Error("Invalid configuration padding.");
+  }
+}
+
+function encodeCompact(config) {
+  const bits = new ConfigBitsWriter();
+  const changed = JP8_FIELDS.map(([key]) => config[key] !== JP8_DEFAULTS[key]);
+  const sparseCost = JP8_FIELDS.length + JP8_FIELDS.reduce((sum, [, width], i) => sum + (changed[i] ? width : 0), 0);
+  const sparse = sparseCost < JP8_FIELDS.reduce((sum, [, width]) => sum + width, 0);
+  bits.write(Number(sparse), 1);
+  JP8_FIELDS.forEach(([key, width, values], i) => {
+    if (sparse) bits.write(Number(changed[i]), 1);
+    if (!sparse || changed[i]) bits.write(Array.isArray(values) ? values.indexOf(config[key]) : config[key] - values, width);
+  });
+  const customPalette = JSON.stringify(config.palette) !== JSON.stringify(JP8_DEFAULTS.palette);
+  bits.write(Number(customPalette), 1);
+  if (customPalette) {
+    bits.write(config.palette.length - 1, 5);
+    for (const hex of config.palette) bits.write(parseInt(hex.slice(1), 16), 24);
+  }
+  const customSyntax = JP8_SYNTAX.some(([theme, type]) => config.syntax[theme][type] !== JP8_DEFAULTS.syntax[theme][type]);
+  bits.write(Number(customSyntax), 1);
+  if (customSyntax) for (const [theme, type] of JP8_SYNTAX) {
+    const changed = config.syntax[theme][type] !== JP8_DEFAULTS.syntax[theme][type];
+    bits.write(Number(changed), 1);
+    if (changed) bits.write(parseInt(config.syntax[theme][type].slice(1), 16), 24);
+  }
+  bits.write(Number(config.collapsed.length > 0), 1);
+  if (config.collapsed.length) {
+    bits.write(config.collapsed.length, 15);
+    let previous = [];
+    for (const [path, folded] of config.collapsed) {
+      const parts = path.split(".").slice(1).map(Number);
+      let shared = 0;
+      while (shared < parts.length && shared < previous.length && parts[shared] === previous[shared]) shared++;
+      bits.write(shared, 7);
+      bits.write(parts.length - shared, 7);
+      for (const part of parts.slice(shared)) bits.write(part, 17);
+      bits.write(Number(folded), 1);
+      previous = parts;
+    }
+  }
+  return bits.finish();
+}
+
+function decodeCompact(payload) {
+  const bits = new ConfigBitsReader(payload);
+  const config = structuredClone(JP8_DEFAULTS);
+  const sparse = bits.read(1);
+  for (const [key, width, values] of JP8_FIELDS) {
+    if (sparse && !bits.read(1)) continue;
+    const value = bits.read(width);
+    config[key] = Array.isArray(values) ? values[value] : value + values;
+  }
+  const color = () => "#" + bits.read(24).toString(16).padStart(6, "0").toUpperCase();
+  if (bits.read(1)) {
+    const count = bits.read(5) + 1;
+    if (count > 24) throw new Error("Invalid palette size.");
+    config.palette = Array.from({ length: count }, color);
+  }
+  if (bits.read(1)) for (const [theme, type] of JP8_SYNTAX) {
+    if (bits.read(1)) config.syntax[theme][type] = color();
+  }
+  if (bits.read(1)) {
+    const count = bits.read(15);
+    if (count === 0 || count > 20_000) throw new Error("Invalid fold list.");
+    let previous = [];
+    for (let i = 0; i < count; i++) {
+      const shared = bits.read(7), added = bits.read(7);
+      if (shared > previous.length || shared + added > 100) throw new Error("Invalid fold path.");
+      const parts = previous.slice(0, shared);
+      for (let j = 0; j < added; j++) {
+        const part = bits.read(17);
+        if (part > 99_999) throw new Error("Invalid fold path.");
+        parts.push(part);
+      }
+      config.collapsed.push([[0, ...parts].join("."), Boolean(bits.read(1))]);
+      previous = parts;
+    }
+  }
+  bits.finish();
+  return validateConfig(config);
 }
 
 function restoreOverrides(defaults, changes) {
@@ -193,16 +315,16 @@ function restoreOverrides(defaults, changes) {
 
 export function encodeConfig(value) {
   const config = validateConfig(value);
-  config.collapsed.sort(([a], [b]) => a.localeCompare(b));
-  const text = JSON.stringify(overrides(config, JP7_DEFAULTS));
-  const payload = btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return `JP7.${payload}.${checksum(payload)}`;
+  config.collapsed.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  const payload = encodeCompact(config);
+  return `JP8.${payload}.${checksum("JP8." + payload)}`;
 }
 
 export function decodeConfig(token) {
   if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Configuration code is too long or invalid.");
-  const match = /^JP([1-7])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
-  if (!match || checksum(match[2]) !== match[3]) throw new Error("Invalid or incomplete configuration code.");
+  const match = /^JP([1-8])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
+  if (!match || checksum((match[1] === "8" ? "JP8." : "") + match[2]) !== match[3]) throw new Error("Invalid or incomplete configuration code.");
+  if (match[1] === "8") return decodeCompact(match[2]);
   let value;
   try { value = JSON.parse(atob(match[2].replace(/-/g, "+").replace(/_/g, "/"))); }
   catch { throw new Error("The code does not contain a readable configuration."); }
