@@ -130,15 +130,19 @@
         </div>
         <section id="settings" class="settings" aria-labelledby="settings-title">
           <div class="settings-heading">
-            <div class="settings-heading-label"><h2 id="settings-title" class="settings-title">Settings</h2><span class="eyebrow">MAKE IT YOURS</span></div>
+            <h2 id="settings-title" class="settings-title">Settings</h2>
           </div>
           <div class="settings-content">
           <button id="reset-settings" class="button secondary" type="button" aria-label="Reset all settings" title="Reset all settings">Reset</button>
           <div class="settings-card config-card">
             <div class="config-card-header">
-              <div class="config-card-copy">
+              <div class="setting-heading">
                 <h3>Your configuration</h3>
-                <p class="field-hint">Open and bookmark this link to use your settings on any device. Your JSON stays here.</p>
+                <button type="button" class="help-trigger" aria-label="Configuration help" aria-describedby="config-tip"></button>
+                <div id="config-tip" class="help-tip" role="tooltip" hidden>
+                  <p><strong>Save your settings</strong> Copy the link or bookmark it to reuse these settings on another device. The link never contains your JSON.</p>
+                  <p><strong>Full screen</strong> Check this option before copying the link to open the editor in full screen.</p>
+                </div>
               </div>
               <label class="checkbox-field"><input id="link-fullscreen" type="checkbox">Open in full screen by default</label>
             </div>
@@ -153,25 +157,48 @@
           <div class="settings-grid">
             <div class="settings-card palette-settings">
               <div class="settings-card-title">
-                <h3>Palette</h3>
+                <div class="setting-heading">
+                  <h3>Palette</h3>
+                  <button type="button" class="help-trigger" aria-label="Palette help" aria-describedby="palette-tip"></button>
+                  <div id="palette-tip" class="help-tip" role="tooltip" hidden>
+                    <div id="palette-mode-help">
+                      <p><strong>Interpolated</strong> Each block blends its colors to give each item a shade within its range.</p>
+                      <p><strong>Alternating</strong> Each block cycles through the palette from the first color, without blending.</p>
+                    </div>
+                    <p id="palette-accent-help"><strong>Colors</strong> Select a color to edit it. The first sets the interface accent. Randomize keeps the color count.</p>
+                    <p id="palette-reorder-help"><strong>Order</strong> Drag a handle or focus it and use the left and right arrow keys.</p>
+                    <p id="palette-help"><strong>HEX color list</strong> Separate 1 to 24 codes with spaces, commas or semicolons, then select Apply.</p>
+                  </div>
+                </div>
                 <div class="palette-actions">
                   <button id="randomize-palette" class="text-button" type="button" title="Generate the same number of pastel colors with similar saturation and brightness">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3" stroke-linecap="round"/></svg>Randomize
                   </button>
                 </div>
               </div>
+              <div class="palette-mode" role="group" aria-label="Palette mode" aria-describedby="palette-mode-help">
+                <label><input type="radio" name="palette-mode" value="interpolated" checked>Interpolated</label>
+                <label><input type="radio" name="palette-mode" value="alternating">Alternating</label>
+              </div>
               <div id="palette-preview" class="palette-preview" aria-label="Current palette"></div>
-              <p id="palette-accent-help" class="field-hint palette-accent-help">The first color sets the interface accent.</p>
               <div id="palette-editor" class="palette-editor" role="list" aria-label="Palette colors in order"></div>
-              <p id="palette-reorder-help" class="field-hint">Drag a handle to reorder colors. The line marks where the color will land. Use the left and right arrow keys on a handle to move it with the keyboard.</p>
               <label class="field-label" for="palette-hex">HEX color list</label>
               <div class="field-with-button"><input id="palette-hex" class="settings-input mono" type="text" spellcheck="false" aria-describedby="palette-help palette-error"><button id="copy-palette" class="button secondary" type="button">Copy</button><button id="apply-palette" class="button secondary" type="button">Apply</button></div>
-              <p id="palette-help" class="field-hint">1 to 24 colors, separated by spaces, commas or semicolons.</p>
               <p id="palette-error" class="field-error" role="alert" hidden></p>
             </div>
             <div class="settings-card">
-              <h3>Depth</h3>
-              <p class="field-hint">Shades follow the maximum depth of the entire document.</p>
+              <div class="setting-heading">
+                <h3>Depth</h3>
+                <button type="button" class="help-trigger" aria-label="Depth help" aria-describedby="depth-tip"></button>
+                <div id="depth-tip" class="help-tip" role="tooltip" hidden>
+                  <p><strong>Neutral levels</strong> Skip the first levels with only one item. The last block keeps its color, even when empty.</p>
+                  <p><strong>Start and end</strong> The round handle sets the first colored level and the square sets the deepest. Cross them to reverse the effect.</p>
+                  <p><strong>Saturation</strong> Lower it for softer colors. At 0%, backgrounds turn gray.</p>
+                  <p><strong>Brightness</strong> Adjust how light or dark the backgrounds are.</p>
+                  <p id="transparency-help"><strong>Transparency</strong> At 0% only the neutral background remains. At 100% the colors are unchanged. Text stays fully visible.</p>
+                </div>
+              </div>
+              <label class="checkbox-field"><input id="neutral-single-levels" type="checkbox" checked>Keep initial single-item levels neutral, except the last block</label>
               <div class="range-table">
                 <span></span><span>Start</span><span>End</span>
                 <span>Saturation</span>
@@ -194,11 +221,30 @@
                     <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Brightness — End" aria-valuemin="0" aria-valuemax="250" aria-valuenow="200" aria-valuetext="200% — End"></div>
                   </div>
                 </div>
+                <span>Transparency</span>
+                <label class="number-field"><input type="number" id="transparencyStart" data-config-number="transparencyStart" min="0" max="100" step="1" aria-label="Starting transparency" aria-describedby="transparency-help"><span>%</span></label>
+                <label class="number-field"><input type="number" id="transparencyEnd" data-config-number="transparencyEnd" min="0" max="100" step="1" aria-label="Ending transparency" aria-describedby="transparency-help"><span>%</span></label>
+                <div class="dual-range" data-intensity-range="transparency">
+                  <div class="dual-range-lane">
+                    <div class="dual-range-track"><div class="dual-range-fill"></div></div>
+                    <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Transparency — Start" aria-describedby="transparency-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+                    <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Transparency — End" aria-describedby="transparency-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+                  </div>
+                </div>
               </div>
               <p id="intensity-error" class="field-error" role="alert" hidden></p>
             </div>
             <div class="settings-card">
-              <h3>Display</h3>
+              <div class="setting-heading">
+                <h3>Display</h3>
+                <button type="button" class="help-trigger" aria-label="Display help" aria-describedby="display-tip"></button>
+                <div id="display-tip" class="help-tip" role="tooltip" hidden>
+                  <p><strong>Theme</strong> System follows your device’s light or dark mode.</p>
+                  <p><strong>Readability</strong> Indentation sets the spaces between levels. Line height must be at least as large as text size.</p>
+                  <p><strong>Source panel</strong> With auto-hide enabled, valid JSON expands the preview. On mobile it opens in full screen.</p>
+                  <p><strong>Corner radius</strong> Turn on rounded blocks to adjust the curve of their left corners.</p>
+                </div>
+              </div>
               <div class="display-settings">
                 <label for="settings-theme">Theme</label><select id="settings-theme" class="settings-input"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select>
                 <label for="indent">Indentation</label><label class="number-field"><input id="indent" data-config-number="indent" type="number" min="1" max="8" step="1"><span>spaces</span></label>
@@ -211,8 +257,17 @@
               <p id="display-error" class="field-error" role="alert" hidden></p>
             </div>
             <div class="settings-card">
-              <div class="settings-card-title"><h3>Syntax highlighting</h3><span id="syntax-theme-label" class="field-hint">Dark theme</span></div>
-              <p class="field-hint">Text colors for the current theme, independent of the backgrounds.</p>
+              <div class="settings-card-title">
+                <div class="setting-heading">
+                  <h3>Syntax highlighting</h3>
+                  <button type="button" class="help-trigger" aria-label="Syntax highlighting help" aria-describedby="syntax-tip"></button>
+                  <div id="syntax-tip" class="help-tip" role="tooltip" hidden>
+                    <p><strong>Text colors</strong> Select a swatch to change the color of keys, values or punctuation. Block backgrounds stay the same.</p>
+                    <p><strong>Active theme</strong> Light and dark themes each have their own text colors. Switch themes to edit the other set.</p>
+                  </div>
+                </div>
+                <span id="syntax-theme-label">Dark theme</span>
+              </div>
               <div id="syntax-editor" class="syntax-editor"></div>
             </div>
           </div>

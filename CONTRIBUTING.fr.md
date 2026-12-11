@@ -13,7 +13,7 @@ Les issues, captures et pull requests sont publiques. Retirez les données perso
 ## Proposer du code
 
 1. Créez un fork du dépôt et une branche pour votre modification.
-2. Lancez `node server.mjs`, puis ouvrez <http://localhost:4173>.
+2. Lancez `node server.mjs`, puis ouvrez l’adresse indiquée dans le terminal. Sous Windows, un double-clic sur `test-local.cmd` lance le serveur et ouvre le navigateur.
 3. Faites une modification ciblée, en conservant les conventions du projet.
 4. Lancez `node --test`. Pour une modification visuelle, vérifiez aussi les thèmes sombre et clair, une fenêtre étroite et la navigation au clavier.
 5. Ouvrez une pull request vers `main` avec le problème résolu, les changements et les vérifications effectuées. Joignez une capture pour une modification d’interface.

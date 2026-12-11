@@ -30,13 +30,17 @@ L’application n’intègre ni outil d’analyse d’audience ni ressource dist
 
 ## Lancer en local
 
+Sous Windows, double-cliquez sur **`test-local.cmd`**. Le lanceur ouvre la version française dans le navigateur après avoir vérifié que le serveur répond. Laissez la fenêtre ouverte pendant les tests. Actualisez la page après une modification du code. Pour arrêter le serveur, fermez la fenêtre ou appuyez sur **Ctrl+C**.
+
+Le lanceur réutilise le serveur de ce dossier s’il fonctionne déjà. Si le port 4173 est occupé par une autre application, il essaie les ports suivants jusqu’au 4182. Il utilise Node.js 20 ou supérieur, disponible dans le cache de Codex ou dans le `PATH`.
+
 Avec **Node.js 20 ou supérieur**, depuis le dossier du projet :
 
 ```sh
 node server.mjs
 ```
 
-Ouvrez <http://localhost:4173>. Aucune installation de paquet n’est nécessaire. Le serveur écoute uniquement sur votre ordinateur.
+Ouvrez l’adresse affichée dans le terminal, par défaut <http://127.0.0.1:4173/>. Aucune installation de paquet n’est nécessaire. Le serveur écoute uniquement sur votre ordinateur.
 
 Pour choisir un autre port sous PowerShell :
 

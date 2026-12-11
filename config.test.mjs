@@ -75,8 +75,10 @@ test("configuration codes round-trip all settings and manual overrides without J
   const config = freshConfig();
   Object.assign(config, {
     palette: ["#123456", "#ABCDEF"],
+    paletteMode: "alternating", neutralSingleLevels: false,
     saturationStart: 0, saturationEnd: 250,
     brightnessStart: 75, brightnessEnd: 225,
+    transparencyStart: 85, transparencyEnd: 15,
     depthMode: "consistent",
     indent: 4, fontSize: 16, lineHeight: 28, themeMode: "light",
     maxLevel: 3, collapsed: [["0.1", true], ["0.2.0", false]],
@@ -91,6 +93,21 @@ test("configuration codes round-trip all settings and manual overrides without J
   const reordered = Object.fromEntries(Object.entries(config).reverse());
   reordered.collapsed = [...config.collapsed].reverse();
   assert.equal(encodeConfig(reordered), code);
+});
+
+test("older links default to interpolation with neutral single-item levels", () => {
+  const legacy = freshConfig();
+  delete legacy.paletteMode;
+  delete legacy.neutralSingleLevels;
+  delete legacy.transparencyStart;
+  delete legacy.transparencyEnd;
+  for (const code of [legacyCode(6, legacy), legacyCode(7, {})]) {
+    const config = decodeConfig(code);
+    assert.equal(config.paletteMode, "interpolated");
+    assert.equal(config.neutralSingleLevels, true);
+    assert.equal(config.transparencyStart, 100);
+    assert.equal(config.transparencyEnd, 100);
+  }
 });
 
 test("global is the default and legacy per-block settings normalize to global", () => {
@@ -154,7 +171,7 @@ test("invalid or corrupted configurations fail without mutating the active confi
   for (const patch of [
     { version: 7 }, { palette: [] }, { palette: ["blue"] }, { hueSpread: 101 }, { brightnessEnd: 251 }, { cornerRadius: 1 }, { cornerRadius: 13 },
     { indent: 2.5 }, { fontSize: 24, lineHeight: 14 }, { themeMode: "neon" },
-    { depthMode: "periwinkle" },
+    { depthMode: "periwinkle" }, { paletteMode: "unknown" }, { neutralSingleLevels: "true" },
     { maxLevel: -1 }, { autoMinimize: "true" }, { sourceHidden: 1 }, { hierarchicalColors: "true" }, { roundedLines: "true" }, { extra: "unknown" },
     { collapsed: [["0.1", true], ["0.1", false]] }, { collapsed: [["0.<script>", true]] },
     { collapsed: [["0.0", "false"]] }, { syntax: { dark: {}, light: {} } },
@@ -198,6 +215,18 @@ test("custom palettes including a single color render without NaN and preserve J
   }
   const color = hexToHsl("#ABCDEF");
   assert.deepEqual(paletteAt(.75, [color]), color);
+});
+
+test("transparency endpoints accept only integer percentages from 0 to 100", () => {
+  for (const field of ["transparencyStart", "transparencyEnd"]) {
+    for (const value of [0, 1, 50, 100]) {
+      const code = encodeConfig({ ...freshConfig(), [field]: value });
+      assert.equal(decodeConfig(code)[field], value);
+    }
+    for (const value of [-1, 10.5, 101, "50"]) {
+      assert.throws(() => validateConfig({ ...freshConfig(), [field]: value }));
+    }
+  }
 });
 
 test("configured endpoints determine linear intensity steps, including reversed ramps", () => {
@@ -276,7 +305,7 @@ test("disabling hierarchical colors removes every background band, preserving sy
     const enabled = formatTree(root, theme, { config });
     config.hierarchicalColors = false;
     const disabled = formatTree(root, theme, { config });
-    const background = theme === "dark" ? "#191c20" : "#ffffff";
+    const background = theme === "dark" ? "#14171b" : "#f7f8fa";
     assert.equal(disabled.text, enabled.text);
     disabled.lines.forEach((line, index) => {
       assert.equal(line.background, background);

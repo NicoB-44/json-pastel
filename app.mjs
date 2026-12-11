@@ -447,8 +447,88 @@ function renderSyntaxEditor() {
   }));
 }
 
+let activeHelp = null;
+let helpCloseTimer;
+
+function closeHelp() {
+  clearTimeout(helpCloseTimer);
+  if (!activeHelp) return;
+  activeHelp.tip.hidden = true;
+  activeHelp.button.setAttribute("aria-expanded", "false");
+  activeHelp = null;
+}
+
+function positionHelp() {
+  if (!activeHelp) return;
+  const { button, tip } = activeHelp;
+  const box = button.getBoundingClientRect();
+  const margin = 12;
+  const ceiling = document.querySelector(".topbar").getBoundingClientRect().bottom;
+  if (!box.width || box.bottom <= ceiling || box.top >= innerHeight) return closeHelp();
+  const below = innerHeight - box.bottom - margin;
+  const above = box.top - ceiling - margin;
+  const flip = tip.scrollHeight + 2 > below && above > below;
+  tip.style.maxHeight = `${Math.max(0, flip ? above : below)}px`;
+  tip.style.top = `${flip ? box.top - tip.offsetHeight : box.bottom}px`;
+  const left = Math.min(box.left - 8, document.documentElement.clientWidth - tip.offsetWidth - margin);
+  tip.style.left = `${Math.max(margin, left)}px`;
+  tip.tabIndex = tip.scrollHeight > tip.clientHeight ? 0 : -1;
+}
+
+function showHelp(button, pinned = false) {
+  clearTimeout(helpCloseTimer);
+  if (activeHelp?.button === button) {
+    if (pinned) activeHelp.pinned = true;
+    return;
+  }
+  closeHelp();
+  const tip = $(button.getAttribute("aria-describedby"));
+  activeHelp = { button, tip, pinned };
+  button.setAttribute("aria-expanded", "true");
+  tip.hidden = false;
+  tip.scrollTop = 0;
+  positionHelp();
+}
+
+for (const button of document.querySelectorAll(".help-trigger")) {
+  const tip = $(button.getAttribute("aria-describedby"));
+  button.setAttribute("aria-expanded", "false");
+  button.addEventListener("pointerenter", event => {
+    if (event.pointerType === "mouse" && !activeHelp?.pinned) showHelp(button);
+  });
+  button.addEventListener("focus", () => {
+    if (!button.matches(":focus-visible")) return;
+    const box = button.getBoundingClientRect();
+    if (box.top < document.querySelector(".topbar").getBoundingClientRect().bottom || box.bottom > innerHeight) {
+      button.scrollIntoView({ block: "center", behavior: "instant" });
+    }
+    showHelp(button);
+  });
+  button.addEventListener("click", () => {
+    if (activeHelp?.button === button && activeHelp.pinned) closeHelp();
+    else showHelp(button, true);
+  });
+  tip.addEventListener("pointerenter", () => clearTimeout(helpCloseTimer));
+  for (const element of [button, tip]) {
+    element.addEventListener("pointerleave", () => {
+      if (activeHelp?.button !== button || activeHelp.pinned || button.matches(":focus-visible")) return;
+      helpCloseTimer = setTimeout(closeHelp, 120);
+    });
+    element.addEventListener("focusout", event => {
+      if (activeHelp?.button === button && !button.parentElement.contains(event.relatedTarget)) closeHelp();
+    });
+  }
+}
+document.addEventListener("pointerdown", event => {
+  if (activeHelp && !activeHelp.button.parentElement.contains(event.target)) closeHelp();
+});
+window.addEventListener("resize", positionHelp);
+window.addEventListener("scroll", positionHelp, { passive: true });
+
 function renderSettings() {
   renderPaletteEditor();
+  document.querySelector(`input[name="palette-mode"][value="${config.paletteMode}"]`).checked = true;
+  $("neutral-single-levels").checked = config.neutralSingleLevels;
   document.querySelectorAll("[data-config-number]").forEach((field) => {
     field.value = String(config[field.dataset.configNumber]);
     field.removeAttribute("aria-invalid");
@@ -466,13 +546,14 @@ function renderSettings() {
 function updateIntensityRanges() {
   document.querySelectorAll("[data-intensity-range]").forEach((range) => {
     const key = range.dataset.intensityRange;
+    const max = Number($(`${key}Start`).max);
     const values = ["start", "end"].map((endpoint) => {
       const value = config[`${key}${endpoint[0].toUpperCase()}${endpoint.slice(1)}`];
       const thumb = range.querySelector(`[data-intensity-endpoint="${endpoint}"]`);
-      thumb.style.setProperty("--position", `${value / 250 * 100}%`);
+      thumb.style.setProperty("--position", `${value / max * 100}%`);
       thumb.setAttribute("aria-valuenow", String(value));
       thumb.setAttribute("aria-valuetext", t("{n}% — {endpoint}", { n: value, endpoint: t(endpoint === "start" ? "Start" : "End") }));
-      return value / 250 * 100;
+      return value / max * 100;
     });
     range.style.setProperty("--fill-start", `${Math.min(...values)}%`);
     range.style.setProperty("--fill-width", `${Math.abs(values[1] - values[0])}%`);
@@ -809,6 +890,11 @@ menu.addEventListener("click", (event) => {
 document.addEventListener("click", (event) => { if (!event.target.closest(".export-control")) closeMenu(); });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
+  if (activeHelp) {
+    if (activeHelp.tip === document.activeElement) activeHelp.button.focus({ preventScroll: true });
+    closeHelp();
+    return;
+  }
   if (document.activeElement === lineSearch && lineSearch.value.length) {
     event.preventDefault();
     lineSearch.value = "";
@@ -843,10 +929,11 @@ document.querySelectorAll("[data-config-number]").forEach((field) => {
 });
 document.querySelectorAll("[data-intensity-range]").forEach((range) => {
   const key = range.dataset.intensityRange;
+  const max = Number($(`${key}Start`).max);
   const valueAtPointer = (event) => {
     const bounds = range.querySelector(".dual-range-lane").getBoundingClientRect();
     if (!bounds.width) return 0;
-    return Math.max(0, Math.min(250, Math.round((event.clientX - bounds.left) / bounds.width * 250)));
+    return Math.max(0, Math.min(max, Math.round((event.clientX - bounds.left) / bounds.width * max)));
   };
   const setValue = (thumb, value) => {
     const endpoint = thumb.dataset.intensityEndpoint;
@@ -891,11 +978,19 @@ document.querySelectorAll("[data-intensity-range]").forEach((range) => {
     else if (event.key === "PageDown") value = current - 10;
     else if (event.key === "PageUp") value = current + 10;
     else if (event.key === "Home") value = 0;
-    else if (event.key === "End") value = 250;
+    else if (event.key === "End") value = max;
     else return;
     event.preventDefault();
-    setValue(thumb, Math.max(0, Math.min(250, value)));
+    setValue(thumb, Math.max(0, Math.min(max, value)));
   });
+});
+document.querySelector(".palette-mode").addEventListener("change", (event) => {
+  config.paletteMode = event.target.value;
+  settingsChanged();
+});
+$("neutral-single-levels").addEventListener("change", (event) => {
+  config.neutralSingleLevels = event.target.checked;
+  settingsChanged();
 });
 $("palette-editor").addEventListener("dragstart", (event) => {
   const handle = event.target.closest("[data-palette-drag]");

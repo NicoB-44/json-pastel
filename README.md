@@ -35,13 +35,17 @@ Large numbers, duplicate keys, and escape sequences retain their original spelli
 
 ## Run locally
 
+On Windows, double-click **`test-local.cmd`**. It checks that the preview responds before opening the French interface in your browser. Keep the console open and refresh the page after editing files. Close the console or press **Ctrl+C** to stop the server. The launcher uses Node.js 20 or later from the Codex runtime cache or your `PATH`.
+
+The preview reuses a running server for this directory. If another application occupies port 4173, it tries the next ports through 4182.
+
 From the repository directory, use Node.js 20 or later:
 
 ```sh
 node server.mjs
 ```
 
-Open <http://localhost:4173>. The server listens only on your computer. To choose another port in PowerShell:
+Open the address printed in the terminal, normally <http://127.0.0.1:4173/>. The server listens only on your computer. To choose a specific port in PowerShell:
 
 ```powershell
 $env:PORT = "4174"

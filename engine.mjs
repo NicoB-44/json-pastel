@@ -189,7 +189,8 @@ export function intensityAt(depth, maxDepth, config = DEFAULT_CONFIG) {
   };
 }
 
-export function backgroundColor(base, intensity, theme) {
+export function backgroundColor(base, intensity, theme, opacity = 1) {
+  if (opacity === 0) return neutralTextBackground(theme);
   const brightness = intensity.brightness;
   // Preserve the adapted light-theme curve from 25% upward, extending it smoothly to black at 0%.
   const ratio = Math.max(.25, brightness) - 1;
@@ -197,16 +198,46 @@ export function backgroundColor(base, intensity, theme) {
     ? Math.min(100, (8.5 + base.l * .06) * brightness)
     : Math.min(99, Math.max(2, 100 - (100 - base.l) * (1 - .55 * ratio))) * Math.min(1, brightness / .25);
   const saturation = Math.min(100, base.s * intensity.saturation * (theme === "dark" ? .42 : 1));
+  // Blend once against the text surface so nested bands and exports never stack alpha.
+  if (opacity < 1) {
+    const neutral = neutralTextBackground(theme);
+    const channels = hslToRgb(base.h, saturation, lightness).map((channel, index) => {
+      const start = 1 + index * 2;
+      return Math.round(mix(parseInt(neutral.slice(start, start + 2), 16), channel * 255, opacity));
+    });
+    return `rgb(${channels.join(", ")})`;
+  }
   return `hsl(${base.h.toFixed(2)} ${saturation.toFixed(2)}% ${lightness.toFixed(2)}%)`;
 }
 
 export const SYNTAX = DEFAULT_CONFIG.syntax;
 export const surfaceColor = (theme) => theme === "dark" ? "#191c20" : "#ffffff";
+const neutralTextBackground = (theme) => theme === "dark" ? "#14171b" : "#f7f8fa";
+
+function countNeutralLevels(root) {
+  let depth = 0;
+  let level = [{ node: root }];
+  while (level.length === 1) {
+    const next = level[0].node.children;
+    // Keep the last container colored. Empty objects and arrays are containers too.
+    if (!next?.some(({ node }) => node.children !== undefined)) break;
+    depth++;
+    level = next;
+  }
+  return depth;
+}
 
 export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapsed = new Map(), config = DEFAULT_CONFIG } = {}) {
   const lines = [];
   const colors = config.palette.map(hexToHsl);
-  const rootBase = colors[0];
+  const neutral = neutralTextBackground(theme);
+  const alternating = config.paletteMode === "alternating";
+  const firstColoredDepth = config.neutralSingleLevels ? countNeutralLevels(root) : 0;
+  // With colored root delimiters, the first children still start at intensity zero.
+  const intensityStart = Math.max(1, firstColoredDepth);
+  const colorHeight = root.height - intensityStart + 1;
+  // Reach the end value on the deepest level, independent of the current folds.
+  const opacitySteps = Math.max(1, root.height - intensityStart);
   const indentation = " ".repeat(config.indent);
   const roundBlock = (start, roundTop, roundBottom) => {
     if (!config.roundedLines) return;
@@ -215,9 +246,11 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
   };
   const add = (tokens, context, ancestors, path, kind = "value", container = null) => {
     if (lines.length >= MAX_LINES) throw new Error(t("The preview exceeds the limit of {n} lines.", { n: MAX_LINES.toLocaleString(language) }));
-    const background = config.hierarchicalColors === false
-      ? surfaceColor(theme)
-      : backgroundColor(context.base, intensityAt(context.level, context.maxDepth, config), theme);
+    const colorDepth = Math.max(0, ancestors.length - intensityStart);
+    const opacity = mix(config.transparencyStart, config.transparencyEnd, colorDepth / opacitySteps) / 100;
+    const background = config.hierarchicalColors === false || ancestors.length < firstColoredDepth
+      ? neutral
+      : backgroundColor(context.base, intensityAt(colorDepth, colorHeight, config), theme, opacity);
     lines.push({
       lineNumber: lines.length + 1,
       path,
@@ -262,18 +295,15 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
       return;
     }
     const ancestor = add([...prefix, token(open)], context, ancestors, path, "open", container);
+    const intervalSize = alternating ? 0 : (context.end - context.start) / node.children.length;
     node.children.forEach((child, index) => {
-      const intervalSize = (context.end - context.start) / node.children.length;
-      const start = context.start + intervalSize * index;
-      const end = context.start + intervalSize * (index + 1);
-      const rootSiblings = ancestors.length === 0;
-      const childContext = {
-        start,
-        end,
-        base: paletteAt(start, colors),
-        level: rootSiblings ? 0 : context.level + 1,
-        maxDepth: rootSiblings ? root.height : context.maxDepth,
-      };
+      let childContext;
+      if (alternating) {
+        childContext = { base: colors[index % colors.length] };
+      } else {
+        const start = context.start + intervalSize * index;
+        childContext = { start, end: context.start + intervalSize * (index + 1), base: paletteAt(start, colors) };
+      }
       walk(
         child.node,
         child.key,
@@ -288,7 +318,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     add([token(close), ...suffix], context, ancestors, path, "close");
     roundBlock(blockStart, roundTop, roundBottom);
   };
-  walk(root, undefined, false, { base: rootBase, start: 0, end: 1, level: 0, maxDepth: root.height }, [], "0", true, true);
+  walk(root, undefined, false, { base: colors[0], start: 0, end: 1 }, [], "0", true, true);
   return {
     lines,
     text: lines.map((line) => line.text).join("\n"),

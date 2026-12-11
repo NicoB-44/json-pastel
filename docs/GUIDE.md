@@ -14,11 +14,20 @@ English is the initial language. Select **EN / FR** in the header to change lang
 
 ## How the colors work
 
-The default palette is `#F7C8D8`, `#FAD7F0`, `#CFE6FF`, `#D7F7F0`, and `#FFF1C9`. The root always uses its first color. For a parent with N children, JSON pastel divides the parent’s color interval into N segments with N+1 boundaries. Each child takes the starting color of its own segment, and its children subdivide that segment in turn. A single child takes the starting color of its parent’s range.
+The default palette is `#F7C8D8`, `#FAD7F0`, `#CFE6FF`, `#D7F7F0`, and `#FFF1C9`. Text and indentation use a neutral background slightly darker than the line numbers and fold controls area. This background remains visible when hierarchical colors are off.
 
-Intermediate hues follow a red–yellow–blue color wheel mapped to RGB hues. For example, the path from yellow to blue passes through green. Saturation and brightness interpolate linearly. The last palette color does not wrap back to the first, and nested branches stay within their own intervals.
+By default, leading levels stay neutral while each contains a single item. A root array counts as one item. In `[{"test":"bla"},{"test":"bli"}]`, the brackets and their indentation stay neutral. The two objects are siblings, so each gets a color. All their descendants receive colors too.
 
-The **Depth** settings use the deepest point in the whole document to scale color intensity across every branch. The default saturation range is 100% to 50% and the brightness range is 100% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
+The last block keeps its color even when it is alone or empty. In `{"outer":{"a":1}}`, only the root stays neutral. The documents `{"a":1}`, `[]` and `{}` receive color at the root. Folding does not change this rule. You can disable neutral levels under **Depth**.
+
+The first colored item uses the first palette color. Two modes control how colors are assigned.
+
+- **Interpolated** (default). Each parent divides its color range into equal segments, one per child. Each child takes the starting color of its segment and subdivides it in turn. Intermediate hues follow a red–yellow–blue wheel where the path from yellow to blue passes through green. Saturation and brightness interpolate linearly.
+- **Alternating**. Each object or array cycles through the palette from the first color, without blending. With three colors, the first five children use positions 1, 2, 3, 1, 2.
+
+In both modes, **Depth** scales intensity across all branches using the maximum document depth minus the initial neutral levels. The default saturation range is 100% to 50% and the brightness range is 100% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
+
+The **Transparency** slider controls how much background color remains visible. At 0% the result matches turning hierarchy off. At 100% the colors are unchanged. **Start** and **End** both default to 100%. The value varies linearly from the first colored level to the deepest level, regardless of folding. A single colored level uses the start value.
 
 The default theme is dark. The header button cycles through dark, light, and system. The **Hierarchy** switch turns colored backgrounds on or off, including indentation. Syntax colors, folding, and export remain available. Turning the backgrounds back on restores the same shades.
 
@@ -33,7 +42,7 @@ The default theme is dark. The header button cycles through dark, light, and sys
 - Drag a handle with the mouse or touch. A vertical line marks the insertion point across rows. On the keyboard, use the arrow keys on a handle, or **Home** and **End** to move it to an edge. A drop outside the palette or **Esc** cancels the drag. The preview and configuration link reflect the new order after the drop.
 - **Randomize** keeps the current number of colors. It chooses a starting hue and a base step on a cyclic 0–255 scale, varying the step within 24–127. Nearby successive colors stay distinct. Saturation starts in the 44–84% range with up to 11 percentage points of variation, and brightness in the 73–90% range with up to 6 points of variation.
 - Set independent **Start** and **End** values from 0 to 250% for saturation and brightness. The sliders and numeric fields stay in sync. The handles can cross to reverse a ramp. Saturation at 0% produces gray and 100% uses the base value. Brightness adapts to the theme. The ranges affect backgrounds independently of syntax colors. Check text contrast when using custom values.
-- Each child uses its full assigned hue interval. Older configuration codes containing `hueSpread` are normalized to 100 when loaded or saved.
+- In interpolated mode, each child uses its full assigned hue interval. Older configuration codes containing `hueSpread` are normalized to 100 when loaded or saved.
 
 ### Display and the source panel
 
