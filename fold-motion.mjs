@@ -75,7 +75,7 @@ export function createFoldMotion(preview) {
     const background = document.createElement("div");
     background.className = "surface-layer";
     background.setAttribute("aria-hidden", "true");
-    background.style.cssText = surfaceLayerStyle(47, settings.shadowBlur);
+    background.style.cssText = surfaceLayerStyle(settings.gutterWidth ?? 47, settings.shadowBlur);
     background.innerHTML = surfaceMarkup(surfaces, settings);
     const paints = surfaces.map((surface, index) => {
       const element = background.children[index];

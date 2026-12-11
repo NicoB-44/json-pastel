@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseJson, formatTree, filterTreeLines } from "./engine.mjs";
-import { describePath } from "./breadcrumb.mjs";
+import { describePath, createHoverDelay } from "./breadcrumb.mjs";
 
 test("breadcrumbs preserve original array positions through search and folding", () => {
   const tree = parseJson('{"voitures":[{"Volant":"cuir"},{"Volant":"bois"},{"Habitacle":{"Volant":"Peau de mouton"}}]}');
@@ -31,4 +31,39 @@ test("duplicate and ambiguous keys stay distinct without losing numeric precisio
   assert.equal(describePath(tree, "0.3").text, '"a > b" : "<script>"');
   for (const path of ["", "1", "0.a", "0.99", "0.0.0"]) assert.equal(describePath(tree, path), null);
   assert.equal(describePath(null, "0"), null);
+});
+
+test("hover waits 1500 ms and movement within the same row does not postpone it", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const calls = [];
+  const hover = createHoverDelay(value => calls.push(value));
+  const row = {};
+  assert.equal(hover.enter(row, "0.0"), true);
+  t.mock.timers.tick(1000);
+  assert.equal(hover.enter(row, "0.0"), false);
+  t.mock.timers.tick(499);
+  assert.deepEqual(calls, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual(calls, ["0.0"]);
+  hover.enter(row, "0.0");
+  t.mock.timers.tick(2000);
+  assert.deepEqual(calls, ["0.0"]);
+});
+
+test("leaving, replacing a row or resetting cancels stale hover activations", t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const calls = [];
+  const hover = createHoverDelay(value => calls.push(value));
+  hover.enter({}, "old");
+  t.mock.timers.tick(1000);
+  hover.enter({}, "new");
+  t.mock.timers.tick(1000);
+  assert.deepEqual(calls, []);
+  t.mock.timers.tick(500);
+  assert.deepEqual(calls, ["new"]);
+  hover.enter({}, "cancelled");
+  t.mock.timers.tick(1499);
+  hover.cancel();
+  t.mock.timers.tick(2000);
+  assert.deepEqual(calls, ["new"]);
 });

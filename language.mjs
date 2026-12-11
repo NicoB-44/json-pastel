@@ -1,5 +1,11 @@
 // English source strings map to their French translations.
 const french = {
+  "Copy this object": "Copier cet objet",
+  "Copy this array": "Copier ce tableau",
+  "Copy this property": "Copier cette propriété",
+  "Copy this value": "Copier cette valeur",
+  "JSON copied.": "JSON copié.",
+  "Branch copied.": "Branche copiée.",
   "Adjust how light or dark the backgrounds are, from 50% to 250%. Older values below 50% become 50%.": "Réglez la luminosité des fonds, de 50 % à 250 %. Les anciennes valeurs inférieures à 50 % deviennent 50 %.",
   "Enable saturation by depth": "Activer la saturation selon la profondeur",
   "Enable brightness by depth": "Activer la luminosité selon la profondeur",

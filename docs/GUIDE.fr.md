@@ -18,7 +18,17 @@ Dans la zone JSON, **Tab** insère une indentation. **Maj+Tab** revient au contr
 
 ## Chemin au survol
 
-Survolez une clé ou une valeur dans l’aperçu formaté pour afficher son chemin au centre du pied de l’aperçu. Les éléments des tableaux sont numérotés à partir de **#1** et conservent leur position d’origine pendant une recherche. Les clés parentes visibles, la clé courante et sa valeur sont accentuées : texte blanc avec un léger halo en thème sombre, texte plus foncé en thème clair, sans changer la largeur du texte. Les chemins longs sont abrégés. Le survol cesse immédiatement dès que le pointeur quitte le texte d’une clé ou d’une valeur, y compris sur les espaces, la ponctuation et le pied de l’aperçu. Une transition visuelle de 120 ms accompagne l’apparition et la disparition, sans délai de maintien ; elle est désactivée si la réduction des animations est demandée. Cette indication est propre à l’aperçu et n’est pas incluse dans les exports.
+Survolez une clé, une valeur ou une ligne : le fil d’Ariane s’affiche immédiatement au centre du pied de l’aperçu. Le surlignage et les repères de parenté et de répétition apparaissent après **1,5 seconde** de survol. Se déplacer sur la même ligne ne relance pas le délai ; changer de ligne, quitter l’aperçu ou faire défiler annule l’attente précédente. Les éléments des tableaux sont numérotés à partir de **#1** et conservent leur position d’origine pendant une recherche. Les clés parentes visibles, la clé courante et sa valeur sont accentuées : texte blanc avec un léger halo en thème sombre, texte plus foncé en thème clair, sans changer la largeur du texte. Les chemins longs sont abrégés.
+
+À gauche des numéros, un **tiret** repère les parents hiérarchiques et une **pastille** les lignes visibles portant exactement la même clé, y compris dans d’autres objets. La recherche ajoute un **triangle vers la droite** sur les lignes qui correspondent au texte recherché. La priorité est **triangle > pastille > tiret**. Les parents conservés uniquement pour le contexte de recherche ne reçoivent pas de triangle.
+
+Les repères et l’icône de copie apparaissent et disparaissent avec un fondu de 140 ms ; le texte et le chemin utilisent 120 ms. Quitter une zone interactive termine immédiatement le survol, sans délai de maintien. La préférence système de réduction des animations désactive ces transitions. Ces indications sont propres à l’aperçu et ne sont pas incluses dans les exports.
+
+## Copier une branche
+
+L’icône **Copier** apparaît uniquement au survol de la zone des repères, à gauche du numéro de ligne, ou lorsqu’elle reçoit le focus au clavier. Survoler le texte ou le numéro ne l’affiche pas. Elle remplace temporairement le repère au même emplacement, sans colonne supplémentaire ; au tactile, touchez cet emplacement pour copier. Le repère revient lorsque l’action disparaît. Le chevron et les `…` restent réservés au repli.
+
+Survoler l’icône ou lui donner le focus accentue immédiatement la cible à copier. Les lignes d’ouverture et de fermeture d’un objet ou d’un tableau copient le même bloc complet, sans sa clé parente ni virgule finale, avec l’indentation choisie. Une propriété simple se copie sous la forme `"temperature": -18.4`, **sans virgule finale** ; un élément simple de tableau ou une valeur racine se copie seul. Replis et recherche ne retirent aucune donnée de la copie. Les grands nombres, clés répétées et échappements sont conservés. Une coche confirme la copie pendant 1,5 seconde. Le bouton de copie de la barre d’outils continue de copier le document complet. Les triangles de recherche s’affichent sans attendre le délai de survol.
 
 ## Nuances
 

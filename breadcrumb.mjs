@@ -25,19 +25,50 @@ export function describePath(root, path, rootLabel = "root") {
   return { segments, value, text: `${segments.map(segment => segment.label).join(" › ")} : ${value}` };
 }
 
+export function createHoverDelay(activate, delay = 1500) {
+  let target = null;
+  let timer = null;
+  function cancel() {
+    clearTimeout(timer);
+    timer = null;
+    target = null;
+  }
+  return {
+    enter(nextTarget, value) {
+      if (target === nextTarget) return false;
+      cancel();
+      target = nextTarget;
+      timer = setTimeout(() => { timer = null; activate(value); }, delay);
+      return true;
+    },
+    cancel,
+  };
+}
+
 export function createBreadcrumb(preview, footer, getTree, rootLabel) {
   const keys = new Map();
   const values = new Map();
+  const rows = [];
+  const headers = new Map();
+  const keyNames = new Map();
+  const matchingKeys = new Map();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let activePath = null;
+  let activeMode = null;
   let highlighted = [];
+  let markedRows = [];
   let pointer = null;
   let scrollFrame = 0;
+  const hoverDelay = createHoverDelay(path => show(path));
 
-  function clear(immediate = false) {
+  function clear(immediate = false, cancelHover = true) {
+    if (cancelHover) hoverDelay.cancel();
     for (const key of highlighted) key.classList.remove("path-parent", "path-current");
+    for (const row of markedRows) row.classList.remove("same-key", "path-ancestor", "branch-highlight");
     highlighted = [];
+    markedRows = [];
     activePath = null;
+    activeMode = null;
     footer.classList.remove("is-active");
     footer.setAttribute("aria-hidden", "true");
     if (immediate || reducedMotion.matches) footer.replaceChildren();
@@ -45,18 +76,18 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     footer.removeAttribute("aria-label");
   }
 
-  // The hover state ends immediately. Only its last painted frame fades out;
-  // entering another token always replaces it, without a retention timer.
+  // Leaving a row cancels its pending activation and fades out its old state.
   footer.addEventListener("transitionend", event => {
     if (event.target === footer && event.propertyName === "opacity" && activePath === null) footer.replaceChildren();
   });
 
-  function show(path) {
-    if (path === activePath) return;
-    clear();
+  function show(path, mode = "path") {
+    if (path === activePath && mode === activeMode) return;
+    clear(false, false);
     const description = describePath(getTree(), path, rootLabel());
     if (!description) return;
     activePath = path;
+    activeMode = mode;
     const trail = document.createElement("span");
     trail.className = "breadcrumb-trail";
     const ancestors = document.createElement("span");
@@ -76,15 +107,38 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
       label.textContent = segment.label;
       (last ? trail : ancestors).append(label);
       const key = keys.get(segment.path);
-      if (key) {
+      if (key && mode === "path") {
         key.classList.add(segment.path === path ? "path-current" : "path-parent");
         highlighted.push(key);
       }
     });
     const selectedValue = values.get(path);
-    if (selectedValue) {
+    if (selectedValue && mode === "path") {
       selectedValue.classList.add("path-current");
       highlighted.push(selectedValue);
+    }
+    if (mode === "path") {
+      let ancestor = path;
+      while (ancestor.includes(".")) {
+        ancestor = ancestor.slice(0, ancestor.lastIndexOf("."));
+        const row = headers.get(ancestor);
+        if (row) { row.classList.add("path-ancestor"); markedRows.push(row); }
+      }
+      for (const key of matchingKeys.get(keyNames.get(path)) ?? []) {
+        const row = key.closest(".json-row");
+        row.classList.add("same-key");
+        markedRows.push(row);
+      }
+    } else if (mode === "branch") {
+      // Use the copied block's indentation on every row, including descendants.
+      const indents = headers.get(path)?.querySelectorAll(".indent") ?? [];
+      const inset = [...indents].reduce((sum, indent) => sum + indent.textContent.length, 0);
+      preview.style.setProperty("--branch-inset", `${inset}ch`);
+      for (const entry of rows) {
+        if (entry.path !== path && !entry.path.startsWith(`${path}.`)) continue;
+        entry.row.classList.add("branch-highlight");
+        markedRows.push(entry.row);
+      }
     }
     const colon = document.createElement("span");
     colon.className = "breadcrumb-separator";
@@ -100,9 +154,17 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
   }
 
   function updateTarget(target) {
+    const copy = target?.closest?.("[data-copy-path]");
+    if (copy && preview.contains(copy) && !copy.closest("[inert]")) {
+      hoverDelay.cancel();
+      show(copy.dataset.copyPath, "branch");
+      return;
+    }
     const token = target?.closest?.("[data-json-path]");
-    if (token && preview.contains(token) && !token.closest("[inert]")) show(token.dataset.jsonPath);
-    else if (activePath !== null) clear();
+    if (token && preview.contains(token) && !token.closest("[inert]")) {
+      if (hoverDelay.enter(token.closest(".json-row"), token.dataset.jsonPath)) show(token.dataset.jsonPath, "breadcrumb");
+    }
+    else clear();
   }
   function trackPointer(event) {
     if (event.pointerType === "touch") {
@@ -129,9 +191,32 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     });
   }, { passive: true });
   window.addEventListener("blur", () => { pointer = null; clear(); });
+  preview.addEventListener("focusin", event => {
+    if (event.target.matches("[data-copy-path]")) updateTarget(event.target);
+  });
+  preview.addEventListener("focusout", () => {
+    clear();
+    if (pointer) updateTarget(document.elementFromPoint(pointer.x, pointer.y));
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") clear();
+  });
   return {
-    reset() { cancelAnimationFrame(scrollFrame); pointer = null; clear(true); keys.clear(); values.clear(); },
-    registerKey(path, key) { keys.set(path, key); },
+    reset() {
+      cancelAnimationFrame(scrollFrame); pointer = null; clear(true);
+      keys.clear(); values.clear(); keyNames.clear(); matchingKeys.clear(); headers.clear(); rows.length = 0;
+    },
+    registerKey(path, key) {
+      keys.set(path, key);
+      const name = JSON.parse(key.textContent);
+      keyNames.set(path, name);
+      if (!matchingKeys.has(name)) matchingKeys.set(name, []);
+      matchingKeys.get(name).push(key);
+    },
     registerValue(path, value) { values.set(path, value); },
+    registerRow(path, row, kind) {
+      rows.push({ path, row });
+      if (kind !== "close") headers.set(path, row);
+    },
   };
 }
