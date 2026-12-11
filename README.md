@@ -4,7 +4,7 @@
 
 **Your JSON. A little clearer.**
 
-Explore JSON with pastel backgrounds that show how objects and arrays fit together. Paste a document, drop a file, or choose **Try an example** to explore the Shade Observatory, a fictional expedition with seven levels of nesting. Everything runs in your browser, with no installation, account, or external dependencies.
+Explore JSON with pastel backgrounds that show how objects and arrays fit together. Paste a document, drop a file, or choose **Try an example** to explore the Shade Observatory, a fictional expedition with seven levels of nesting. JSON processing runs in your browser, with no installation or account.
 
 **[Open JSON pastel](https://nicob-44.github.io/json-pastel/)** · [User guide](docs/GUIDE.md) · [Contributing](CONTRIBUTING.md) · [About](https://nicob-44.github.io/json-pastel/about.html)
 
@@ -22,7 +22,13 @@ English is the initial language. Select **FR** in the header or open the site wi
 
 ## Privacy and document limits
 
-The editor processes JSON in memory. Reloading clears the document, so export it if you want to keep it. Configuration links contain settings only. The app loads no external resources and includes no analytics. GitHub Pages handles the requests that load the site. [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+The editor processes JSON in memory. Reloading clears the document, so export it if you want to keep it. Configuration links contain settings only. JSON content is not sent to Cloudflare Web Analytics.
+
+The official public site uses Cloudflare Web Analytics to measure visits and performance. It loads a Cloudflare script and sends page addresses, referral information and performance metrics to Cloudflare. According to Cloudflare, this service uses no cookies or browser storage and does not track individual visitors over time. [Cloudflare data collection documentation](https://developers.cloudflare.com/speed/observatory/rum-beacon/)
+
+Analytics loads only on `https://nicob-44.github.io/json-pastel/`, including its About page. Local previews and copies hosted elsewhere do not load the beacon. The local preview server also blocks external scripts and outgoing application requests through its Content Security Policy. Standalone HTML exports contain no analytics.
+
+GitHub Pages handles the requests that load the public site. [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 
 | Operation | Limit or behavior |
 | --- | --- |

@@ -26,6 +26,7 @@ const files = new Map([
   ["/png-export.mjs", ["png-export.mjs", "text/javascript; charset=utf-8"]],
   ["/about.html", ["about.html", "text/html; charset=utf-8"]],
   ["/about.mjs", ["about.mjs", "text/javascript; charset=utf-8"]],
+  ["/analytics.mjs", ["analytics.mjs", "text/javascript; charset=utf-8"]],
   ["/LICENSE", ["LICENSE", "text/plain; charset=utf-8"]],
   ["/docs/images/json-pastel.fr.png", ["docs/images/json-pastel.fr.png", "image/png"]],
   ["/docs/images/json-pastel.png", ["docs/images/json-pastel.png", "image/png"]],

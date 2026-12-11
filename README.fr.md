@@ -4,7 +4,7 @@
 
 **Votre JSON. Un peu plus clair.**
 
-Un outil web pour lire, explorer et partager du JSON avec des couleurs pastel qui révèlent sa structure. Sans installation, sans compte, sans dépendance : le traitement se fait dans votre navigateur.
+Un outil web pour lire, explorer et partager du JSON avec des couleurs pastel qui révèlent sa structure. Sans installation ni compte : le traitement du JSON se fait dans votre navigateur.
 
 **[Essayer JSON pastel](https://nicob-44.github.io/json-pastel/?lang=fr)** · [Guide détaillé](docs/GUIDE.fr.md) · [Contribuer](CONTRIBUTING.fr.md) · [À propos](https://nicob-44.github.io/json-pastel/about.html?lang=fr)
 
@@ -22,11 +22,15 @@ L’interface s’ouvre en anglais. Choisissez **FR** dans l’en-tête ou ouvre
 
 Collez votre JSON, déposez un fichier ou cliquez sur **Essayer un exemple** : une expédition fictive mêlant objets, tableaux et sept niveaux de profondeur. Les grands nombres, les clés répétées et les échappements conservent leur écriture d’origine.
 
-## Vos données restent chez vous
+## Votre JSON reste chez vous
 
 Le navigateur traite le document JSON en mémoire. Le lien de configuration contient uniquement vos réglages. L’adresse d’accueil ouvre l’éditeur avec ses valeurs par défaut.
 
-L’application n’intègre ni outil d’analyse d’audience ni ressource distante. L’hébergement sur GitHub Pages implique toutefois des requêtes pour charger les fichiers du site ; voir la [politique de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+Le contenu du JSON n’est pas envoyé à Cloudflare Web Analytics. Le site public officiel utilise ce service pour mesurer la fréquentation et les performances. Il charge un script Cloudflare et transmet à Cloudflare les adresses des pages, des informations sur la provenance des visites et des mesures de performance. Selon Cloudflare, ce service n’utilise ni cookies ni stockage dans le navigateur et ne suit pas les visiteurs individuellement dans le temps. Voir la [documentation de Cloudflare sur les données collectées](https://developers.cloudflare.com/speed/observatory/rum-beacon/).
+
+La mesure d’audience se charge uniquement sur `https://nicob-44.github.io/json-pastel/`, y compris sa page À propos. Les aperçus locaux et les copies hébergées ailleurs ne chargent pas le script Cloudflare. Le serveur local bloque également les scripts externes et les requêtes applicatives sortantes via sa politique de sécurité du contenu. Les exports HTML autonomes ne contiennent aucun outil d’analyse d’audience.
+
+L’hébergement sur GitHub Pages implique des requêtes pour charger les fichiers du site public ; voir la [politique de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## Lancer en local
 
