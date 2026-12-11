@@ -20,6 +20,7 @@ const files = new Map([
   ["/color-picker.mjs", ["color-picker.mjs", "text/javascript; charset=utf-8"]],
   ["/breadcrumb.mjs", ["breadcrumb.mjs", "text/javascript; charset=utf-8"]],
   ["/config.mjs", ["config.mjs", "text/javascript; charset=utf-8"]],
+  ["/config-storage.mjs", ["config-storage.mjs", "text/javascript; charset=utf-8"]],
   ["/accent.mjs", ["accent.mjs", "text/javascript; charset=utf-8"]],
   ["/example.fr.mjs", ["example.fr.mjs", "text/javascript; charset=utf-8"]],
   ["/example.mjs", ["example.mjs", "text/javascript; charset=utf-8"]],

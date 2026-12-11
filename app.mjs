@@ -5,6 +5,7 @@ import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
 import { parseJson, formatTree, filterTreeLines, richHtml, randomPalette } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
+import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
 import { createFoldMotion } from "./fold-motion.mjs";
@@ -72,7 +73,8 @@ let maxLevel = null;
 const collapsed = new Map();
 let toastTimer;
 let formatTimer;
-const defaultCode = encodeConfig(freshConfig());
+const configStorage = createConfigStorage();
+let configurationReady = false;
 let pendingView = null;
 let pastePending = false;
 let sourceHidden = false;
@@ -343,14 +345,19 @@ function currentConfig() {
 }
 
 function updateConfigLink() {
-  const code = encodeConfig({ ...currentConfig(), ...pendingView });
+  const settings = { ...currentConfig(), ...pendingView };
+  const code = encodeConfig(settings);
   const url = localizedUrl(new URL(location.pathname, location.origin));
   if ($("link-fullscreen").checked) url.searchParams.set("fullscreen", "1");
-  if (code !== defaultCode) url.hash = "config=" + code;
+  // Even defaults must override the recipient's saved preferences.
+  url.hash = "config=" + code;
   const link = $("config-link");
   link.href = url.href;
   link.textContent = url.href;
   $("config-footer-url").textContent = url.href;
+  if (configurationReady && !tourSnapshot) {
+    configStorage.write(settings, $("link-fullscreen").checked);
+  }
 }
 
 function fieldError(id, message = "") {
@@ -1378,9 +1385,12 @@ $("reset-settings").addEventListener("click", () => {
 });
 
 function openConfigLink() {
+  // Loading calls rendering helpers; do not save intermediate/default states.
+  configurationReady = false;
   const url = new URL(location.href);
   const token = new URLSearchParams(url.hash.slice(1)).get("config");
-  let linked = freshConfig();
+  const saved = token === null ? configStorage.read() : null;
+  let linked = saved?.config ?? freshConfig();
   let invalid = false;
   try {
     if (token !== null) linked = decodeConfig(token);
@@ -1389,13 +1399,17 @@ function openConfigLink() {
   }
   const fullscreen = url.searchParams.get("fullscreen") === "1";
   // New configurations default to full-screen links; existing links keep their choice.
-  $("link-fullscreen").checked = fullscreen || (token === null && !url.searchParams.has("fullscreen"));
+  $("link-fullscreen").checked = token === null && !url.searchParams.has("fullscreen")
+    ? saved?.linkFullscreen ?? true : fullscreen;
   // Keep the empty editor accessible until a document can use the linked folds.
   pendingView = !tree && (linked.sourceHidden || linked.collapsed.length)
     ? { sourceHidden: linked.sourceHidden, collapsed: linked.collapsed } : null;
   loadConfiguration(pendingView ? { ...linked, sourceHidden: false, collapsed: [] } : linked);
   setWorkspaceFullscreen(fullscreen);
   if (fullscreen && !tree) setSourceHidden(false);
+  configurationReady = true;
+  // A broken shared link must not erase the last valid local preferences.
+  if (!invalid) updateConfigLink();
   if (invalid) notify("Invalid configuration link. Default settings loaded.", true);
 }
 
