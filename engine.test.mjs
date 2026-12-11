@@ -23,6 +23,22 @@ test("rejects invalid JSON instead of rendering stale or partially parsed data",
   }
 });
 
+test("syntax error positions point to the offending character or the end of the source", () => {
+  for (const [source, position, location] of [
+    ['{"x" 1}', 5, "line 1, column 6"],
+    ['[1,\n  2 3]', 8, "line 2, column 5"],
+    ['[1, \n ]', 2, "line 1, column 3"],
+    ['"a\nb"', 2, "line 1, column 3"],
+    ['"\\x"', 2, "line 1, column 3"],
+    ['"\\u00fg"', 6, "line 1, column 7"],
+    ['"abc\\', 5, "line 1, column 6"],
+    ['{"x"', 4, "line 1, column 5"],
+    ['[1', 2, "line 1, column 3"],
+  ]) {
+    assert.throws(() => parseJson(source), { name: "JsonError", position, location });
+  }
+});
+
 test("bounds depth, source size and rendered line count", () => {
   assert.doesNotThrow(() => parseJson("[".repeat(MAX_DEPTH) + "0" + "]".repeat(MAX_DEPTH)));
   assert.throws(() => parseJson("[".repeat(MAX_DEPTH + 1) + "0" + "]".repeat(MAX_DEPTH + 1)), /Depth/);

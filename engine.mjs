@@ -12,8 +12,12 @@ export class JsonError extends Error {
     const before = source.slice(0, position);
     const line = before.split("\n").length;
     const column = position - before.lastIndexOf("\n");
-    super(t("{message} — line {line}, column {column}.", { message: t(message), line, column }));
+    const detail = t(message);
+    const location = t("line {line}, column {column}", { line, column });
+    super(`${detail} — ${location}.`);
     this.name = "JsonError";
+    this.detail = detail;
+    this.location = location;
     this.position = position;
   }
 }
@@ -23,20 +27,22 @@ export function parseJson(source) {
   if (source.length > MAX_LENGTH) throw new Error("The JSON exceeds the 1,000,000-character limit.");
   let position = 0;
   let nodes = 0;
-  const fail = (message) => { throw new JsonError(message, source, position); };
+  const fail = (message, at = position) => { throw new JsonError(message, source, at); };
   const whitespace = () => { while (position < source.length && /[ \t\r\n]/.test(source[position])) position++; };
   const string = () => {
     const start = position++;
     while (position < source.length) {
       const character = source[position++];
       if (character === '"') return source.slice(start, position);
-      if (character.charCodeAt(0) < 32) fail("Control characters are not allowed in strings");
+      if (character.charCodeAt(0) < 32) fail("Control characters are not allowed in strings", position - 1);
       if (character === "\\") {
         const escape = source[position++];
         if (escape === "u") {
-          if (!/^[0-9a-fA-F]{4}$/.test(source.slice(position, position + 4))) fail("Invalid Unicode escape");
-          position += 4;
-        } else if (!escape || !'"\\/bfnrt'.includes(escape)) fail("Invalid escape sequence");
+          for (let digit = 0; digit < 4; digit++) {
+            if (position >= source.length || !/[0-9a-fA-F]/.test(source[position])) fail("Invalid Unicode escape");
+            position++;
+          }
+        } else if (!escape || !'"\\/bfnrt'.includes(escape)) fail("Invalid escape sequence", position - 1);
       }
     }
     fail("Unterminated string");
@@ -62,7 +68,8 @@ export function parseJson(source) {
           if (source[position] !== '"') fail("Expected a quoted key");
           key = string();
           whitespace();
-          if (source[position++] !== ":") fail("Expected a colon after the key");
+          if (source[position] !== ":") fail("Expected a colon after the key");
+          position++;
         }
         const child = value(depth + 1);
         children.push({ key, node: child });
@@ -71,9 +78,10 @@ export function parseJson(source) {
           position++;
           return { type, children, height: 1 + Math.max(...children.map((child) => child.node.height)) };
         }
-        if (source[position++] !== ",") fail(t("Expected a comma or “{closing}”", { closing: close }));
+        if (source[position] !== ",") fail(t("Expected a comma or “{closing}”", { closing: close }));
+        const comma = position++;
         whitespace();
-        if (source[position] === close) fail("Trailing commas are not allowed in JSON");
+        if (source[position] === close) fail("Trailing commas are not allowed in JSON", comma);
       }
       fail(t("The block must end with “{closing}”", { closing: close }));
     }

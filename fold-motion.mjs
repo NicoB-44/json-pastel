@@ -10,8 +10,39 @@ export function createFoldMotion(preview) {
   let frame = 0;
   let finish = null;
   let lightAnimation = null;
+  const turns = new Map();
+
+  // Rows are rebuilt on every fold. Carry the visible angle across replacements.
+  function stopTurns() {
+    for (const { animation } of turns.values()) animation.cancel();
+    turns.clear();
+  }
+
+  function rotateChevrons(next, previous, timing) {
+    const angles = new Map();
+    for (const [key, { animation, from, to }] of turns) {
+      const progress = animation.effect.getComputedTiming().progress ?? 1;
+      angles.set(key, from + (to - from) * progress);
+    }
+    stopTurns();
+    for (const { key, line, row } of next) {
+      const before = previous.get(key)?.line.container;
+      if (!line.container || !before) continue;
+      const from = angles.get(key) ?? (before.expanded ? 90 : 0);
+      const to = line.container.expanded ? 90 : 0;
+      if (from === to) continue;
+      const animation = row.querySelector(".fold-toggle svg").animate(
+        [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }], timing,
+      );
+      turns.set(key, { animation, from, to });
+      animation.onfinish = () => {
+        if (turns.get(key)?.animation === animation) turns.delete(key);
+      };
+    }
+  }
 
   function settle() {
+    stopTurns();
     cancelAnimationFrame(frame);
     frame = 0;
     finish?.();
@@ -63,10 +94,12 @@ export function createFoldMotion(preview) {
       preview.classList.remove("fold-animating");
       preview.replaceChildren(fragment);
       current = next;
+      const timing = { duration: 140, easing: "cubic-bezier(.16, 1, .3, 1)" };
+      rotateChevrons(next, previous, timing);
       lightAnimation = preview.animate([
         { opacity: .75, transform: `translateY(${opening ? -5 : 5}px)` },
         { opacity: 1, transform: "translateY(0)" },
-      ], { duration: 140, easing: "cubic-bezier(.16, 1, .3, 1)" });
+      ], timing);
       return;
     }
 
@@ -75,7 +108,7 @@ export function createFoldMotion(preview) {
     const background = document.createElement("div");
     background.className = "surface-layer";
     background.setAttribute("aria-hidden", "true");
-    background.style.cssText = surfaceLayerStyle(settings.gutterWidth ?? 47, settings.shadowBlur);
+    background.style.cssText = surfaceLayerStyle(settings.gutterWidth, settings.shadowBlur);
     background.innerHTML = surfaceMarkup(surfaces, settings);
     const paints = surfaces.map((surface, index) => {
       const element = background.children[index];
@@ -159,6 +192,8 @@ export function createFoldMotion(preview) {
     preview.classList.add("fold-animating");
     paint(0);
     preview.replaceChildren(background, ...entries.map((entry) => entry.row));
+    // The Bézier form of easeOut(t) = 1 - (1 - t)^3.
+    rotateChevrons(next, previous, { duration, easing: "cubic-bezier(.333333, 1, .666667, 1)" });
     const start = performance.now();
     function tick(now) {
       if (reducedMotion.matches) { settle(); return; }

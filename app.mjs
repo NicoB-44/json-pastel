@@ -3,7 +3,7 @@ import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
-import { parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, richHtml, randomPalette } from "./engine.mjs";
+import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, richHtml, randomPalette } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
 import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
@@ -134,6 +134,24 @@ function updateSearchControl() {
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>';
 }
 
+function blockCount(type, count) {
+  const unit = type === "array" ? (count === 1 ? "item" : "items") : (count === 1 ? "property" : "properties");
+  return `${count.toLocaleString(language)} ${t(unit)}`;
+}
+
+function expandButton(path, label, className, text) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.style.color = config.syntax[theme].null;
+  button.dataset.expandPath = path;
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  button.textContent = text;
+  return button;
+}
+
 function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const previousMatches = new Set([...preview.querySelectorAll(".search-match")].map(row => row.dataset.lineId));
   for (const timer of copyFeedbackTimers.values()) clearTimeout(timer);
@@ -151,8 +169,10 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const searching = query.length > 0;
   const sourceLines = searching ? fullModel.lines : model.lines;
   const { lines, matchCount } = filterTreeLines(sourceLines, query);
-  const numberWidth = Math.max(30, String(fullModel.lines.length).length * 6 + 12);
-  const gutterWidth = numberWidth + 17;
+  const actionWidth = 20;
+  const numberWidth = Math.max(actionWidth, String(fullModel.lines.length).length * 6 + 2);
+  const gutterWidth = 2 * actionWidth + numberWidth;
+  preview.style.setProperty("--gutter-action-width", `${actionWidth}px`);
   preview.style.setProperty("--line-number-width", `${numberWidth}px`);
   const fragment = document.createDocumentFragment();
   const backgrounds = document.createElement("div");
@@ -183,15 +203,18 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     if (leavingSearch) searchMarker.addEventListener("animationend", () => row.classList.remove("search-leaving"), { once: true });
     const gutter = document.createElement("span");
     gutter.className = "fold-gutter";
+    const node = nodeAtPath(tree, line.path);
+    let countLabel, foldLabel;
     if (line.container && !searching) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "fold-toggle";
       button.dataset.collapsePath = line.container.path;
       button.setAttribute("aria-expanded", String(line.container.expanded));
-      const label = `${t(line.container.expanded ? "Collapse" : "Expand")} ${line.container.label} — ${line.container.count} ${t(line.container.count === 1 ? "item" : "items")}`;
-      button.setAttribute("aria-label", label);
-      button.title = label;
+      countLabel = blockCount(node.type, line.container.count);
+      foldLabel = `${t(line.container.expanded ? "Collapse" : "Expand")} ${line.container.label} — ${countLabel}`;
+      button.setAttribute("aria-label", foldLabel);
+      button.title = foldLabel;
       button.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>';
       gutter.append(button);
     }
@@ -223,21 +246,15 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
       }
       if (line.kind === "collapsed" && token.type === "punctuation" && token.text.includes("…") && !searching) {
         const [open, close] = token.text.split("…");
-        const expand = document.createElement("button");
-        expand.type = "button";
-        expand.className = "fold-ellipsis";
-        expand.dataset.expandPath = line.path;
-        expand.setAttribute("aria-expanded", "false");
-        expand.setAttribute("aria-label", gutter.firstElementChild.getAttribute("aria-label"));
-        expand.title = expand.getAttribute("aria-label");
-        expand.textContent = "…";
-        span.replaceChildren(document.createTextNode(open), expand, document.createTextNode(close));
+        span.replaceChildren(open, expandButton(line.path, foldLabel, "fold-ellipsis", "…"), close);
       }
       surface.append(span);
     });
+    if (line.kind === "collapsed" && !searching) {
+      surface.append(expandButton(line.path, foldLabel, "fold-count", `· ${countLabel}`));
+    }
     code.append(surface);
     row.append(number, gutter, code);
-    const node = nodeAtPath(tree, line.path);
     if (node) {
       row.classList.add("has-branch-copy");
       const copy = document.createElement("button");
@@ -299,6 +316,36 @@ function updateSize(source) {
   $("input-size").textContent = bytes > 999 ? `${(bytes / 1000).toLocaleString(language, { maximumFractionDigits: 1 })} ${t("kB")}` : `${bytes} ${t(bytes === 1 ? "byte" : "bytes")}`;
 }
 
+function goToError(position) {
+  setSidebarMode("source");
+  setSourceHidden(false);
+  // Focus at the final editor width so wrapping cannot scroll the caret out of view.
+  for (const transition of $("workspace").getAnimations()) {
+    if (transition.transitionProperty?.startsWith("grid-template-")) transition.finish();
+  }
+  input.setSelectionRange(position, position);
+  input.focus();
+  input.scrollIntoView({ block: "nearest" });
+}
+
+function showError(error) {
+  const message = $("error-message");
+  if (error instanceof JsonError) {
+    const jump = document.createElement("button");
+    jump.type = "button";
+    jump.title = t("Go to error");
+    jump.setAttribute("aria-controls", input.id);
+    const location = document.createElement("span");
+    location.textContent = error.location;
+    jump.append(error.detail, " — ", location, ".");
+    jump.addEventListener("click", () => goToError(error.position));
+    message.replaceChildren(jump);
+  } else {
+    message.textContent = t(error.message);
+  }
+  message.hidden = false;
+}
+
 function update({ loadedDocument = false } = {}) {
   scheduleScrollCues();
   clearTimeout(formatTimer);
@@ -343,8 +390,7 @@ function update({ loadedDocument = false } = {}) {
     fullModel = null;
     preview.replaceChildren();
     renderPreviewLines();
-    $("error-message").textContent = t(error.message);
-    $("error-message").hidden = false;
+    showError(error);
     setAvailable(false);
     setStatus("Invalid JSON", "invalid");
     setSourceHidden(false);
