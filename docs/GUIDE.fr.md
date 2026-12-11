@@ -16,6 +16,8 @@ Un fichier de plus de **3 Mo** est refusé avant lecture. Après décodage UTF-8
 
 Dans la zone JSON, **Tab** insère une indentation. **Maj+Tab** revient au contrôle précédent ; **Échap puis Tab** passe au contrôle suivant. Les autres contrôles utilisent la navigation habituelle du navigateur.
 
+Quand un message d’erreur indique une ligne et une colonne, cliquez sur le message pour placer le curseur à cet endroit. L’éditeur ouvre le panneau **Source** si nécessaire. Au clavier, utilisez **Entrée** ou **Espace** sur le message.
+
 ## Chemin au survol
 
 Survolez une clé, une valeur ou une ligne : le fil d’Ariane s’affiche immédiatement au centre du pied de l’aperçu. Le surlignage et les repères de parenté et de répétition apparaissent après **1,5 seconde** de survol. Se déplacer sur la même ligne ne relance pas le délai ; changer de ligne, quitter l’aperçu ou faire défiler annule l’attente précédente. Les éléments des tableaux sont numérotés à partir de **#1** et conservent leur position d’origine pendant une recherche. Les clés parentes visibles, la clé courante et sa valeur sont accentuées : texte blanc avec un léger halo en thème sombre, texte plus foncé en thème clair, sans changer la largeur du texte. Les chemins longs sont abrégés.
@@ -117,7 +119,9 @@ Le contrôle **Profondeur** accepte une saisie entière ou les boutons **− / +
 
 Par défaut, la profondeur suit le document : les nouveaux niveaux restent ouverts pendant la saisie, même après un JSON incomplet. Choisir une profondeur inférieure conserve cette limite au fil des modifications, même si le document devient temporairement moins profond. Revenir à la profondeur maximale du document réactive le dépliage automatique.
 
-Chaque bloc possède une flèche de repli individuelle, utilisable aussi au clavier. Dans l’aperçu, cliquez aussi sur les `…` d’un bloc replié pour le déployer ; ce bouton fonctionne également avec Entrée ou Espace. Un dépliage manuel au-delà du maximum ouvre seulement ce bloc ; ses enfants suivent toujours le niveau maximal, sauf réglage manuel propre. Les replis des descendants sont conservés lorsqu’on replie puis déplie leur parent, et lors d’un changement de thème.
+Dans l’aperçu, le compteur après un bloc replié indique ses éléments directs pour un tableau (`[ … ], · 24 éléments`) ou ses propriétés directes pour un objet (`{ … } · 6 propriétés`). Les blocs vides n’ont pas de compteur. Cliquez sur le chevron, les `…` ou le compteur pour ouvrir le bloc. Au clavier, utilisez **Entrée** ou **Espace**.
+
+Un dépliage manuel au-delà du maximum ouvre seulement ce bloc. Ses enfants suivent toujours le niveau maximal, sauf réglage manuel propre. Les replis des descendants sont conservés lorsqu’on replie puis déplie leur parent, et lors d’un changement de thème.
 
 Dans l’éditeur, les replis et changements de profondeur sont accompagnés d’une animation courte pour garder ses repères. Les actions successives réorientent le mouvement sans attendre. Les vues volumineuses utilisent un effet allégé ; la préférence système de réduction des animations désactive ces effets.
 

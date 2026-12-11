@@ -12,6 +12,8 @@ In the source field, **Tab** inserts one indentation step. **Shift+Tab** moves t
 
 English is the initial language. Select **EN / FR** in the header to change languages while editing. The browser remembers the choice when storage is available. The URL parameters `lang=en` and `lang=fr` override that preference. An explicit language selection carries over into the configuration link.
 
+When an error message gives a line and column, click the message to move the cursor there. The editor opens the **Source** panel if needed. With the message focused, press **Enter** or **Space** to do the same.
+
 ## Hover paths
 
 Hover a key, value, or row to show its path immediately in the center of the preview footer. Highlighting, parent dashes and repeated-key dots appear after **1.5 seconds** of hovering. Moving within the same row does not restart the delay; changing rows, leaving the preview or scrolling cancels the previous wait. Array items start at **#1** and retain their original positions during search. Visible parent keys, the current key and its value turn white with a subtle glow in the dark theme and become darker in the light theme, without changing text width. Long paths are shortened.
@@ -109,7 +111,9 @@ Enter a whole number under **Depth** or use **− / +**, from 0 to the document�
 
 By default, depth follows the document: new levels stay expanded as you type, including after incomplete JSON. Choosing a lower depth keeps that limit across edits, even if the document temporarily becomes shallower. Returning to the document’s maximum depth resumes automatic expansion.
 
-Use the arrow on any nonempty container to override its fold state, including by keyboard. In the preview, clicking the `…` in a folded container also expands it; this button supports Enter and Space as well. Expanding one branch beyond the maximum affects that branch only. Its children still follow the depth limit or their own overrides. Folding and reopening a parent preserves its children’s overrides, as does changing the theme.
+In the preview, the count after a folded array shows its direct items (`[ … ], · 24 items`). For an object, it shows its direct properties (`{ … } · 6 properties`). Empty containers have no count. Click the arrow, the `…` or the count to expand the branch, or use **Enter** or **Space** on any of these controls.
+
+Expanding one branch beyond the maximum affects that branch only. Its children still follow the depth limit or their own overrides. Folding and reopening a parent preserves its children’s overrides, as does changing the theme.
 
 In the editor, folding and depth changes use a short animation to help you keep your place. Repeated actions redirect the movement without waiting. Large views use a lighter effect, and the system preference for reduced motion disables these animations.
 
