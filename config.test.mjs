@@ -291,6 +291,8 @@ test("JP8 restores randomized settings, all palette sizes and boundary values", 
     const original = structuredClone(config);
     const code = encodeConfig(config);
     const expected = structuredClone(config);
+    expected.brightnessStart = Math.max(50, expected.brightnessStart);
+    expected.brightnessEnd = Math.max(50, expected.brightnessEnd);
     expected.neutralSingleLevels = true;
     expected.collapsed.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
     assert.deepEqual(decodeConfig(code), expected);
@@ -368,12 +370,12 @@ test("configured endpoints determine linear intensity steps, including reversed 
   assert.deepEqual(intensityAt(4, 4, config), { saturation: 0, brightness: .5 });
 });
 
-test("saturation and brightness endpoints accept 0 through 250, including crossed start and end values", () => {
+test("brightness endpoints normalize to 50–250 while saturation retains 0–250", () => {
   const fields = ["saturationStart", "saturationEnd", "brightnessStart", "brightnessEnd"];
   for (const field of fields) {
-    for (const value of [0, 250]) {
+    for (const value of [0, 49, 50, 250]) {
       const config = validateConfig({ ...freshConfig(), [field]: value });
-      assert.equal(decodeConfig(encodeConfig(config))[field], value);
+      assert.equal(decodeConfig(encodeConfig(config))[field], field.startsWith("brightness") ? Math.max(50, value) : value);
       for (const theme of ["dark", "light"]) {
         const model = formatTree(parseJson('{"a":{"b":1},"next":true}'), theme, { config });
         assert.ok(model.lines.every((line) => !line.background.includes("NaN")));
@@ -383,7 +385,7 @@ test("saturation and brightness endpoints accept 0 through 250, including crosse
   }
 });
 
-test("JP1 migration moves the old contrast effect into saturation without changing its rendering", () => {
+test("JP1 migration retains saturation and raises old brightness endpoints below 50", () => {
   const legacy = { ...freshConfig(), version: 1, contrastStart: 80, contrastEnd: 40, brightnessStart: 25, brightnessEnd: 250 };
   delete legacy.saturationStart;
   delete legacy.saturationEnd;
@@ -391,12 +393,41 @@ test("JP1 migration moves the old contrast effect into saturation without changi
   const migrated = validateConfig(legacy);
   assert.deepEqual([migrated.saturationStart, migrated.saturationEnd], [80, 40]);
   const base = { h: 200, s: 60, l: 90 };
-  assert.equal(backgroundColor(base, intensityAt(0, 1, migrated), "dark"), "hsl(200.00 20.16% 3.47%)");
+  assert.equal(backgroundColor(base, intensityAt(0, 1, migrated), "dark"), "hsl(200.00 20.16% 6.95%)");
   assert.equal(backgroundColor(base, intensityAt(1, 1, migrated), "dark"), "hsl(200.00 10.08% 34.75%)");
-  assert.equal(backgroundColor(base, intensityAt(0, 1, migrated), "light"), "hsl(200.00 48.00% 85.88%)");
+  assert.equal(backgroundColor(base, intensityAt(0, 1, migrated), "light"), "hsl(200.00 48.00% 87.25%)");
   assert.equal(backgroundColor(base, intensityAt(1, 1, migrated), "light"), "hsl(200.00 24.00% 98.25%)");
   assert.deepEqual(decodeConfig(encodeConfig(legacy)), migrated);
   assert.equal(legacy.contrastStart, 80);
+});
+
+test("every link format migrates low brightness without altering its other settings", () => {
+  const codes = [
+    "JP8.kAmIAEA.09ef4468", "JP9.kAmIAEw.3577eb6d", "JP10.kAmIAELIA.4bac41a6",
+    "JP11.kAmIAEC8A.2aa235cd", "JP12.kAmIEQAA.03e25708", "JP13.kAmIAABA.eecbdb92",
+    legacyCode(7, { brightnessStart: 0, brightnessEnd: 49 }),
+  ];
+  for (let version = 1; version <= 6; version++) {
+    const config = { ...freshConfig(), version, brightnessStart: 0, brightnessEnd: 49 };
+    if (version <= 2) delete config.depthMode;
+    if (version === 1) {
+      config.contrastStart = config.saturationStart;
+      config.contrastEnd = config.saturationEnd;
+      delete config.saturationStart;
+      delete config.saturationEnd;
+    }
+    codes.push(legacyCode(version, config));
+  }
+  for (const code of codes) {
+    const restored = decodeConfig(code);
+    assert.deepEqual([restored.brightnessStart, restored.brightnessEnd], [50, 50], code);
+    assert.deepEqual([restored.saturationStart, restored.saturationEnd], [100, 50]);
+    assert.deepEqual(decodeConfig(encodeConfig(restored)), restored);
+  }
+  assert.equal(decodeConfig(codes[5]).brightnessEnabled, false);
+  const legacy = { ...freshConfig(), brightnessStart: 0, brightnessEnd: 100 };
+  assert.equal(intensityAt(1, 2, legacy).brightness, .75, "clamp endpoints before interpolating");
+  assert.equal(legacy.brightnessStart, 0, "migration must not mutate the caller");
 });
 
 test("saturation and brightness independently produce grayscale and black endpoints", () => {

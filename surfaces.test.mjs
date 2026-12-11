@@ -91,7 +91,7 @@ test("shadows, gradients and rounding work independently and disappear on neutra
     for (const config of [{ hierarchicalColors: false }, { transparencyStart: 0, transparencyEnd: 0 }]) {
       const neutral = makeModel({ ...config, levelShadows, radialGradients, roundedLines });
       const paint = surfaceMarkup(buildSurfaces(neutral.lines), neutral);
-      assert.ok(!paint.includes("box-shadow:"));
+      assert.equal(paint.includes("box-shadow:"), levelShadows && config.hierarchicalColors !== false);
       assert.ok(!paint.includes("radial-gradient("));
     }
   }
@@ -162,7 +162,8 @@ test("shadow blur round-trips independently, retaining published defaults and va
 });
 
 test("standalone HTML reuses surface geometry and custom shadow blur after folding and reopening", () => {
-  const model = makeModel({ levelShadows: true, radialGradients: true, shadowBlur: 19 });
+  for (const transparency of [0, 100]) {
+  const model = makeModel({ levelShadows: true, radialGradients: true, shadowBlur: 19, transparencyStart: transparency, transparencyEnd: transparency });
   const html = richHtml(model, "light");
   const layer = { innerHTML: "" };
   const rows = model.lines.map(line => ({ dataset: { path: line.path, kind: line.kind }, hidden: false,
@@ -185,6 +186,7 @@ test("standalone HTML reuses surface geometry and custom shadow blur after foldi
   assert.ok(!clipboard.includes("surface-layer"));
   assert.ok(!clipboard.includes("radial-gradient"));
   for (const line of model.lines) assert.ok(clipboard.includes(`background-color:${line.background};`));
+  }
 });
 
 test("surface construction handles deep and broad trees without multiplying contours per line", () => {
@@ -196,9 +198,9 @@ test("surface construction handles deep and broad trees without multiplying cont
   assert.equal(buildSurfaces(deep.lines).length, 100);
 });
 
-test("PNG paints continuous surfaces before text and scales shadows for the 2x canvas", async () => {
-  for (const intensity of [0, 50, 100]) for (const shadowBlur of [1, 6, 24]) {
-  const model = makeModel({ levelShadows: true, radialGradients: true, shadowIntensity: intensity, gradientIntensity: intensity, shadowBlur });
+test("PNG paints independent shadows even with fully transparent backgrounds", async () => {
+  for (const transparency of [0, 50, 100]) for (const intensity of [0, 50, 100]) for (const shadowBlur of [1, 6, 24]) {
+  const model = makeModel({ levelShadows: true, radialGradients: true, shadowIntensity: intensity, gradientIntensity: intensity, shadowBlur, transparencyStart: transparency, transparencyEnd: transparency });
   const calls = [];
   const stack = [];
   let scale = 1;
@@ -225,8 +227,8 @@ test("PNG paints continuous surfaces before text and scales shadows for the 2x c
   try {
     assert.equal((await pngBlob(model, "light")).type, "image/png");
     const surfaces = buildSurfaces(model.lines);
-    const colored = surfaces.filter(surface => surface.zones.some(zone => zone.colored));
-    assert.equal(calls.filter(call => call.type === "shadow").length, intensity ? colored.length : 0);
+    const shadowed = surfaces.filter(surface => surface.zones.some(zone => zone.shadowed));
+    assert.equal(calls.filter(call => call.type === "shadow").length, intensity ? shadowed.length : 0);
     assert.ok(calls.filter(call => call.type === "shadow").every(call => call.blur === shadowBlur * 2 && call.offset === 0));
     assert.ok(calls.filter(call => call.type === "shadow").every(call => call.color === `rgb(0 0 0 / ${24 * intensity / 100}%)`));
     assert.equal(calls.filter(call => call.type === "gradient").length, intensity ? surfaces.flatMap(surface => surface.zones).filter(zone => zone.colored).length : 0);

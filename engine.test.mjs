@@ -154,13 +154,16 @@ test("alternating colors wrap by sibling position and restart in every object an
   }
 });
 
-test("zero transparency matches hierarchy off and 100 preserves every original shade", () => {
+test("zero transparency matches neutral backgrounds without removing hierarchy shadows", () => {
   const tree = parseJson('{"wrapper":{"a":{"b":[1,2]},"c":3}}');
   for (const theme of ["dark", "light"]) {
     for (const paletteMode of ["interpolated", "alternating"]) {
       const render = patch => formatTree(tree, theme, { config: { ...DEFAULT_CONFIG, paletteMode, ...patch } });
       const off = render({ hierarchicalColors: false });
-      assert.deepEqual(render({ transparencyStart: 0, transparencyEnd: 0 }), off);
+      const transparent = render({ transparencyStart: 0, transparencyEnd: 0 });
+      assert.deepEqual(transparent.lines.map(({ shadowed, ...line }) => line), off.lines.map(({ shadowed, ...line }) => line));
+      assert.ok(transparent.lines.some(line => line.shadowed));
+      assert.ok(off.lines.every(line => !line.shadowed));
       assert.deepEqual(render({ transparencyStart: 100, transparencyEnd: 100 }), render({}));
       const ramp = render({ transparencyStart: 0, transparencyEnd: 100 });
       const reverse = render({ transparencyStart: 100, transparencyEnd: 0 });

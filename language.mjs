@@ -1,5 +1,11 @@
 // English source strings map to their French translations.
 const french = {
+  "Adjust how light or dark the backgrounds are, from 50% to 250%. Older values below 50% become 50%.": "Réglez la luminosité des fonds, de 50 % à 250 %. Les anciennes valeurs inférieures à 50 % deviennent 50 %.",
+  "Enable saturation by depth": "Activer la saturation selon la profondeur",
+  "Enable brightness by depth": "Activer la luminosité selon la profondeur",
+  "Enable transparency by depth": "Activer la transparence selon la profondeur",
+  "Uncheck an adjustment to use 100% at every level. Your start and end values are kept.": "Décochez un réglage pour utiliser 100 % à tous les niveaux. Vos valeurs de départ et de fin sont conservées.",
+  "At 0% only the neutral background remains. At 100% the colors are unchanged. Text and shadows are unaffected.": "À 0 %, seul le fond neutre apparaît. À 100 %, les couleurs restent intactes. Le texte et les ombres ne sont pas affectés.",
   "Auto-hide the source": "Replier automatiquement la source",
   "Set the radius to 0 for square corners.": "Réglez l’arrondi à 0 pour des coins droits.",
   "Source": "Source",

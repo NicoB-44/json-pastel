@@ -185,8 +185,8 @@ export function paletteAt(ratio, colors = anchors) {
 export function intensityAt(depth, maxDepth, config = DEFAULT_CONFIG) {
   const ratio = maxDepth === 0 ? 0 : Math.min(1, Math.max(0, depth / maxDepth));
   return {
-    saturation: mix(config.saturationStart, config.saturationEnd, ratio) / 100,
-    brightness: mix(config.brightnessStart, config.brightnessEnd, ratio) / 100,
+    saturation: config.saturationEnabled === false ? 1 : mix(config.saturationStart, config.saturationEnd, ratio) / 100,
+    brightness: config.brightnessEnabled === false ? 1 : mix(Math.max(50, config.brightnessStart), Math.max(50, config.brightnessEnd), ratio) / 100,
   };
 }
 
@@ -250,8 +250,9 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
   const add = (tokens, context, ancestors, path, kind = "value", container = null) => {
     if (lines.length >= MAX_LINES) throw new Error(t("The preview exceeds the limit of {n} lines.", { n: MAX_LINES.toLocaleString(language) }));
     const colorDepth = Math.max(0, ancestors.length - intensityStart);
-    const opacity = mix(config.transparencyStart, config.transparencyEnd, colorDepth / opacitySteps) / 100;
-    const colored = config.hierarchicalColors !== false && ancestors.length >= firstColoredDepth && opacity > 0;
+    const opacity = config.transparencyEnabled === false ? 1 : mix(config.transparencyStart, config.transparencyEnd, colorDepth / opacitySteps) / 100;
+    const shadowed = config.hierarchicalColors !== false && ancestors.length >= firstColoredDepth;
+    const colored = shadowed && opacity > 0;
     const background = config.hierarchicalColors === false || ancestors.length < firstColoredDepth
       ? neutral
       : backgroundColor(context.base, intensityAt(colorDepth, colorHeight, config), theme, opacity);
@@ -262,6 +263,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
       tokens,
       background,
       colored,
+      shadowed,
       gradientEnd: colored ? backgroundColor(context.nextBase ?? context.base, intensityAt(colorDepth, colorHeight, config), theme, opacity) : background,
       indents: ancestors.map((ancestor) => ({ text: indentation, background: ancestor.background })),
       underlay: ancestors.at(-1)?.background ?? surfaceColor(theme),
@@ -414,7 +416,7 @@ export function richHtml(model, theme = "dark", standalone = true, collapsed = n
     roundedLines: model.roundedLines, levelShadows: model.levelShadows, radialGradients: model.radialGradients,
     shadowIntensity: model.shadowIntensity, gradientIntensity: model.gradientIntensity, shadowBlur: model.shadowBlur };
   const paintLines = model.lines.map(line => ({ depth: line.indents.length, path: line.path,
-    background: line.background, gradientEnd: line.gradientEnd, colored: line.colored }));
+    background: line.background, gradientEnd: line.gradientEnd, colored: line.colored, shadowed: line.shadowed }));
   const backgrounds = interactive ? `<span class="surface-layer" aria-hidden="true" style="${surfaceLayerStyle(20, model.shadowBlur)}">${surfaceMarkup(buildSurfaces(paintLines), settings)}</span>` : "";
   const fragment = `<pre style="margin:0;padding:24px;background-color:${background};font-family:Consolas,'Liberation Mono',monospace;font-size:${model.fontSize}px;line-height:${model.lineHeight}px;white-space:pre;width:max-content;min-width:100%;box-sizing:border-box;"><span style="display:block;position:relative;isolation:isolate;">${backgrounds}${content}</span></pre>`;
   if (!standalone) return fragment;

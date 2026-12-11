@@ -150,13 +150,14 @@
                       <p><strong>Neutral levels</strong> Skip the first levels with only one item. The last block keeps its color, even when empty.</p>
                       <p><strong>Start and end</strong> The round handle sets the first colored level and the square sets the deepest. Cross them to reverse the effect.</p>
                       <p><strong>Saturation</strong> Lower it for softer colors. At 0%, backgrounds turn gray.</p>
-                      <p><strong>Brightness</strong> Adjust how light or dark the backgrounds are.</p>
-                      <p id="transparency-help"><strong>Transparency</strong> At 0% only the neutral background remains. At 100% the colors are unchanged. Text stays fully visible.</p>
+                      <p><strong>Brightness</strong> Adjust how light or dark the backgrounds are, from 50% to 250%. Older values below 50% become 50%.</p>
+                      <p id="transparency-help"><strong>Transparency</strong> At 0% only the neutral background remains. At 100% the colors are unchanged. Text and shadows are unaffected.</p>
+                      <p>Uncheck an adjustment to use 100% at every level. Your start and end values are kept.</p>
                     </div>
                   </div>
                   <div class="range-table">
                     <span></span><span>Start</span><span>End</span>
-                    <span>Saturation</span>
+                    <label class="depth-toggle"><input id="saturation-enabled" data-depth-toggle="saturation" type="checkbox" checked aria-label="Enable saturation by depth">Saturation</label>
                     <label class="number-field"><input type="number" id="saturationStart" data-config-number="saturationStart" min="0" max="250" step="1" aria-label="Starting saturation"><span>%</span></label>
                     <label class="number-field"><input type="number" id="saturationEnd" data-config-number="saturationEnd" min="0" max="250" step="1" aria-label="Ending saturation"><span>%</span></label>
                     <div class="dual-range" data-intensity-range="saturation">
@@ -166,17 +167,17 @@
                         <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Saturation — End" aria-valuemin="0" aria-valuemax="250" aria-valuenow="50" aria-valuetext="50% — End"></div>
                       </div>
                     </div>
-                    <span>Brightness</span>
-                    <label class="number-field"><input type="number" id="brightnessStart" data-config-number="brightnessStart" min="0" max="250" step="1" aria-label="Starting brightness"><span>%</span></label>
-                    <label class="number-field"><input type="number" id="brightnessEnd" data-config-number="brightnessEnd" min="0" max="250" step="1" aria-label="Ending brightness"><span>%</span></label>
+                    <label class="depth-toggle"><input id="brightness-enabled" data-depth-toggle="brightness" type="checkbox" checked aria-label="Enable brightness by depth">Brightness</label>
+                    <label class="number-field"><input type="number" id="brightnessStart" data-config-number="brightnessStart" min="50" max="250" step="1" aria-label="Starting brightness"><span>%</span></label>
+                    <label class="number-field"><input type="number" id="brightnessEnd" data-config-number="brightnessEnd" min="50" max="250" step="1" aria-label="Ending brightness"><span>%</span></label>
                     <div class="dual-range" data-intensity-range="brightness">
                       <div class="dual-range-lane">
                         <div class="dual-range-track"><div class="dual-range-fill"></div></div>
-                        <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Brightness — Start" aria-valuemin="0" aria-valuemax="250" aria-valuenow="100" aria-valuetext="100% — Start"></div>
-                        <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Brightness — End" aria-valuemin="0" aria-valuemax="250" aria-valuenow="200" aria-valuetext="200% — End"></div>
+                        <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Brightness — Start" aria-valuemin="50" aria-valuemax="250" aria-valuenow="100" aria-valuetext="100% — Start"></div>
+                        <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Brightness — End" aria-valuemin="50" aria-valuemax="250" aria-valuenow="200" aria-valuetext="200% — End"></div>
                       </div>
                     </div>
-                    <span>Transparency</span>
+                    <label class="depth-toggle"><input id="transparency-enabled" data-depth-toggle="transparency" type="checkbox" checked aria-label="Enable transparency by depth">Transparency</label>
                     <label class="number-field"><input type="number" id="transparencyStart" data-config-number="transparencyStart" min="0" max="100" step="1" aria-label="Starting transparency" aria-describedby="transparency-help"><span>%</span></label>
                     <label class="number-field"><input type="number" id="transparencyEnd" data-config-number="transparencyEnd" min="0" max="100" step="1" aria-label="Ending transparency" aria-describedby="transparency-help"><span>%</span></label>
                     <div class="dual-range" data-intensity-range="transparency">
