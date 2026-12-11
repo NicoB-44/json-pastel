@@ -8,7 +8,7 @@ Les réglages, les nuances et les exports en détail.
 
 ## Saisie et fichiers
 
-L’anglais est la langue initiale. Le sélecteur **EN / FR** de l’en-tête garde le document ouvert et mémorise la préférence sur cet appareil lorsque le stockage du navigateur est disponible. Un paramètre `lang=fr` ou `lang=en` dans l’URL a priorité sur cette préférence. Le lien dans **Votre configuration** reprend le choix explicite de langue.
+L’anglais est la langue initiale. Le sélecteur **EN / FR** de l’en-tête garde le document ouvert et mémorise la préférence sur cet appareil lorsque le stockage du navigateur est disponible. Un paramètre `lang=fr` ou `lang=en` dans l’URL a priorité sur cette préférence. Le lien dans **Partager votre configuration** reprend le choix explicite de langue.
 
 Le bouton **Essayer un exemple** charge une expédition fictive avec des objets, des tableaux et sept niveaux de profondeur (racine au niveau 0). Sur mobile, lorsque la rétraction automatique est activée, l’exemple, un collage valide ou un dépôt de fichier valide ouvrent l’aperçu en plein écran. Touchez **Ouvrir le panneau**, puis **Source**, pour reprendre la saisie sans quitter le plein écran.
 
@@ -49,11 +49,13 @@ Le toggle **Hiérarchie** de la barre d’aperçu active ou désactive tous les 
 
 Le panneau gauche propose deux onglets : **Source** pour le JSON et **Paramètres** pour son apparence. Les paramètres défilent indépendamment de l’aperçu, qui reste visible. Chaque onglet conserve sa position de défilement et leur bascule ne change pas la largeur de l’aperçu. Les onglets restent accessibles en haut ; au clavier, utilisez les flèches gauche/droite ou Début/Fin pour changer de vue. Sur petit écran, le panneau se place au-dessus de l’aperçu. Les deux onglets sont aussi disponibles en plein écran.
 
-**Votre configuration** apparaît en premier, puis Nuancier, Profondeur, Ombres et dégradés, Affichage et Coloration syntaxique. **Réinitialiser** restaure les valeurs par défaut sans changer l’ouverture du panneau. Le tutoriel ouvre l’onglet adapté à chaque étape et restaure la vue précédente à sa fermeture.
+**Partager votre configuration** apparaît en premier, puis Nuancier, Profondeur, Ombres et dégradés, Affichage et Coloration syntaxique. **Réinitialiser** restaure les valeurs par défaut sans changer l’ouverture du panneau. Le tutoriel ouvre l’onglet adapté à chaque étape et restaure la vue précédente à sa fermeture.
 
 Le nuancier se visualise et se modifie directement : sélecteurs de couleur, champs HEX, ajout via le bouton **+** après la dernière couleur et suppression (1 à 24 couleurs, une couleur au minimum). La liste HEX se copie ou se remplace ; **Appliquer** accepte les formats `#RVB`, `#RRVVBB` et les séparateurs espace, virgule ou point-virgule. Une liste invalide ne modifie pas la palette active.
 
 Glisser-déposer une **poignée** change l’ordre des couleurs. Un **trait vertical** prévisualise l’emplacement d’insertion avant le lâcher, y compris si les couleurs occupent plusieurs lignes. Le déplacement fonctionne aussi au tactile ; au clavier, utiliser les flèches gauche/droite sur une poignée (Début/Fin pour les extrémités). Le nouvel ordre est appliqué à l’aperçu JSON, au nuancier, à la liste HEX et au code de configuration seulement après le dépôt. Un dépôt à l’extérieur ou Échap annule le déplacement.
+
+Le pied fixe des Paramètres garde **Réinitialiser** à gauche et un bouton de copie de la configuration à droite. Cliquer sur son URL tronquée ou son icône copie le lien complet. Des ombres discrètes en haut et en bas de Source, des Paramètres et du JSON signalent le contenu hors de la zone visible ; elles disparaissent en fondu à la butée correspondante. En thème clair, le titre et les contrôles utilisent un accent plus clair que les petits textes, avec un contraste adapté à chaque usage.
 
 Le bouton **Aléatoire** remplace les couleurs par le **même nombre de teintes pastel**. Il choisit un offset et un pas de hue de base sur une échelle cyclique de 0 à 255, puis applique ce pas à chaque couleur modulo 255. Le pas est humanisé à chaque étape tout en restant entre 24 et 127 : les hues peuvent se répéter et ne sont pas forcés à couvrir tout le cercle, mais deux couleurs successives ne deviennent pas trop proches. La saturation (base 44 à 84 %, variation de ±11 %) et la luminosité (base 73 à 90 %, variation de ±6 %) ont aussi de petites variations par couleur. L’aperçu, la liste HEX et le lien de configuration se mettent à jour ensemble ; les autres réglages ne changent pas.
 
@@ -82,7 +84,7 @@ Les intensités personnalisées sont enregistrées dans le lien au format **JP10
 
 ### Ouvrir ses réglages sur un autre appareil
 
-L’adresse d’accueil ouvre l’éditeur avec les réglages par défaut. En haut de **Paramètres → Votre configuration**, le lien reprend vos choix. **Ouvrir en plein écran par défaut** est coché pour les nouvelles configurations ; décochez cette option pour créer un lien qui ouvre la disposition normale. Les liens de configuration existants conservent leur mode d’ouverture. Cliquez sur **Copier** pour enregistrer le lien dans vos favoris ou le coller dans le navigateur d’un autre appareil. Cliquez directement sur le lien pour l’essayer dans un nouvel onglet.
+L’adresse d’accueil ouvre l’éditeur avec les réglages par défaut. En haut de **Paramètres → Partager votre configuration**, le lien reprend vos choix. **Ouvrir le lien en plein écran** est coché pour les nouvelles configurations ; décochez cette option pour créer un lien qui ouvre la disposition normale. Les liens de configuration existants conservent leur mode d’ouverture. Cliquez sur **Copier** pour enregistrer le lien dans vos favoris ou le coller dans le navigateur d’un autre appareil. Cliquez directement sur le lien pour l’essayer dans un nouvel onglet.
 
 Le lien utilise l’adresse d’accueil et la case ajoute `?fullscreen=1`. Une personnalisation ajoute le fragment compact `#config=JP8.…`. Les valeurs et les couleurs RVB exactes sont regroupées dans des caractères compatibles avec les URL, en omettant les valeurs par défaut lorsque cela réduit la taille. L’encodage et la restauration se font dans le navigateur, sans raccourcisseur externe, stockage serveur ni requête réseau pour les réglages. Le navigateur vérifie une somme de contrôle. Les anciens liens JP1 à JP7 restent lisibles ; les nouveaux liens copiés utilisent JP8 à JP13 selon les réglages choisis. JP12 permet un arrondi de 0 ou 1 px ; JP13 mémorise les réglages de profondeur désactivés, sans modifier le format des anciens liens. Un code invalide à l’ouverture charge les réglages par défaut et affiche un message.
 
@@ -90,7 +92,7 @@ Le lien contient les réglages visuels, le niveau maximal, la visibilité du pan
 
 ## Plein écran de l’éditeur
 
-Le bouton d’agrandissement dans l’en-tête du JSON active un mode plein écran **dans la page**. L’éditeur occupe toute la surface disponible. **Ouvrir le panneau** donne accès aux onglets Source et Paramètres sans quitter le plein écran. Cliquer à nouveau sur le bouton d’agrandissement ou appuyer sur **Échap** restaure le panneau et le défilement précédents. La case de **Votre configuration** détermine le mode à l’ouverture du lien.
+Le bouton d’agrandissement dans l’en-tête du JSON active un mode plein écran **dans la page**. L’éditeur occupe toute la surface disponible. **Ouvrir le panneau** donne accès aux onglets Source et Paramètres sans quitter le plein écran. Cliquer à nouveau sur le bouton d’agrandissement ou appuyer sur **Échap** restaure le panneau et le défilement précédents. La case de **Partager votre configuration** détermine le mode à l’ouverture du lien.
 
 ## Replis
 

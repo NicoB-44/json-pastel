@@ -41,7 +41,9 @@ The default theme is dark. The header button cycles through dark, light, and sys
 
 The left panel has two tabs: **Source** for the JSON and **Settings** for its appearance. Settings scroll independently while the preview stays visible. Switching tabs preserves their scroll positions and the preview width. The tabs remain accessible at the top; use the left/right arrows, Home or End to switch with the keyboard. On narrow screens the panel sits above the preview. Both tabs also work in full screen.
 
-**Your configuration** appears first, followed by Palette, Depth, Shadows and gradients, Display, and Syntax highlighting. **Reset** restores defaults without changing whether the side panel is open. The guided tour opens the appropriate tab at each step and restores your previous view when it ends.
+**Share your configuration** appears first, followed by Palette, Depth, Shadows and gradients, Display, and Syntax highlighting. **Reset** restores defaults without changing whether the side panel is open. The guided tour opens the appropriate tab at each step and restores your previous view when it ends.
+
+The fixed Settings footer keeps **Reset** on the left and a configuration-copy button on the right. Clicking either its truncated URL or its icon copies the complete link. Subtle shadows at the top and bottom of Source, Settings and the JSON preview indicate content beyond the visible area; they fade away at the corresponding scroll limit. In the light theme, headings and controls use a lighter palette accent than small text, while preserving readable contrast.
 
 ### Palette and intensity
 
@@ -75,7 +77,7 @@ Custom intensities use **JP10** links; custom blur uses **JP11**, even when shad
 
 ### Use a configuration on another device
 
-The base address opens the default editor configuration. At the top of **Settings → Your configuration**, **Open in full screen by default** is checked for new configurations. Uncheck it to create a link that opens in the normal layout. Existing configuration links retain their opening mode. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
+The base address opens the default editor configuration. At the top of **Settings → Share your configuration**, **Open the link in full screen** is checked for new configurations. Uncheck it to create a link that opens in the normal layout. Existing configuration links retain their opening mode. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
 
 The checkbox adds `?fullscreen=1`. Customized settings add a compact `#config=JP8.…` fragment. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8 through JP13 depending on the selected settings. JP12 supports a radius of 0 or 1 px; JP13 retains disabled depth adjustments without changing older link formats. An invalid code displays a message and loads the defaults.
 
@@ -83,7 +85,7 @@ The link includes visual settings, maximum depth, source-panel visibility, and m
 
 ## Full screen
 
-The expand button in the preview header makes the editor fill the page. Use **Open side panel** to access either Source or Settings while staying in full screen. Click expand again or press **Esc** to restore the previous panel layout and scroll position. The checkbox in **Your configuration** controls how its link opens.
+The expand button in the preview header makes the editor fill the page. Use **Open side panel** to access either Source or Settings while staying in full screen. Click expand again or press **Esc** to restore the previous panel layout and scroll position. The checkbox in **Share your configuration** controls how its link opens.
 
 ## Search and folding
 
