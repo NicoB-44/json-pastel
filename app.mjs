@@ -25,6 +25,40 @@ const menu = $("export-menu");
 const maxLevelInput = $("max-level");
 const mobileLayout = window.matchMedia("(max-width: 700px)");
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+const scrollCuePanels = [
+  { panel: $("source-panel"), scrollers: [input, $("settings")], active: () => $("settings-view").hidden ? input : $("settings") },
+  { panel: document.querySelector(".preview-panel"), scrollers: [$("preview-scroll")], active: () => $("preview-scroll") },
+];
+let scrollCueFrame;
+function scheduleScrollCues() {
+  if (scrollCueFrame) return;
+  scrollCueFrame = requestAnimationFrame(() => {
+    scrollCueFrame = null;
+    for (const { panel, active } of scrollCuePanels) {
+      const scroller = active();
+      const visible = scroller.clientHeight > 0;
+      const remaining = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+      const bounds = scroller.getBoundingClientRect();
+      const panelBounds = panel.getBoundingClientRect();
+      panel.classList.toggle("has-more-above", visible && scroller.scrollTop > 1);
+      panel.classList.toggle("has-more-below", visible && remaining > 1);
+      panel.style.setProperty("--scroll-cue-top", `${bounds.top - panelBounds.top}px`);
+      panel.style.setProperty("--scroll-cue-bottom", `${panelBounds.bottom - bounds.top - scroller.clientHeight}px`);
+      panel.style.setProperty("--scrollbar-gutter", `${scroller.offsetWidth - scroller.clientWidth}px`);
+    }
+  });
+}
+const scrollCueResize = new ResizeObserver(scheduleScrollCues);
+for (const { scrollers } of scrollCuePanels) {
+  for (const scroller of scrollers) {
+    scroller.addEventListener("scroll", scheduleScrollCues, { passive: true });
+    scrollCueResize.observe(scroller);
+  }
+}
+// Content resizing also covers folding animations, filtering and error messages.
+for (const content of $("preview-scroll").children) scrollCueResize.observe(content);
+scrollCueResize.observe(document.querySelector(".settings-content"));
+input.addEventListener("input", scheduleScrollCues);
 let config = freshConfig();
 let themeMode = "dark";
 let theme = "dark";
@@ -224,6 +258,7 @@ function updateSize(source) {
 }
 
 function update({ loadedDocument = false } = {}) {
+  scheduleScrollCues();
   clearTimeout(formatTimer);
   const source = input.value;
   const empty = source.trim().length === 0;
@@ -311,6 +346,7 @@ function updateConfigLink() {
   const link = $("config-link");
   link.href = url.href;
   link.textContent = url.href;
+  $("config-footer-url").textContent = url.href;
 }
 
 function fieldError(id, message = "") {
@@ -323,6 +359,7 @@ function updatePalettePreview() {
   const style = document.documentElement.style;
   style.setProperty("--accent", accent.fill);
   style.setProperty("--accent-ink-light", accent.lightInk);
+  style.setProperty("--accent-ui-light", accent.lightAccent);
   style.setProperty("--accent-ink-dark", accent.darkInk);
   for (const id of ["hero-palette", "palette-preview"]) {
     $(id).replaceChildren(...config.palette.map((color) => {
@@ -657,9 +694,10 @@ function setSidebarMode(mode, focusTab = false) {
     tab.tabIndex = active ? 0 : -1;
   }
   $("source-view").hidden = mode !== "source";
-  $("settings").hidden = mode !== "settings";
+  $("settings-view").hidden = mode !== "settings";
   if (mode === "source") input.scrollTop = sidebarScroll.source;
   else $("settings").scrollTop = sidebarScroll.settings;
+  scheduleScrollCues();
   if (focusTab) $(`${mode}-tab`).focus({ preventScroll: true });
 }
 
@@ -1285,17 +1323,21 @@ function loadConfiguration(value) {
 $("link-fullscreen").addEventListener("change", updateConfigLink);
 let copyFeedbackTimer;
 function showCopyFeedback(copied) {
-  const button = $("copy-config");
-  button.classList.toggle("copied", copied);
-  button.title = t(copied ? "Configuration link copied." : "Copy configuration link");
-  button.setAttribute("aria-label", button.title);
+  for (const id of ["copy-config", "copy-config-footer"]) {
+    const button = $(id);
+    button.classList.toggle("copied", copied);
+    button.title = t(copied ? "Configuration link copied." : "Copy configuration link");
+    button.setAttribute("aria-label", button.title);
+  }
 }
-$("copy-config").addEventListener("click", async () => {
+async function copyConfigurationLink() {
   const copied = await copySetting($("config-link").href, "Configuration link copied.", "config-error");
   clearTimeout(copyFeedbackTimer);
   showCopyFeedback(copied);
   if (copied) copyFeedbackTimer = setTimeout(() => showCopyFeedback(false), 2200);
-});
+}
+$("copy-config").addEventListener("click", copyConfigurationLink);
+$("copy-config-footer").addEventListener("click", copyConfigurationLink);
 $("reset-settings").addEventListener("click", () => {
   pendingView = null;
   $("link-fullscreen").checked = true;

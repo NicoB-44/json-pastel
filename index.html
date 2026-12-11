@@ -63,7 +63,7 @@
             <div class="panel-toolbar sidebar-toolbar">
               <div id="sidebar-tabs" class="sidebar-tabs" role="tablist" aria-label="Side panel">
                 <button id="source-tab" type="button" role="tab" aria-selected="true" aria-controls="source-view">Source</button>
-                <button id="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings" tabindex="-1">Settings</button>
+                <button id="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-view" tabindex="-1">Settings</button>
               </div>
             </div>
             <div id="source-view" class="source-view" role="tabpanel" aria-labelledby="source-tab">
@@ -84,12 +84,9 @@
                 <span id="input-size">0 bytes</span>
               </div>
             </div>
-            <section id="settings" class="settings" role="tabpanel" aria-labelledby="settings-tab" tabindex="0" hidden>
-              <div class="settings-heading">
-                <h2 id="settings-title" class="settings-title">Settings</h2>
-              </div>
+            <section id="settings-view" class="settings-view" role="tabpanel" aria-labelledby="settings-tab" hidden>
+              <div id="settings" class="settings" tabindex="0" aria-labelledby="settings-tab">
               <div class="settings-content">
-              <button id="reset-settings" class="button secondary" type="button" aria-label="Reset all settings" title="Reset all settings">Reset</button>
               <div class="settings-card config-card">
                 <div class="config-card-header">
                   <div class="setting-heading">
@@ -257,6 +254,14 @@
                 </div>
                 </div>
               </div>
+              </div>
+              </div>
+              <div class="settings-footer">
+                <button id="reset-settings" class="text-button" type="button" aria-label="Reset all settings" title="Reset all settings">Reset</button>
+                <button id="copy-config-footer" class="text-button footer-config" type="button" aria-label="Copy configuration link" title="Copy configuration link">
+                  <span id="config-footer-url"></span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
               </div>
             </section>
           </div>
