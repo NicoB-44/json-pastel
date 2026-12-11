@@ -22,7 +22,7 @@ export function buildSurfaces(lines) {
       if (previous) previous.end = index;
       surface.zones.push({ path: line.path, start: index, end: index,
         background: line.background, gradientEnd: line.gradientEnd ?? line.background,
-        colored: Boolean(line.colored) });
+        colored: Boolean(line.colored), shadowed: Boolean(line.shadowed ?? line.colored) });
     }
   });
   while (active.length) finish(lines.length);
@@ -38,7 +38,7 @@ export function surfaceMarkup(surfaces, settings) {
     const height = (surface.end - surface.start) * settings.lineHeight;
     const radius = settings.roundedLines ? Math.min(settings.cornerRadius, settings.lineHeight / 2, height / 2) : 0;
     const corners = radius ? `border-top-left-radius:${radius}px;border-bottom-left-radius:${radius}px;border-top-right-radius:${radius}px;border-bottom-right-radius:${radius}px;` : "";
-    const shadow = shadowAmount > 0 && surface.zones.some(zone => zone.colored)
+    const shadow = shadowAmount > 0 && surface.zones.some(zone => zone.shadowed)
       ? `box-shadow:0 0 ${settings.shadowBlur ?? 6}px rgb(0 0 0 / ${24 * shadowAmount}%);` : "";
     const zones = surface.zones.map(zone => {
       const gradient = gradientAmount > 0 && zone.colored
@@ -80,7 +80,7 @@ export function paintSurfaceCanvas(context, surfaces, settings, { x, y, width, c
     context.lineTo(left, top + radius);
     if (radius) context.arcTo(left, top, left + radius, top, radius);
     context.closePath();
-    if (shadowAmount > 0 && surface.zones.some(zone => zone.colored)) {
+    if (shadowAmount > 0 && surface.zones.some(zone => zone.shadowed)) {
       context.shadowColor = `rgb(0 0 0 / ${24 * shadowAmount}%)`;
       // Canvas shadows use device pixels, independently of the drawing transform.
       const scale = Math.abs(context.getTransform().a);

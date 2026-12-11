@@ -605,14 +605,26 @@ function updateEffectControls() {
 function updateIntensityRanges() {
   document.querySelectorAll("[data-intensity-range]").forEach((range) => {
     const key = range.dataset.intensityRange;
+    const enabled = config[`${key}Enabled`];
+    $(`${key}-enabled`).checked = enabled;
+    range.setAttribute("aria-disabled", String(!enabled));
+    const min = Number($(`${key}Start`).min);
     const max = Number($(`${key}Start`).max);
     const values = ["start", "end"].map((endpoint) => {
-      const value = config[`${key}${endpoint[0].toUpperCase()}${endpoint.slice(1)}`];
+      const configKey = `${key}${endpoint[0].toUpperCase()}${endpoint.slice(1)}`;
+      const value = config[configKey];
+      $(configKey).disabled = !enabled;
+      if (!enabled) {
+        $(configKey).value = String(value);
+        $(configKey).removeAttribute("aria-invalid");
+      }
       const thumb = range.querySelector(`[data-intensity-endpoint="${endpoint}"]`);
-      thumb.style.setProperty("--position", `${value / max * 100}%`);
+      thumb.setAttribute("aria-disabled", String(!enabled));
+      thumb.tabIndex = enabled ? 0 : -1;
+      thumb.style.setProperty("--position", `${(value - min) / (max - min) * 100}%`);
       thumb.setAttribute("aria-valuenow", String(value));
       thumb.setAttribute("aria-valuetext", t("{n}% — {endpoint}", { n: value, endpoint: t(endpoint === "start" ? "Start" : "End") }));
-      return value / max * 100;
+      return (value - min) / (max - min) * 100;
     });
     range.style.setProperty("--fill-start", `${Math.min(...values)}%`);
     range.style.setProperty("--fill-width", `${Math.abs(values[1] - values[0])}%`);
@@ -1000,6 +1012,14 @@ document.addEventListener("keydown", (event) => {
   }
 });
 document.querySelectorAll("[data-config-number]").forEach((field) => {
+  if (["brightnessStart", "brightnessEnd"].includes(field.dataset.configNumber)) {
+    field.addEventListener("change", () => {
+      // Allow intermediate digits while typing (e.g. 2 → 25 → 250), then
+      // display the normalized endpoint when the edit is committed.
+      const value = field.valueAsNumber;
+      if (Number.isInteger(value) && value >= 0 && value < 50) field.value = String(config[field.dataset.configNumber]);
+    });
+  }
   field.addEventListener("input", () => {
     const key = field.dataset.configNumber;
     const errorId = ["shadowIntensity", "gradientIntensity", "shadowBlur"].includes(key) ? "effects-error"
@@ -1025,13 +1045,15 @@ document.querySelectorAll("[data-effect-range]").forEach((range) => {
 });
 document.querySelectorAll("[data-intensity-range]").forEach((range) => {
   const key = range.dataset.intensityRange;
+  const min = Number($(`${key}Start`).min);
   const max = Number($(`${key}Start`).max);
   const valueAtPointer = (event) => {
     const bounds = range.querySelector(".dual-range-lane").getBoundingClientRect();
-    if (!bounds.width) return 0;
-    return Math.max(0, Math.min(max, Math.round((event.clientX - bounds.left) / bounds.width * max)));
+    if (!bounds.width) return min;
+    return Math.max(min, Math.min(max, Math.round(min + (event.clientX - bounds.left) / bounds.width * (max - min))));
   };
   const setValue = (thumb, value) => {
+    if (!config[`${key}Enabled`]) return;
     const endpoint = thumb.dataset.intensityEndpoint;
     const configKey = `${key}${endpoint[0].toUpperCase()}${endpoint.slice(1)}`;
     if (config[configKey] === value) return;
@@ -1042,6 +1064,7 @@ document.querySelectorAll("[data-intensity-range]").forEach((range) => {
     settingsChanged();
   };
   range.addEventListener("pointerdown", (event) => {
+    if (!config[`${key}Enabled`]) return;
     let thumb = event.target.closest("[data-intensity-endpoint]");
     const value = valueAtPointer(event);
     if (!thumb) {
@@ -1065,6 +1088,7 @@ document.querySelectorAll("[data-intensity-range]").forEach((range) => {
     });
   }
   range.addEventListener("keydown", (event) => {
+    if (!config[`${key}Enabled`]) return;
     const thumb = event.target.closest("[data-intensity-endpoint]");
     if (!thumb) return;
     const current = Number(thumb.getAttribute("aria-valuenow"));
@@ -1073,11 +1097,18 @@ document.querySelectorAll("[data-intensity-range]").forEach((range) => {
     else if (event.key === "ArrowRight" || event.key === "ArrowUp") value = current + 1;
     else if (event.key === "PageDown") value = current - 10;
     else if (event.key === "PageUp") value = current + 10;
-    else if (event.key === "Home") value = 0;
+    else if (event.key === "Home") value = min;
     else if (event.key === "End") value = max;
     else return;
     event.preventDefault();
-    setValue(thumb, Math.max(0, Math.min(max, value)));
+    setValue(thumb, Math.max(min, Math.min(max, value)));
+  });
+});
+document.querySelectorAll("[data-depth-toggle]").forEach((checkbox) => {
+  checkbox.addEventListener("change", () => {
+    config = validateConfig({ ...currentConfig(), [`${checkbox.dataset.depthToggle}Enabled`]: checkbox.checked });
+    fieldError("intensity-error");
+    settingsChanged();
   });
 });
 document.querySelector(".palette-mode").addEventListener("change", (event) => {

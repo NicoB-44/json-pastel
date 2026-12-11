@@ -31,7 +31,8 @@ const JP7_DEFAULTS = {
   },
 };
 
-export const DEFAULT_CONFIG = { ...structuredClone(JP7_DEFAULTS), autoMinimize: false, levelShadows: false, radialGradients: false, shadowIntensity: 100, gradientIntensity: 100, shadowBlur: 6 };
+export const DEFAULT_CONFIG = { ...structuredClone(JP7_DEFAULTS), autoMinimize: false, levelShadows: false, radialGradients: false, shadowIntensity: 100, gradientIntensity: 100, shadowBlur: 6,
+  saturationEnabled: true, brightnessEnabled: true, transparencyEnabled: true };
 export const freshConfig = () => structuredClone(DEFAULT_CONFIG);
 
 export function normalizeHex(value) {
@@ -96,6 +97,9 @@ export function validateConfig(value) {
   }
   // Full configuration codes created before these settings omit them.
   value = {
+    saturationEnabled: true,
+    brightnessEnabled: true,
+    transparencyEnabled: true,
     shadowBlur: 6,
     shadowIntensity: 100,
     gradientIntensity: 100,
@@ -118,15 +122,20 @@ export function validateConfig(value) {
   }
   const config = { ...value, palette: value.palette.map(normalizeHex) };
   if (!["interpolated", "alternating"].includes(config.paletteMode)) throw new Error("Invalid palette mode.");
-  if ([config.neutralSingleLevels, config.levelShadows, config.radialGradients].some(value => typeof value !== "boolean")) throw new Error("Invalid display settings.");
+  if ([config.neutralSingleLevels, config.levelShadows, config.radialGradients, config.saturationEnabled, config.brightnessEnabled, config.transparencyEnabled].some(value => typeof value !== "boolean")) throw new Error("Invalid display settings.");
   // Retain the field in older link formats, but always apply neutral leading levels.
   config.neutralSingleLevels = true;
   if (typeof config.hierarchicalColors !== "boolean") throw new Error("Hierarchical colors must be enabled or disabled.");
   if (!["dynamic", "consistent"].includes(config.depthMode)) throw new Error("Depth mode must be dynamic or consistent.");
   config.depthMode = "consistent";
+  // Keep the published bit layouts intact; normalize older 0–49% endpoints
+  // after decoding, including values saved while brightness was disabled.
+  for (const key of ["brightnessStart", "brightnessEnd"]) {
+    if (Number.isInteger(config[key]) && config[key] >= 0 && config[key] < 50) config[key] = 50;
+  }
   const ranges = {
     saturationStart: [0, 250], saturationEnd: [0, 250],
-    brightnessStart: [0, 250], brightnessEnd: [0, 250],
+    brightnessStart: [50, 250], brightnessEnd: [50, 250],
     transparencyStart: [0, 100], transparencyEnd: [0, 100],
     shadowIntensity: [0, 100], gradientIntensity: [0, 100],
     shadowBlur: [1, 24],
@@ -201,6 +210,9 @@ const JP11_DEFAULTS = { ...structuredClone(JP10_DEFAULTS), shadowBlur: 6 };
 // JP12 extends the radius to 0–12 without changing the offset in older links.
 const JP12_FIELDS = JP11_FIELDS.map(field => field[0] === "cornerRadius" ? ["cornerRadius", 4, 0] : field);
 const JP12_DEFAULTS = { ...structuredClone(JP11_DEFAULTS), autoMinimize: false };
+// JP13 adds optional depth adjustments while retaining all saved endpoints.
+const JP13_FIELDS = [...JP12_FIELDS, ...["saturationEnabled", "brightnessEnabled", "transparencyEnabled"].map(key => [key, 1, [false, true]])];
+const JP13_DEFAULTS = { ...structuredClone(JP12_DEFAULTS), saturationEnabled: true, brightnessEnabled: true, transparencyEnabled: true };
 const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
 
 // Pack directly into URL-safe six-bit characters without JSON or byte padding.
@@ -339,8 +351,10 @@ export function encodeConfig(value) {
   const intensities = config.shadowIntensity !== 100 || config.gradientIntensity !== 100;
   const blur = config.shadowBlur !== 6;
   const smallRadius = config.cornerRadius < 2;
-  const version = smallRadius ? "JP12" : blur ? "JP11" : intensities ? "JP10" : effects ? "JP9" : "JP8";
-  const payload = smallRadius ? encodeCompact(config, JP12_FIELDS, JP12_DEFAULTS)
+  const disabledDepth = !config.saturationEnabled || !config.brightnessEnabled || !config.transparencyEnabled;
+  const version = disabledDepth ? "JP13" : smallRadius ? "JP12" : blur ? "JP11" : intensities ? "JP10" : effects ? "JP9" : "JP8";
+  const payload = disabledDepth ? encodeCompact(config, JP13_FIELDS, JP13_DEFAULTS)
+    : smallRadius ? encodeCompact(config, JP12_FIELDS, JP12_DEFAULTS)
     : blur ? encodeCompact(config, JP11_FIELDS, JP11_DEFAULTS)
     : intensities ? encodeCompact(config, JP10_FIELDS, JP10_DEFAULTS)
     : effects ? encodeCompact(config, JP9_FIELDS, JP9_DEFAULTS) : encodeCompact(config);
@@ -349,8 +363,9 @@ export function encodeConfig(value) {
 
 export function decodeConfig(token) {
   if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Configuration code is too long or invalid.");
-  const match = /^JP(12|11|10|[1-9])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
+  const match = /^JP(13|12|11|10|[1-9])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
   if (!match || checksum((Number(match[1]) >= 8 ? `JP${match[1]}.` : "") + match[2]) !== match[3]) throw new Error("Invalid or incomplete configuration code.");
+  if (match[1] === "13") return decodeCompact(match[2], JP13_FIELDS, JP13_DEFAULTS);
   if (match[1] === "12") return decodeCompact(match[2], JP12_FIELDS, JP12_DEFAULTS);
   if (match[1] === "11") return decodeCompact(match[2], JP11_FIELDS, JP11_DEFAULTS);
   if (match[1] === "10") return decodeCompact(match[2], JP10_FIELDS, JP10_DEFAULTS);
