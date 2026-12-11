@@ -12,6 +12,10 @@ In the source field, **Tab** inserts one indentation step. **Shift+Tab** moves t
 
 English is the initial language. Select **EN / FR** in the header to change languages while editing. The browser remembers the choice when storage is available. The URL parameters `lang=en` and `lang=fr` override that preference. An explicit language selection carries over into the configuration link.
 
+## Hover paths
+
+Hover a key or value in the formatted preview to show its path in the center of the preview footer. Array items start at **#1** and retain their original positions during search. Visible parent keys, the current key and its value turn white with a subtle glow in the dark theme and become darker in the light theme, without changing text width. Long paths are shortened. Hover state ends immediately when the pointer leaves a key or value, including over whitespace, punctuation, and the preview footer. A 120 ms visual transition smooths appearance and disappearance without a retention delay; it is disabled when reduced motion is requested. This feedback belongs to the preview and is not included in exports.
+
 ## How the colors work
 
 The default palette is `#F7C8D8`, `#FAD7F0`, `#CFE6FF`, `#D7F7F0`, and `#FFF1C9`. Text and indentation use a neutral background slightly darker than the line numbers and fold controls area. This background remains visible when hierarchical colors are off.
@@ -85,7 +89,7 @@ Search is a case-insensitive literal match across the complete document, includi
 
 Enter a whole number under **Depth** or use **− / +**, from 0 to the document’s actual depth. The root is level 0. Nonempty containers at or below the selected level expand. Deeper containers appear as `{ … }` or `[ … ]`. Simple values and empty containers stay visible.
 
-Use the arrow on any nonempty container to override its fold state, including by keyboard. Expanding one branch beyond the maximum affects that branch only. Its children still follow the depth limit or their own overrides. Folding and reopening a parent preserves its children’s overrides, as does changing the theme.
+Use the arrow on any nonempty container to override its fold state, including by keyboard. In the preview, clicking the `…` in a folded container also expands it; this button supports Enter and Space as well. Expanding one branch beyond the maximum affects that branch only. Its children still follow the depth limit or their own overrides. Folding and reopening a parent preserves its children’s overrides, as does changing the theme.
 
 In the editor, folding and depth changes use a short animation to help you keep your place. Repeated actions redirect the movement without waiting. Large views use a lighter effect, and the system preference for reduced motion disables these animations.
 

@@ -8,6 +8,7 @@ import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConf
 import { deriveAccent } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
 import { createFoldMotion } from "./fold-motion.mjs";
+import { createBreadcrumb } from "./breadcrumb.mjs";
 
 const $ = (id) => document.getElementById(id);
 const input = $("json-input");
@@ -28,6 +29,7 @@ let config = freshConfig();
 let themeMode = "dark";
 let theme = "dark";
 let tree = null;
+const breadcrumb = createBreadcrumb(preview, $("json-breadcrumb"), () => tree, () => t("root"));
 let model = null;
 let fullModel = null;
 let maxLevel = null;
@@ -94,6 +96,7 @@ function updateSearchControl() {
 }
 
 function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
+  breadcrumb.reset();
   if (!tree || !model || !fullModel) {
     replacePreview(document.createDocumentFragment(), [], config);
     $("search-count").hidden = true;
@@ -147,7 +150,30 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     line.tokens.forEach((token) => {
       const span = document.createElement("span");
       span.textContent = token.text;
-      span.style.color = token.color;
+      if (token.type === "key") {
+        span.className = "json-key";
+        span.style.setProperty("--token-color", token.color);
+        breadcrumb.registerKey(line.path, span);
+      } else if (token.type !== "punctuation" || /^[{\[]/.test(token.text)) {
+        span.className = "json-value";
+        span.style.setProperty("--token-color", token.color);
+        breadcrumb.registerValue(line.path, span);
+      } else span.style.color = token.color;
+      if (token.type !== "punctuation") {
+        span.dataset.jsonPath = line.path;
+      }
+      if (line.kind === "collapsed" && token.type === "punctuation" && token.text.includes("…") && !searching) {
+        const [open, close] = token.text.split("…");
+        const expand = document.createElement("button");
+        expand.type = "button";
+        expand.className = "fold-ellipsis";
+        expand.dataset.expandPath = line.path;
+        expand.setAttribute("aria-expanded", "false");
+        expand.setAttribute("aria-label", gutter.firstElementChild.getAttribute("aria-label"));
+        expand.title = expand.getAttribute("aria-label");
+        expand.textContent = "…";
+        span.replaceChildren(document.createTextNode(open), expand, document.createTextNode(close));
+      }
       surface.append(span);
     });
     code.append(surface);
@@ -924,9 +950,9 @@ maxLevelInput.addEventListener("change", () => {
 $("depth-minus").addEventListener("click", () => setMaxLevel(maxLevel - 1));
 $("depth-plus").addEventListener("click", () => setMaxLevel(maxLevel + 1));
 preview.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-collapse-path]");
+  const button = event.target.closest("[data-collapse-path], [data-expand-path]");
   if (!button || !tree) return;
-  const path = button.dataset.collapsePath;
+  const path = button.dataset.collapsePath ?? button.dataset.expandPath;
   const scrollTop = $("preview-scroll").scrollTop;
   collapsed.set(path, button.getAttribute("aria-expanded") === "true");
   render({ rebuildFullModel: false, animateFolds: true });
