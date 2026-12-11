@@ -36,6 +36,8 @@ const defaultCode = encodeConfig(freshConfig());
 let pendingView = null;
 let pastePending = false;
 let sourceHidden = false;
+let sidebarMode = "source";
+const sidebarScroll = { source: 0, settings: 0 };
 let paletteDrag = null;
 let paletteTouch = null;
 let workspaceFullscreen = false;
@@ -458,6 +460,7 @@ let helpCloseTimer;
 function closeHelp() {
   clearTimeout(helpCloseTimer);
   if (!activeHelp) return;
+  if (activeHelp.tip.matches(":popover-open")) activeHelp.tip.hidePopover();
   activeHelp.tip.hidden = true;
   activeHelp.button.setAttribute("aria-expanded", "false");
   activeHelp = null;
@@ -469,7 +472,8 @@ function positionHelp() {
   const box = button.getBoundingClientRect();
   const margin = 12;
   const ceiling = document.querySelector(".topbar").getBoundingClientRect().bottom;
-  if (!box.width || box.bottom <= ceiling || box.top >= innerHeight) return closeHelp();
+  const settingsBounds = $("settings").getBoundingClientRect();
+  if (!box.width || box.bottom <= Math.max(ceiling, settingsBounds.top) || box.top >= Math.min(innerHeight, settingsBounds.bottom)) return closeHelp();
   const below = innerHeight - box.bottom - margin;
   const above = box.top - ceiling - margin;
   const flip = tip.scrollHeight + 2 > below && above > below;
@@ -491,12 +495,14 @@ function showHelp(button, pinned = false) {
   activeHelp = { button, tip, pinned };
   button.setAttribute("aria-expanded", "true");
   tip.hidden = false;
+  tip.showPopover?.();
   tip.scrollTop = 0;
   positionHelp();
 }
 
 for (const button of document.querySelectorAll(".help-trigger")) {
   const tip = $(button.getAttribute("aria-describedby"));
+  tip.setAttribute("popover", "manual");
   button.setAttribute("aria-expanded", "false");
   button.addEventListener("pointerenter", event => {
     if (event.pointerType === "mouse" && !activeHelp?.pinned) showHelp(button);
@@ -529,18 +535,18 @@ document.addEventListener("pointerdown", event => {
 });
 window.addEventListener("resize", positionHelp);
 window.addEventListener("scroll", positionHelp, { passive: true });
+$("settings").addEventListener("scroll", positionHelp, { passive: true });
 
 function renderSettings() {
   renderPaletteEditor();
   document.querySelector(`input[name="palette-mode"][value="${config.paletteMode}"]`).checked = true;
-  $("neutral-single-levels").checked = config.neutralSingleLevels;
   document.querySelectorAll("[data-config-number]").forEach((field) => {
-    field.value = String(config[field.dataset.configNumber]);
+    const key = field.dataset.configNumber;
+    field.value = String(key === "cornerRadius" && !config.roundedLines ? 0 : config[key]);
     field.removeAttribute("aria-invalid");
   });
   updateIntensityRanges();
   $("auto-minimize").checked = config.autoMinimize;
-  $("rounded-lines").checked = config.roundedLines;
   $("level-shadows").checked = config.levelShadows;
   $("radial-gradients").checked = config.radialGradients;
   updateEffectControls();
@@ -597,14 +603,43 @@ function settingsChanged({ palette = false } = {}) {
   updateConfigLink();
 }
 
+function setSidebarMode(mode, focusTab = false) {
+  closeHelp();
+  sidebarScroll[sidebarMode] = sidebarMode === "source" ? input.scrollTop : $("settings").scrollTop;
+  sidebarMode = mode;
+  for (const name of ["source", "settings"]) {
+    const active = name === mode;
+    const tab = $(`${name}-tab`);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+  }
+  $("source-view").hidden = mode !== "source";
+  $("settings").hidden = mode !== "settings";
+  if (mode === "source") input.scrollTop = sidebarScroll.source;
+  else $("settings").scrollTop = sidebarScroll.settings;
+  if (focusTab) $(`${mode}-tab`).focus({ preventScroll: true });
+}
+
+for (const mode of ["source", "settings"]) {
+  $(`${mode}-tab`).addEventListener("click", () => setSidebarMode(mode));
+}
+$("sidebar-tabs").addEventListener("keydown", (event) => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const mode = event.key === "Home" ? "source" : event.key === "End" ? "settings"
+    : sidebarMode === "source" ? "settings" : "source";
+  setSidebarMode(mode, true);
+});
+
 function applySourcePanelVisibility(hidden, focusInput = false) {
+  closeHelp();
   const panel = $("source-panel");
   const focusInPanel = panel.contains(document.activeElement);
   $("workspace").classList.toggle("source-hidden", hidden);
   panel.inert = hidden;
   panel.setAttribute("aria-hidden", String(hidden));
   $("source-toggle").setAttribute("aria-expanded", String(!hidden));
-  const label = t(hidden ? "Edit JSON" : "Hide JSON source");
+  const label = t(hidden ? "Open side panel" : "Hide side panel");
   $("source-toggle").setAttribute("aria-label", label);
   $("source-toggle").title = label;
   $("source-toggle").innerHTML = hidden
@@ -617,7 +652,10 @@ function applySourcePanelVisibility(hidden, focusInput = false) {
     $("source-toggle").append(caption);
   }
   if (hidden && focusInPanel) $("source-toggle").focus({ preventScroll: true });
-  if (!hidden && focusInput) input.focus({ preventScroll: true });
+  if (!hidden && focusInput) {
+    const target = sidebarMode === "source" ? input : $("settings-tab");
+    target.focus({ preventScroll: true });
+  }
 }
 
 function setSourceHidden(hidden, focusInput = false) {
@@ -825,13 +863,7 @@ $("example").addEventListener("click", () => {
 });
 $("source-toggle").addEventListener("click", () => {
   const hidden = workspaceFullscreen ? fullscreenSourceHidden : sourceHidden;
-  if (mobileLayout.matches && hidden && workspaceFullscreen) {
-    setWorkspaceFullscreen(false);
-    setSourceHidden(false, true);
-    input.scrollIntoView({ block: "center" });
-  } else {
-    setSourceHidden(!hidden, hidden);
-  }
+  setSourceHidden(!hidden, hidden);
 });
 $("workspace-fullscreen").addEventListener("click", () => setWorkspaceFullscreen(!workspaceFullscreen));
 $("search-toggle").addEventListener("click", () => {
@@ -941,7 +973,9 @@ document.querySelectorAll("[data-config-number]").forEach((field) => {
     const errorId = ["shadowIntensity", "gradientIntensity", "shadowBlur"].includes(key) ? "effects-error"
       : ["indent", "fontSize", "lineHeight", "cornerRadius"].includes(key) ? "display-error" : "intensity-error";
     try {
-      config = validateConfig({ ...currentConfig(), [key]: field.valueAsNumber });
+      const changes = { [key]: field.valueAsNumber };
+      if (key === "cornerRadius") changes.roundedLines = field.valueAsNumber > 0;
+      config = validateConfig({ ...currentConfig(), ...changes });
       field.removeAttribute("aria-invalid");
       fieldError(errorId);
       settingsChanged();
@@ -1016,10 +1050,6 @@ document.querySelectorAll("[data-intensity-range]").forEach((range) => {
 });
 document.querySelector(".palette-mode").addEventListener("change", (event) => {
   config.paletteMode = event.target.value;
-  settingsChanged();
-});
-$("neutral-single-levels").addEventListener("change", (event) => {
-  config.neutralSingleLevels = event.target.checked;
   settingsChanged();
 });
 $("palette-editor").addEventListener("dragstart", (event) => {
@@ -1172,10 +1202,6 @@ $("auto-minimize").addEventListener("change", (event) => {
   config.autoMinimize = event.target.checked;
   updateConfigLink();
 });
-$("rounded-lines").addEventListener("change", (event) => {
-  config.roundedLines = event.target.checked;
-  settingsChanged();
-});
 for (const [id, key] of [["level-shadows", "levelShadows"], ["radial-gradients", "radialGradients"]]) {
   $(id).addEventListener("change", (event) => {
     config[key] = event.target.checked;
@@ -1209,7 +1235,7 @@ $("copy-config").addEventListener("click", async () => {
 });
 $("reset-settings").addEventListener("click", () => {
   pendingView = null;
-  $("link-fullscreen").checked = false;
+  $("link-fullscreen").checked = true;
   const reset = freshConfig();
   reset.sourceHidden = sourceHidden;
   loadConfiguration(reset);
@@ -1227,7 +1253,8 @@ function openConfigLink() {
     invalid = true;
   }
   const fullscreen = url.searchParams.get("fullscreen") === "1";
-  $("link-fullscreen").checked = fullscreen;
+  // New configurations default to full-screen links; existing links keep their choice.
+  $("link-fullscreen").checked = fullscreen || (token === null && !url.searchParams.has("fullscreen"));
   // Keep the empty editor accessible until a document can use the linked folds.
   pendingView = !tree && (linked.sourceHidden || linked.collapsed.length)
     ? { sourceHidden: linked.sourceHidden, collapsed: linked.collapsed } : null;
@@ -1243,7 +1270,7 @@ const tourTargets = [
   document.querySelector(".source-area"),
   $("preview-scroll"),
   document.querySelector(".preview-panel .panel-toolbar"),
-  document.querySelector(".settings-heading"),
+  $("sidebar-tabs"),
   document.querySelector(".config-link-row"),
 ];
 const tourSteps = [...tourNote.querySelectorAll("[data-tour-step]")];
@@ -1361,7 +1388,12 @@ function showTourStep(index) {
   $("tour-previous").hidden = index === 0;
   $("tour-next").textContent = t(index === tourSteps.length - 1 ? "Finish" : "Next");
 
-  showTourExample(index === 1 || index === 2);
+  showTourExample(index > 0);
+  setSidebarMode(index >= 3 ? "settings" : "source");
+  if (index >= 3) {
+    const settings = $("settings");
+    settings.scrollTop = 0;
+  }
   tourNote.scrollTop = 0;
   layoutTour();
   title.focus({ preventScroll: true });
@@ -1371,6 +1403,13 @@ function finishTour() {
   if (!tourSnapshot) return;
   const snapshot = tourSnapshot;
   showTourExample(false);
+  setSidebarMode(snapshot.sidebarMode);
+  input.scrollTop = snapshot.sourceScroll;
+  $("settings").scrollTop = snapshot.settingsScroll;
+  sidebarScroll.source = snapshot.sourceScroll;
+  sidebarScroll.settings = snapshot.settingsScroll;
+  $("preview-scroll").scrollTop = snapshot.previewScroll;
+  $("preview-scroll").scrollLeft = snapshot.previewScrollLeft;
   tourSnapshot = null;
   applySourcePanelVisibility(sourceHidden);
   tourDialog.close();
@@ -1391,8 +1430,14 @@ function startTour() {
     scrollX: window.scrollX,
     scrollY: window.scrollY,
     focus: document.activeElement,
+    sidebarMode,
+    sourceScroll: sidebarMode === "source" ? input.scrollTop : sidebarScroll.source,
+    settingsScroll: sidebarMode === "settings" ? $("settings").scrollTop : sidebarScroll.settings,
+    previewScroll: $("preview-scroll").scrollTop,
+    previewScrollLeft: $("preview-scroll").scrollLeft,
   };
   closeMenu();
+  closeHelp();
   document.body.classList.add("tour-active");
   applySourcePanelVisibility(false);
   tourDialog.showModal();

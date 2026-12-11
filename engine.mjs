@@ -233,7 +233,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
   const colors = config.palette.map(hexToHsl);
   const neutral = neutralTextBackground(theme);
   const alternating = config.paletteMode === "alternating";
-  const firstColoredDepth = config.neutralSingleLevels ? countNeutralLevels(root) : 0;
+  const firstColoredDepth = countNeutralLevels(root);
   // With colored root delimiters, the first children still start at intensity zero.
   const intensityStart = Math.max(1, firstColoredDepth);
   const colorHeight = root.height - intensityStart + 1;

@@ -10,7 +10,7 @@ Les réglages, les nuances et les exports en détail.
 
 L’anglais est la langue initiale. Le sélecteur **EN / FR** de l’en-tête garde le document ouvert et mémorise la préférence sur cet appareil lorsque le stockage du navigateur est disponible. Un paramètre `lang=fr` ou `lang=en` dans l’URL a priorité sur cette préférence. Le lien dans **Votre configuration** reprend le choix explicite de langue.
 
-Le bouton **Essayer un exemple** charge une expédition fictive avec des objets, des tableaux et sept niveaux de profondeur (racine au niveau 0). Sur mobile, lorsque la rétraction automatique est activée, l’exemple, un collage valide ou un dépôt de fichier valide ouvrent l’aperçu en plein écran. Touchez **Modifier le JSON** pour reprendre la saisie.
+Le bouton **Essayer un exemple** charge une expédition fictive avec des objets, des tableaux et sept niveaux de profondeur (racine au niveau 0). Sur mobile, lorsque la rétraction automatique est activée, l’exemple, un collage valide ou un dépôt de fichier valide ouvrent l’aperçu en plein écran. Touchez **Ouvrir le panneau**, puis **Source**, pour reprendre la saisie sans quitter le plein écran.
 
 Un fichier de plus de **3 Mo** est refusé avant lecture. Après décodage UTF-8, le document reste limité à **1 million de caractères**. Une saisie, un effacement ou un nouveau dépôt annule l’effet d’une lecture précédente encore en cours : son résultat ne peut pas écraser le contenu plus récent.
 
@@ -22,9 +22,9 @@ Palette : `#F7C8D8`, `#FAD7F0`, `#CFE6FF`, `#D7F7F0`, `#FFF1C9`.
 
 Le texte et ses retraits ont un fond neutre légèrement plus foncé que celui des numéros de ligne et des chevrons. Ce fond reste visible quand la coloration hiérarchique est désactivée.
 
-Par défaut, chaque niveau initial reste neutre tant qu’il ne comporte qu’un élément. Un tableau racine compte pour un seul élément. Dans `[{"test":"bla"},{"test":"bli"}]`, les crochets et leur bande d’indentation restent neutres. Les deux objets sont au même niveau et reçoivent chacun une couleur. Tous leurs descendants sont ensuite colorés.
+Chaque niveau initial reste toujours neutre tant qu’il ne comporte qu’un élément. Un tableau racine compte pour un seul élément. Dans `[{"test":"bla"},{"test":"bli"}]`, les crochets et leur bande d’indentation restent neutres. Les deux objets sont au même niveau et reçoivent chacun une couleur. Tous leurs descendants sont ensuite colorés.
 
-Le dernier bloc garde toujours sa couleur, même s’il est seul ou vide. Dans `{"outer":{"a":1}}`, seule la racine est neutre. Les documents `{"a":1}`, `[]` et `{}` sont colorés dès la racine. Le repli ne change pas cette règle. La case dans **Profondeur** permet de désactiver la neutralisation des premiers niveaux.
+Le dernier bloc garde toujours sa couleur, même s’il est seul ou vide. Dans `{"outer":{"a":1}}`, seule la racine est neutre. Les documents `{"a":1}`, `[]` et `{}` sont colorés dès la racine. Le repli ne change pas cette règle. Cette amélioration est toujours active, y compris pour les anciens liens qui la désactivaient.
 
 Le premier élément coloré utilise la première teinte du nuancier. Deux modes déterminent la répartition des couleurs.
 
@@ -41,7 +41,9 @@ Le toggle **Hiérarchie** de la barre d’aperçu active ou désactive tous les 
 
 ## Paramétrage et sauvegarde
 
-La section **Paramétrage** reste déployée sous l’éditeur : faites défiler la page pour accéder à tous les réglages. Sur ordinateur, la hauteur de l’éditeur s’adapte à la fenêtre pour laisser apparaître le titre et le début des réglages lorsque l’espace le permet. Sur les petits écrans, l’éditeur conserve une hauteur minimale lisible. Le bouton **Réinitialiser** remet les paramètres à leurs valeurs par défaut sans modifier le mode d’affichage choisi (panneau source ouvert ou sortie seule).
+Le panneau gauche propose deux onglets : **Source** pour le JSON et **Paramètres** pour son apparence. Les paramètres défilent indépendamment de l’aperçu, qui reste visible. Chaque onglet conserve sa position de défilement et leur bascule ne change pas la largeur de l’aperçu. Les onglets restent accessibles en haut ; au clavier, utilisez les flèches gauche/droite ou Début/Fin pour changer de vue. Sur petit écran, le panneau se place au-dessus de l’aperçu. Les deux onglets sont aussi disponibles en plein écran.
+
+**Votre configuration** apparaît en premier, puis Nuancier, Profondeur, Ombres et dégradés, Affichage et Coloration syntaxique. **Réinitialiser** restaure les valeurs par défaut sans changer l’ouverture du panneau. Le tutoriel ouvre l’onglet adapté à chaque étape et restaure la vue précédente à sa fermeture.
 
 Le nuancier se visualise et se modifie directement : sélecteurs de couleur, champs HEX, ajout via le bouton **+** après la dernière couleur et suppression (1 à 24 couleurs, une couleur au minimum). La liste HEX se copie ou se remplace ; **Appliquer** accepte les formats `#RVB`, `#RRVVBB` et les séparateurs espace, virgule ou point-virgule. Une liste invalide ne modifie pas la palette active.
 
@@ -53,13 +55,13 @@ La saturation et la luminosité ont chacune deux valeurs indépendantes **Dépar
 
 L’amplitude des nuances enfants est fixe à **100 %** et n’apparaît plus dans les réglages. L’interpolation reste limitée au segment attribué à chaque bloc ; elle ne repart jamais sur le nuancier complet. Les anciens codes de configuration restent compatibles : leur ancien champ `hueSpread` est normalisé à 100 au chargement comme à la sauvegarde.
 
-Indentation (1 à 8 espaces), taille de texte, interligne, rayon des coins (2 à 12 px, 5 px par défaut), couleurs syntaxiques de chaque thème, thème, rétraction automatique et arrondi des blocs colorés sont également réglables dans **Affichage**. Un retrait fixe de 4 px sépare la couleur du premier caractère, y compris au niveau 0. L’arrondi suit le bord d’indentation des lignes ; les angles ne sont appliqués qu’aux limites extérieures des groupes de frères, jamais entre deux éléments du même niveau. Les creux prennent la couleur du parent et le bord droit reste carré. L’arrondi est activé par défaut et repris dans les exports HTML et PNG.
+Indentation (1 à 8 espaces), taille de texte, interligne, arrondi (0 à 12 px, 5 px par défaut), couleurs syntaxiques de chaque thème, thème et rétraction automatique sont également réglables dans **Affichage**. Un retrait fixe de 4 px sépare la couleur du premier caractère, y compris au niveau 0. L’arrondi suit le bord d’indentation des lignes ; les angles ne sont appliqués qu’aux limites extérieures des groupes de frères, jamais entre deux éléments du même niveau. Les creux prennent la couleur du parent et le bord droit reste carré. Un arrondi de 0 donne des coins droits. La valeur choisie est reprise dans les exports HTML et PNG.
 
-Sur ordinateur, la rétraction automatique masque le panneau « Votre JSON » après un collage valide, un dépôt de fichier valide ou le chargement de l’exemple. Pour le réduire manuellement, cliquez sur le chevron orienté vers la gauche, à droite de son en-tête. L’icône de panneau latéral, tout à gauche de l’aperçu, permet de le rouvrir avec son contenu. Le bouton reste accessible dans les deux états. Les collages et fichiers JSON invalides gardent le panneau ouvert pour correction. Déposez un seul fichier à la fois dans la zone de saisie ; son contenu est lu localement et passe par la même validation que le texte collé. L’animation utilise une accélération et une décélération souples et respecte la préférence système de réduction des animations. La rétraction automatique peut être désactivée.
+Sur ordinateur, la rétraction automatique masque le panneau « Votre JSON » après un collage valide, un dépôt de fichier valide ou le chargement de l’exemple. Pour le réduire manuellement, cliquez sur le chevron orienté vers la gauche, à droite de son en-tête. L’icône de panneau latéral, tout à gauche de l’aperçu, permet de le rouvrir avec son contenu. Le bouton reste accessible dans les deux états. Les collages et fichiers JSON invalides gardent le panneau ouvert pour correction. Déposez un seul fichier à la fois dans la zone de saisie ; son contenu est lu localement et passe par la même validation que le texte collé. L’animation utilise une accélération et une décélération souples et respecte la préférence système de réduction des animations. La rétraction automatique est désactivée par défaut ; les liens existants conservent leur choix.
 
 ### Ombres et dégradés
 
-Le bloc **Ombres et dégradés**, sous **Coloration syntaxique**, regroupe deux options indépendantes, désactivées par défaut :
+Le bloc **Ombres et dégradés**, avant **Affichage**, regroupe deux options indépendantes, désactivées par défaut :
 
 - **Ombres extérieures par niveau** : une ombre tout autour de chaque surface continue, y compris à droite. Les éléments consécutifs du même niveau restent jointifs, même si leurs couleurs diffèrent.
 - **Dégradés radiaux de couleur** : chaque élément conserve sa couleur principale à gauche, avec la couleur suivante en bas à droite. En alterné, la couleur suivante vient du nuancier (avec retour au début) ; en interpolé, elle correspond à la fin de l’intervalle attribué à l’élément. Le dégradé couvre toute sa hauteur, sans recommencer à chaque ligne.
@@ -70,19 +72,19 @@ Chaque effet possède une coche, un curseur et un champ numérique de **0 à 100
 
 Le **Flou des ombres** possède son propre curseur et champ numérique, de **1 à 24 px** : une petite valeur donne un bord net, une grande valeur une ombre diffuse. La valeur par défaut est **6 px**, identique au rendu précédent. Le réglage est indépendant de l’intensité, grisé lorsque les ombres sont décochées et conservé pour leur prochaine activation. Il est repris dans les exports HTML et PNG.
 
-Les intensités personnalisées sont enregistrées dans le lien au format **JP10**, et un flou personnalisé utilise **JP11**, même si l’effet est décoché. Les anciens liens restent lisibles et restaurent les valeurs par défaut des réglages absents (100 % d’intensité, 6 px de flou). Les liens JP8 à JP10 restent inchangés lorsque le flou vaut 6 px.
+Les intensités personnalisées sont enregistrées dans le lien au format **JP10**, et un flou personnalisé utilise **JP11**, même si l’effet est décoché. Les anciens liens restent lisibles et restaurent les valeurs par défaut des réglages absents (100 % d’intensité, 6 px de flou). Avec un arrondi d’au moins 2 px, un flou de 6 px ne nécessite pas le format JP11.
 
 ### Ouvrir ses réglages sur un autre appareil
 
-L’adresse d’accueil ouvre l’éditeur avec les réglages par défaut. Dans **Paramétrage → Votre configuration**, le lien reprend vos choix. Cochez **Ouvrir en plein écran par défaut** pour que ce lien lance l’éditeur en plein écran. Cliquez sur **Copier** pour enregistrer le lien dans vos favoris ou le coller dans le navigateur d’un autre appareil. Cliquez directement sur le lien pour l’essayer dans un nouvel onglet.
+L’adresse d’accueil ouvre l’éditeur avec les réglages par défaut. En haut de **Paramètres → Votre configuration**, le lien reprend vos choix. **Ouvrir en plein écran par défaut** est coché pour les nouvelles configurations ; décochez cette option pour créer un lien qui ouvre la disposition normale. Les liens de configuration existants conservent leur mode d’ouverture. Cliquez sur **Copier** pour enregistrer le lien dans vos favoris ou le coller dans le navigateur d’un autre appareil. Cliquez directement sur le lien pour l’essayer dans un nouvel onglet.
 
-Le lien par défaut utilise l’adresse d’accueil. La case ajoute `?fullscreen=1`. Une personnalisation ajoute le fragment compact `#config=JP8.…`. Les valeurs et les couleurs RVB exactes sont regroupées dans des caractères compatibles avec les URL, en omettant les valeurs par défaut lorsque cela réduit la taille. L’encodage et la restauration se font dans le navigateur, sans raccourcisseur externe, stockage serveur ni requête réseau pour les réglages. Le navigateur vérifie une somme de contrôle. Les anciens liens JP1 à JP7 restent lisibles ; les nouveaux liens copiés utilisent JP8, JP9, JP10 ou JP11 selon les effets, les intensités et le flou choisis. Un code invalide à l’ouverture charge les réglages par défaut et affiche un message.
+Le lien utilise l’adresse d’accueil et la case ajoute `?fullscreen=1`. Une personnalisation ajoute le fragment compact `#config=JP8.…`. Les valeurs et les couleurs RVB exactes sont regroupées dans des caractères compatibles avec les URL, en omettant les valeurs par défaut lorsque cela réduit la taille. L’encodage et la restauration se font dans le navigateur, sans raccourcisseur externe, stockage serveur ni requête réseau pour les réglages. Le navigateur vérifie une somme de contrôle. Les anciens liens JP1 à JP7 restent lisibles ; les nouveaux liens copiés utilisent JP8 à JP12 selon les réglages choisis. JP12 permet un arrondi de 0 ou 1 px sans modifier le format des anciens liens. Un code invalide à l’ouverture charge les réglages par défaut et affiche un message.
 
 Le lien contient les réglages visuels, le niveau maximal, la visibilité du panneau source et les replis manuels. Les replis utilisent la position des branches dans l’arbre et partagent leurs préfixes communs dans le code compact. Davantage de couleurs personnalisées ou de replis manuels allongent toujours le lien. À l’ouverture, la saisie est accessible. Le premier document JSON valide retrouve les replis aux positions correspondantes. Le document lui-même reste dans l’onglet d’origine.
 
 ## Plein écran de l’éditeur
 
-Le bouton d’agrandissement dans l’en-tête du JSON active un mode plein écran **dans la page**. L’éditeur occupe toute la surface disponible. Le bouton du panneau source permet de le rouvrir pour modifier le JSON. Cliquer à nouveau sur le bouton d’agrandissement ou appuyer sur **Échap** restaure le panneau et le défilement précédents. La case de **Votre configuration** détermine le mode à l’ouverture du lien.
+Le bouton d’agrandissement dans l’en-tête du JSON active un mode plein écran **dans la page**. L’éditeur occupe toute la surface disponible. **Ouvrir le panneau** donne accès aux onglets Source et Paramètres sans quitter le plein écran. Cliquer à nouveau sur le bouton d’agrandissement ou appuyer sur **Échap** restaure le panneau et le défilement précédents. La case de **Votre configuration** détermine le mode à l’ouverture du lien.
 
 ## Replis
 

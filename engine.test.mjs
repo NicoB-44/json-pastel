@@ -131,8 +131,7 @@ test("three single-item levels stay neutral through the parent of the first sibl
       assert.ok(folded.lines.every(line => line.background === surface));
       assert.equal(folded.lines[2].container.depth, 2);
       const restored = formatTree(tree, theme, { config: { ...config, neutralSingleLevels: false } });
-      assert.ok(restored.lines.every(line => line.background !== surface));
-      assert.equal(restored.text, model.text);
+      assert.deepEqual(restored, model, "the former opt-out no longer changes rendering");
     }
   }
 });
