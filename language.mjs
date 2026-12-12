@@ -260,6 +260,8 @@ const french = {
   "Requests on GitHub are public. Describe your intended use without sharing confidential information. Submitting a request does not grant permission.": "Les demandes sur GitHub sont publiques. Décrivez votre besoin sans partager d’informations confidentielles. Une demande ne vaut pas autorisation.",
   "Language": "Langue",
   "Clear search": "Effacer la recherche",
+  "Previous result": "Résultat précédent",
+  "Next result": "Résultat suivant",
   "Collapse": "Replier",
   "Expand": "Déplier",
   "root": "racine",

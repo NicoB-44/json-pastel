@@ -341,7 +341,15 @@
               <span id="format-status" role="status"><span class="status-dot"></span>Ready for your JSON</span>
               <span id="json-breadcrumb" class="json-breadcrumb"></span>
               <span class="preview-footer-details">
-                <span id="search-count" role="status" hidden></span>
+                <span id="search-navigation" hidden>
+                  <button id="search-previous" type="button" class="icon-button small" aria-label="Previous result" title="Previous result" aria-controls="preview">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg>
+                  </button>
+                  <span id="search-count" role="status"><span></span></span>
+                  <button id="search-next" type="button" class="icon-button small" aria-label="Next result" title="Next result" aria-controls="preview">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg>
+                  </button>
+                </span>
                 <span id="depth-status"></span>
                 <button id="copy-json" class="icon-button small" type="button" title="Copy the complete formatted JSON" aria-label="Copy the complete formatted JSON" disabled>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
