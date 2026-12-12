@@ -7,7 +7,7 @@ import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterT
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
 import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
-import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
+import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
 import { createFoldMotion } from "./fold-motion.mjs";
 import { createGraphicLabels, renderGraphic } from "./graphic.mjs";
 import { createColorPicker } from "./color-picker.mjs";
@@ -227,9 +227,10 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   maxLevelInput.removeAttribute("aria-invalid");
   setAvailable(true);
   const sourceLines = searching ? fullModel.lines : model.lines;
-  const { lines, matchCount, hits, foldable } = filterTreeLines(sourceLines, query, {
+  const result = filterTreeLines(sourceLines, query, {
     graphic, collapsed: searchFolds, maxLevel: searchDepth ?? Infinity,
   });
+  const { lines, matchCount, hits, foldable } = withSearchContrast(result, theme);
   const canFold = line => line.container && (!searching || foldable.has(line.path));
   function searchMarker(row, host, line) {
     if (graphic && !searching && !previousMatches.size) return;
@@ -1214,11 +1215,15 @@ modes.addEventListener("change", (event) => {
     fadeIn(0);
   };
 });
+let jsonCopyTimer;
 $("copy-json").addEventListener("click", async () => {
   if (!fullModel) return;
   try {
     if (!navigator.clipboard?.writeText) throw new Error("The clipboard is unavailable. Use the JSON export.");
     await navigator.clipboard.writeText(fullModel.text);
+    clearTimeout(jsonCopyTimer);
+    $("copy-json").classList.add("is-copied");
+    jsonCopyTimer = setTimeout(() => $("copy-json").classList.remove("is-copied"), 1600);
     notify("Formatted JSON copied.");
   } catch (error) {
     console.error("JSON copy failed:", error);

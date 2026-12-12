@@ -27,9 +27,9 @@
             <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"></svg>
           </button>
           <div class="export-control">
-            <button id="export-toggle" class="button primary" type="button" aria-expanded="false" aria-controls="export-menu">
+            <button id="export-toggle" class="button primary" type="button" aria-expanded="false" aria-controls="export-menu" aria-label="Export" title="Export">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>
-              Export
+              <span>Export</span>
               <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
             </button>
             <div id="export-menu" class="export-menu" hidden>
@@ -322,9 +322,6 @@
                   <input id="max-level" type="number" min="0" max="100" step="1" placeholder="—" disabled>
                   <button id="depth-plus" type="button" aria-label="Increase maximum depth" title="Increase maximum depth" disabled>+</button>
                 </div>
-                <button id="copy-json" class="icon-button small" type="button" title="Copy the complete formatted JSON" aria-label="Copy the complete formatted JSON" disabled>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>
-                </button>
                 <button id="workspace-fullscreen" class="icon-button small" type="button" title="Enter full screen" aria-label="Enter full screen" aria-pressed="false" aria-controls="workspace">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>
                 </button>
@@ -343,7 +340,13 @@
             <div class="preview-footer">
               <span id="format-status" role="status"><span class="status-dot"></span>Ready for your JSON</span>
               <span id="json-breadcrumb" class="json-breadcrumb"></span>
-              <span class="preview-footer-details"><span id="search-count" role="status" hidden></span><span id="depth-status"></span></span>
+              <span class="preview-footer-details">
+                <span id="search-count" role="status" hidden></span>
+                <span id="depth-status"></span>
+                <button id="copy-json" class="icon-button small" type="button" title="Copy the complete formatted JSON" aria-label="Copy the complete formatted JSON" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </span>
             </div>
           </div>
         </section>
