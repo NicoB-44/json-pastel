@@ -65,9 +65,10 @@ test("graphic preview handles primitive roots, collapsed branches and a key-only
   const limited = graphicTree(tree, formatTree(tree, "light", { maxLevel: 0 }).lines);
   assert.equal(limited.children[0].line.kind, "collapsed");
   assert.equal(limited.children[1].key, "mass");
-  const filtered = graphicTree(tree, filterTreeLines(formatTree(tree).lines, "ship").lines);
-  assert.equal(filtered.children[0].node.children.length, 1);
-  assert.deepEqual(filtered.children[0].children, []);
+  const filtered = graphicTree(tree, filterTreeLines(formatTree(tree).lines, "ship", { graphic: true }).lines);
+  assert.deepEqual(filtered.children.map(child => child.key), ["ship"]);
+  assert.equal(filtered.children[0].children[0].key, "name");
+  assert.equal(filtered.children[0].children[0].node.text, '"Orion"');
 });
 
 test("labels stay centered on the visible part and inside their own block at both edges", () => {

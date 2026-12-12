@@ -101,7 +101,7 @@ function element(tag, className) {
 }
 
 export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
-  searching, hits, highlightText, searchMarker,
+  canFold, hits, highlightText, searchMarker,
   blockCount, foldButton, expandButton, copyButton }) {
   const fragment = document.createDocumentFragment();
   const root = graphicTree(tree, lines);
@@ -164,7 +164,7 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
         // Only array rows have individual contours and gaps.
         paint(row, child.line);
         if (child.indexed) row.style.boxShadow = shadow;
-        const toggle = child.line.container && !searching ? foldButton(child.line, child.node, child.key) : null;
+        const toggle = canFold(child.line) ? foldButton(child.line, child.node, child.key) : null;
         const slot = keySlot(child, toggle);
         searchMarker(row, slot.firstElementChild, child.line);
         row.append(slot, draw(child, toggle));

@@ -75,6 +75,9 @@ let model = null;
 let fullModel = null;
 let maxLevel = null;
 const collapsed = new Map();
+const searchFolds = new Map();
+let searchDepth = null;
+let previousQuery = "";
 const copyFeedbackTimers = new Map();
 let toastTimer;
 let formatTimer;
@@ -213,8 +216,21 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const query = lineSearch.value.trim();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const searching = query.length > 0;
+  if (query !== previousQuery) {
+    previousQuery = query;
+    searchFolds.clear();
+    searchDepth = null;
+  }
+  const depth = searching ? searchDepth : maxLevel;
+  maxLevelInput.value = String(Math.min(depth ?? tree.height, tree.height));
+  maxLevelInput.setCustomValidity("");
+  maxLevelInput.removeAttribute("aria-invalid");
+  setAvailable(true);
   const sourceLines = searching ? fullModel.lines : model.lines;
-  const { lines, matchCount, hits } = filterTreeLines(sourceLines, query, { graphic });
+  const { lines, matchCount, hits, foldable } = filterTreeLines(sourceLines, query, {
+    graphic, collapsed: searchFolds, maxLevel: searchDepth ?? Infinity,
+  });
+  const canFold = line => line.container && (!searching || foldable.has(line.path));
   function searchMarker(row, host, line) {
     if (graphic && !searching && !previousMatches.size) return;
     row.dataset.lineId = `${line.path}:${line.kind === "close" ? "close" : "body"}`;
@@ -245,11 +261,11 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     preview.closest(".preview-panel").style.setProperty("--system-color", config.syntax[theme].null);
     const fragment = renderGraphic({
       tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels,
-      searching, hits, highlightText, searchMarker,
+      canFold, hits, highlightText, searchMarker,
       blockCount, foldButton, expandButton, copyButton,
     });
     replacePreview(fragment, [], model, {
-      graphic: true, animate: animateFolds && !searching, order: fullModel.lines, global: globalFold,
+      graphic: true, animate: animateFolds, order: fullModel.lines, global: globalFold,
     });
     return;
   }
@@ -282,7 +298,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     gutter.className = "fold-gutter";
     const node = nodeAtPath(tree, line.path);
     let countLabel, foldLabel;
-    if (line.container && !searching) {
+    if (canFold(line)) {
       const button = foldButton(line, node);
       countLabel = blockCount(node.type, line.container.count);
       foldLabel = button.title;
@@ -315,13 +331,13 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
       if (token.type !== "punctuation") {
         span.dataset.jsonPath = line.path;
       }
-      if (line.kind === "collapsed" && token.type === "punctuation" && token.text.includes("…") && !searching) {
+      if (line.kind === "collapsed" && token.type === "punctuation" && token.text.includes("…")) {
         const [open, close] = token.text.split("…");
         span.replaceChildren(open, expandButton(line.path, foldLabel, "fold-ellipsis", "…"), close);
       }
       surface.append(span);
     });
-    if (line.kind === "collapsed" && !searching) {
+    if (line.kind === "collapsed") {
       surface.append(expandButton(line.path, foldLabel, "fold-count", `· ${countLabel}`));
     }
     code.append(surface);
@@ -334,7 +350,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     fragment.append(row);
   });
   replacePreview(fragment, lines, { ...model, gutterWidth }, {
-    animate: animateFolds && !searching, order: fullModel.lines, global: globalFold,
+    animate: animateFolds, order: fullModel.lines, global: globalFold,
   });
 }
 
@@ -347,9 +363,6 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
   // only clamped for display, so a temporarily shallower edit cannot lower it.
   const visibleMaxLevel = Math.min(maxLevel ?? tree.height, tree.height);
   maxLevelInput.max = String(tree.height);
-  maxLevelInput.value = String(visibleMaxLevel);
-  maxLevelInput.setCustomValidity("");
-  maxLevelInput.removeAttribute("aria-invalid");
   // Keep the colored layer ready so toggling it never rebuilds the text or interrupts a fold.
   const previewConfig = { ...config, hierarchicalColors: true };
   if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig, graphic });
@@ -364,7 +377,6 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
     ? `${model.lines.length.toLocaleString(language)} ${t(fullModel.lines.length === 1 ? "line" : "lines")}`
     : `${model.lines.length.toLocaleString(language)} / ${fullModel.lines.length.toLocaleString(language)} ${t(fullModel.lines.length === 1 ? "line" : "lines")}`;
   setStatus(`${t("Valid JSON")} · ${lineCount}`, "valid");
-  setAvailable(true);
   updateColorControls();
   updateConfigLink();
 }
@@ -416,6 +428,8 @@ function update({ loadedDocument = false } = {}) {
   model = null;
   fullModel = null;
   collapsed.clear();
+  searchFolds.clear();
+  searchDepth = null;
   updateColorControls();
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
@@ -1187,6 +1201,13 @@ function setMaxLevel(value) {
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
   const nextMaxLevel = value === tree.height ? null : value;
+  if (lineSearch.value.trim()) {
+    if (searchDepth === nextMaxLevel && !searchFolds.size) return;
+    searchDepth = nextMaxLevel;
+    searchFolds.clear();
+    renderPreviewLines({ animateFolds: true, globalFold: true });
+    return;
+  }
   if (maxLevel === nextMaxLevel && collapsed.size === 0) return;
   maxLevel = nextMaxLevel;
   collapsed.clear();
@@ -1233,11 +1254,14 @@ preview.addEventListener("click", async (event) => {
   const path = button.dataset.collapsePath ?? button.dataset.expandPath;
   const scrollTop = $("preview-scroll").scrollTop;
   const previousTop = graphic && button.getBoundingClientRect().top;
-  collapsed.set(path, button.getAttribute("aria-expanded") === "true");
-  render({ rebuildFullModel: false, animateFolds: true });
+  const searching = Boolean(lineSearch.value.trim());
+  const folds = searching ? searchFolds : collapsed;
+  folds.set(path, button.getAttribute("aria-expanded") === "true");
+  if (searching) renderPreviewLines({ animateFolds: true });
+  else render({ rebuildFullModel: false, animateFolds: true });
   $("preview-scroll").scrollTop = scrollTop;
   const next = preview.querySelector(`[data-collapse-path="${path}"]`);
-  if (graphic && next && collapsed.get(path)) {
+  if (graphic && next && folds.get(path)) {
     if (preview.classList.contains("fold-animating")) graphicLabels.follow(next, previousTop);
     else $("preview-scroll").scrollTop += next.getBoundingClientRect().top - previousTop;
   }
