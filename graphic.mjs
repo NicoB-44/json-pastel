@@ -75,41 +75,40 @@ function element(tag, className) {
   return el;
 }
 
-export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, searchTerm, blockCount, foldButton }) {
+export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, searchTerm,
+  blockCount, foldButton, expandButton, copyButton }) {
   const fragment = document.createDocumentFragment();
   const root = graphicTree(tree, lines);
   if (!root) return fragment;
   const shadow = model.levelShadows && model.shadowIntensity > 0
     ? `0 0 ${model.shadowBlur}px rgb(0 0 0 / ${model.shadowIntensity * .24}%)` : "none";
 
-  function keySlot(item) {
-    const { line, key, indexed, node } = item;
+  function centeredSlot(content) {
     const slot = element("div", "graphic-slot");
+    slot.append(content);
+    labels.observe(slot);
+    return slot;
+  }
+
+  function keySlot({ line, key, indexed, node }, fold) {
     const label = element("div", "graphic-label");
-    const button = line.container && !searchTerm ? foldButton(line, node, key) : null;
-    if (button) label.append(button);
-    if (!indexed) {
-      const icon = element("span", "graphic-type graphic-system");
-      icon.textContent = node.type === "object" ? "{}" : node.type === "array" ? "[]" : "◇";
-      const type = t(node.children ? node.type : "property");
-      if (button) {
-        button.title = `${button.title} (${type})`;
-        button.setAttribute("aria-label", button.title);
-        button.append(icon);
-      } else {
-        icon.title = type;
-        label.append(icon);
-      }
-    }
+    const copy = copyButton(line, node);
+    label.append(copy);
     const text = element("span", indexed ? "json-key graphic-index" : "json-key");
     text.style.setProperty("--token-color", indexed || !key ? syntax.null : syntax.key);
     text.textContent = key || t("empty key");
     if (!key || indexed) text.classList.add("graphic-system");
-    if (!indexed) breadcrumb.registerKey(line.path, text, key);
-    label.append(text);
-    slot.append(label);
-    labels.observe(slot);
-    return slot;
+    if (indexed) {
+      copy.append(text);
+    } else {
+      const icon = element("span", "graphic-type graphic-system");
+      icon.textContent = node.type === "object" ? "{}" : node.type === "array" ? "[]" : "◇";
+      copy.append(icon);
+      breadcrumb.registerKey(line.path, text, key);
+      label.append(text);
+      if (fold) label.append(fold);
+    }
+    return centeredSlot(label);
   }
 
   function paint(block, line) {
@@ -122,14 +121,16 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
     }
   }
 
-  function draw(item) {
+  function draw(item, fold) {
     const { node, line, children, indexed } = item;
     const block = element("div", "graphic-value");
     // Object rows own the entire colored area. Array indices stay outside
-    // their individual surfaces, on the background of the containing array.
-    if (indexed || item === root) paint(block, line);
+    // their individual surfaces, while the fold control belongs inside.
+    const surface = indexed && fold ? element("div", "graphic-value graphic-item") : block;
+    if (surface !== block) surface.append(centeredSlot(fold), block);
+    if (indexed || item === root) paint(surface, line);
     if (indexed || item === root || (children.length && node.type === "object")) {
-      block.style.boxShadow = shadow;
+      surface.style.boxShadow = shadow;
     }
     if (children.length) {
       block.classList.add("graphic-grid", `graphic-${node.type}`);
@@ -138,10 +139,13 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
         row.dataset.jsonPath = child.line.path;
         if (searchTerm && child.line.text.toLowerCase().includes(searchTerm)) row.classList.add("graphic-match");
         if (!child.indexed) paint(row, child.line);
-        row.append(keySlot(child), draw(child));
+        const toggle = child.line.container && !searchTerm ? foldButton(child.line, child.node, child.key) : null;
+        row.append(keySlot(child, toggle), draw(child, toggle));
         breadcrumb.registerRow(child.line.path, row, child.line.kind);
         block.append(row);
       });
+    } else if (line.kind === "collapsed" && fold) {
+      block.append(expandButton(line.path, fold.title, "fold-count", blockCount(node.type, line.container.count)));
     } else {
       const text = element("span", "json-value");
       if (node.children) {
@@ -158,7 +162,7 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
       breadcrumb.registerValue(line.path, text);
       block.append(text);
     }
-    return block;
+    return surface;
   }
 
   const content = draw(root);

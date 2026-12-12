@@ -169,6 +169,19 @@ function foldButton(line, node, name = line.container.label) {
   return button;
 }
 
+function copyButton(line, node) {
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.className = "branch-copy";
+  copy.dataset.copyPath = line.path;
+  const label = t(node.type === "array" ? "Copy this array" : node.type === "object" ? "Copy this object"
+    : line.tokens.some(token => token.type === "key") ? "Copy this property" : "Copy this value");
+  copy.title = label;
+  copy.setAttribute("aria-label", label);
+  copy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return copy;
+}
+
 function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const previousMatches = new Set([...preview.querySelectorAll(".search-match")].map(row => row.dataset.lineId));
   for (const timer of copyFeedbackTimers.values()) clearTimeout(timer);
@@ -194,7 +207,8 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   preview.style.setProperty("--surface-radius", `${model.roundedLines ? Math.min(model.cornerRadius, model.lineHeight / 2) : 0}px`);
   if (graphic) {
     const fragment = renderGraphic({
-      tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels, searchTerm, blockCount, foldButton,
+      tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels, searchTerm,
+      blockCount, foldButton, expandButton, copyButton,
     });
     replacePreview(fragment, [], model);
     return;
@@ -282,16 +296,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     row.append(number, gutter, code);
     if (node) {
       row.classList.add("has-branch-copy");
-      const copy = document.createElement("button");
-      copy.type = "button";
-      copy.className = "branch-copy";
-      copy.dataset.copyPath = line.path;
-      const label = t(node.type === "array" ? "Copy this array" : node.type === "object" ? "Copy this object"
-        : line.tokens.some(token => token.type === "key") ? "Copy this property" : "Copy this value");
-      copy.title = label;
-      copy.setAttribute("aria-label", label);
-      copy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      row.prepend(copy);
+      row.prepend(copyButton(line, node));
     }
     breadcrumb.registerRow(line.path, row, line.kind);
     fragment.append(row);
