@@ -103,6 +103,8 @@ At the top of **Settings → Share your configuration**, **Open the link in full
 
 The checkbox adds `?fullscreen=1`. A compact `#config=JP8.…` fragment specifies the settings, even when sharing defaults, so the recipient's local preferences cannot override them. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8 through JP14 depending on the selected settings. JP12 supports a radius of 0 or 1 px; JP13 retains disabled depth adjustments without changing older link formats. An invalid code displays a message and loads the defaults without overwriting saved preferences.
 
+The link preserves the selected preview mode (**Graphic**, **Colored**, or **Raw**). Older links without a mode open in **Graphic**.
+
 The link includes visual settings, maximum depth, source-panel visibility, and manual folds. Folds refer to positions in the tree and share common path prefixes in the compact code. More custom colors or manual folds still make the link longer. Opening the link leaves the source accessible, and the first valid document restores folds at matching positions.
 
 ## Full screen

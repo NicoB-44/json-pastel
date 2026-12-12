@@ -551,7 +551,9 @@ function updateConfigLink() {
   const url = localizedUrl(new URL(location.pathname, location.origin));
   if ($("link-fullscreen").checked) url.searchParams.set("fullscreen", "1");
   // Even defaults must override the recipient's saved preferences.
-  url.hash = "config=" + code;
+  // The compact code already distinguishes Colored from Raw, but cannot
+  // distinguish either text mode from the default Graphic view.
+  url.hash = "config=" + code + (graphic ? "" : "&view=text");
   const link = $("config-link");
   link.href = url.href;
   link.textContent = url.href;
@@ -1377,13 +1379,12 @@ function applyPreviewMode(mode) {
   const rebuild = nextGraphic !== graphic;
   const anchor = rebuild && previewAnchor();
   graphic = nextGraphic;
-  // Configuration links and rich text keep the last text-mode preference.
+  // Rich text keeps the last text-mode preference even in Graphic view.
   if (!graphic) config.hierarchicalColors = mode === "colored";
-  if (rebuild && (tree || showingSample())) render();
-  else {
-    updateColorControls();
-    if (!graphic) updateConfigLink();
-  }
+  if (rebuild) render();
+  else updateColorControls();
+  // Only a full document render already refreshed the link.
+  if (!rebuild || !tree) updateConfigLink();
   if (anchor) {
     const row = preview.querySelector(`[data-json-path="${anchor.path}"]`);
     if (row) $("preview-scroll").scrollTop += row.getBoundingClientRect().top - anchor.top;
@@ -1898,6 +1899,7 @@ function showCopyFeedback(copied) {
   }
 }
 async function copyConfigurationLink() {
+  previewFade.commit();
   const copied = await copySetting($("config-link").href, "Configuration link copied.", "config-error");
   clearTimeout(copyFeedbackTimer);
   showCopyFeedback(copied);
@@ -1919,7 +1921,8 @@ function openConfigLink() {
   // Loading calls rendering helpers; do not save intermediate/default states.
   configurationReady = false;
   const url = new URL(location.href);
-  const token = new URLSearchParams(url.hash.slice(1)).get("config");
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const token = fragment.get("config");
   const saved = token === null ? configStorage.read() : null;
   let linked = saved?.config ?? freshConfig();
   let invalid = false;
@@ -1929,8 +1932,7 @@ function openConfigLink() {
     invalid = true;
   }
   const fullscreen = url.searchParams.get("fullscreen") === "1";
-  // Shared configuration links encode the original colored/raw preference.
-  graphic = token === null || invalid;
+  graphic = token === null || invalid || fragment.get("view") !== "text";
   // New configurations default to full-screen links; existing links keep their choice.
   $("link-fullscreen").checked = token === null && !url.searchParams.has("fullscreen")
     ? saved?.linkFullscreen ?? true : fullscreen;

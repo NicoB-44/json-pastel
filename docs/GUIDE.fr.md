@@ -111,6 +111,8 @@ En haut de **Paramètres → Partager votre configuration**, le lien reprend vos
 
 Le lien utilise l’adresse d’accueil et la case ajoute `?fullscreen=1`. Le fragment compact `#config=JP8.…` précise les réglages, même pour partager les valeurs par défaut, afin qu’elles priment sur les préférences locales du destinataire. Les valeurs et les couleurs RVB exactes sont regroupées dans des caractères compatibles avec les URL, en omettant les valeurs par défaut lorsque cela réduit la taille. L’encodage et la restauration se font dans le navigateur, sans raccourcisseur externe, stockage serveur ni requête réseau pour les réglages. Le navigateur vérifie une somme de contrôle. Les anciens liens JP1 à JP7 restent lisibles ; les nouveaux liens copiés utilisent JP8 à JP14 selon les réglages choisis. JP12 permet un arrondi de 0 ou 1 px ; JP13 mémorise les réglages de profondeur désactivés, sans modifier le format des anciens liens. Un code invalide à l’ouverture charge les réglages par défaut et affiche un message sans écraser les préférences sauvegardées.
 
+Le lien conserve le mode d’affichage choisi (**Graphique**, **Coloré** ou **Brut**). Les anciens liens sans indication de mode s’ouvrent en **Graphique**.
+
 Le lien contient les réglages visuels, le niveau maximal, la visibilité du panneau source et les replis manuels. Les replis utilisent la position des branches dans l’arbre et partagent leurs préfixes communs dans le code compact. Davantage de couleurs personnalisées ou de replis manuels allongent toujours le lien. À l’ouverture, la saisie est accessible. Le premier document JSON valide retrouve les replis aux positions correspondantes. Le document lui-même reste dans l’onglet d’origine.
 
 ## Plein écran de l’éditeur
