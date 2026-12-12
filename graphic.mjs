@@ -125,6 +125,7 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
     text.textContent = key || t("empty key");
     if (!key || indexed) text.classList.add("graphic-system");
     if (indexed) {
+      breadcrumb.registerIndex(line.path, text);
       copy.append(text);
     } else {
       const icon = element("span", "graphic-type graphic-system");
