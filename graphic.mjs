@@ -101,6 +101,24 @@ function element(tag, className) {
   return el;
 }
 
+// Keep the type marks on the same 16 px grid as the copy icon they replace.
+const typePaths = {
+  object: "M6 2.5q-2.5 0-2.5 2.5v1q0 2-2 2 2 0 2 2v1q0 2.5 2.5 2.5M10 2.5q2.5 0 2.5 2.5v1q0 2 2 2-2 0-2 2v1q0 2.5-2.5 2.5",
+  array: "M6.5 2.5h-3v11h3m3-11h3v11h-3",
+  value: "M8 4.5 11.5 8 8 11.5 4.5 8Z",
+};
+
+function typeIcon(type) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "graphic-type system-text");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("d", typePaths[type] ?? typePaths.value);
+  svg.append(path);
+  return svg;
+}
+
 export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
   controlsFor, hits, highlightText, searchMarker, blockCount, copyButton }) {
   const fragment = document.createDocumentFragment();
@@ -128,9 +146,7 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
       breadcrumb.registerIndex(line.path, text);
       copy.append(text);
     } else {
-      const icon = element("span", "graphic-type system-text");
-      icon.textContent = node.type === "object" ? "{}" : node.type === "array" ? "[]" : "◇";
-      copy.append(icon);
+      copy.append(typeIcon(node.type));
       highlightText(text, hits.get(line)?.get(line.tokens[0]));
       breadcrumb.registerKey(line.path, text, key);
       label.append(text);

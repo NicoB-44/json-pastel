@@ -460,6 +460,13 @@ function foldedSearchLine(open, close) {
   };
 }
 
+// A manual toggle can restore the default state. Only visible differences
+// matter, and ancestors shown solely for search context are always open.
+export function hasVisibleFoldOverrides({ lines, foldable }, depth) {
+  return lines.some(({ container }) => container && (!foldable || foldable.has(container.path))
+    && container.expanded !== (container.depth <= depth));
+}
+
 export function filterTreeLines(lines, query, { graphic = false, collapsed, maxLevel = Infinity } = {}) {
   const term = query.trim().toLowerCase();
   const hits = new Map();

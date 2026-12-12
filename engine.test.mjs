@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_CONFIG } from "./config.mjs";
 import { EXAMPLE_JSON as frenchExample } from "./example.fr.mjs";
-import { parseJson, formatTree, filterTreeLines, paletteAt, interpolateColor, hexToHsl, PALETTE, intensityAt, backgroundColor, SYNTAX, richHtml, MAX_DEPTH, MAX_LENGTH } from "./engine.mjs";
+import { parseJson, formatTree, filterTreeLines, hasVisibleFoldOverrides, paletteAt, interpolateColor, hexToHsl, PALETTE, intensityAt, backgroundColor, SYNTAX, richHtml, MAX_DEPTH, MAX_LENGTH } from "./engine.mjs";
 
 test("format preserves huge numbers, duplicate keys, escaped strings and numeric lexemes", () => {
   const source = '{"id":900719925474099312345,"id":-0,"ratio":1.00e+10,"text":"<script> & \\" \\\\ \\u00e9","empty":{}}';
@@ -477,6 +477,27 @@ test("search folds preserve direct hits, depth overrides and the original docume
     assert.equal(limited.matchCount, 2);
     assert.equal(full[2].container.expanded, true);
     assert.deepEqual(filterTreeLines(full, "nav", { graphic }).lines, full.filter(line => line.path !== "0.0.1"));
+  }
+});
+
+test("depth limits only offer a reset when it would change visible folds", () => {
+  const tree = parseJson('{"wrapper":{"nav":{"child":[1]}}}');
+  for (const graphic of [false, true]) {
+    const full = formatTree(tree, "dark", { graphic });
+    for (const depth of [0, tree.height]) {
+      const collapsed = new Map();
+      const view = () => formatTree(tree, "dark", { graphic, collapsed, maxLevel: depth });
+      const folded = depth === 0;
+      collapsed.set("0.0", !folded);
+      assert.equal(hasVisibleFoldOverrides(view(), depth), true);
+      collapsed.set("0.0", folded);
+      assert.equal(hasVisibleFoldOverrides(view(), depth), false);
+      const search = () => filterTreeLines(full.lines, "nav", { graphic, collapsed, maxLevel: depth });
+      collapsed.set("0.0.0", !folded);
+      assert.equal(hasVisibleFoldOverrides(search(), depth), true);
+      collapsed.set("0.0.0", folded);
+      assert.equal(hasVisibleFoldOverrides(search(), depth), false);
+    }
   }
 });
 

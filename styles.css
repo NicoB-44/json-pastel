@@ -143,18 +143,24 @@ h1 > span { color: var(--muted); }
 .sidebar-tabs [role="tab"] { border: 0; border-radius: var(--compact-radius); padding: 7px 12px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
 .sidebar-tabs [role="tab"]:hover { background: var(--hover); color: var(--text); }
 .sidebar-tabs [aria-selected="true"], .sidebar-tabs [aria-selected="true"]:hover { background: var(--accent); color: var(--accent-text); }
-@container (max-width: 430px) { .source-shortcut { display: none; } }
+@container (max-width: 430px) {
+  .source-shortcut { display: none; }
+  .source-footer #clear { margin-left: calc(-1 * var(--action-inset)); }
+}
+/* Align visible edges while retaining the full hit area of borderless buttons. */
+.workspace { --panel-inset: 12px; --action-inset: 8px; --toggle-space: calc(2 * var(--panel-inset) + var(--compact-size)); }
 .edit-source-label { display: none; }
-.source-toggle { position: absolute; left: 12px; top: 13px; z-index: 2; }
-.source-toggle[aria-expanded="true"] { grid-column: 1 / 2; left: auto; right: 12px; }
-.source-panel > .panel-toolbar { padding-right: 54px; }
-.workspace.source-hidden .preview-panel > .panel-toolbar { padding-left: 54px; }
+.source-toggle { position: absolute; left: var(--panel-inset); top: 13px; z-index: 2; }
+.source-toggle[aria-expanded="true"] { grid-column: 1 / 2; left: auto; right: calc(var(--panel-inset) - 12px); }
+.source-panel > .panel-toolbar { padding-right: var(--toggle-space); }
+.workspace.source-hidden .preview-panel > .panel-toolbar { padding-left: var(--toggle-space); }
 .source-panel > .panel-toolbar, .source-footer { min-width: 240px; }
 .workspace.source-hidden { grid-template-columns: minmax(0, 0fr) minmax(0, 2.13fr); }
 .workspace.source-hidden .source-panel { transform: translateX(-100px); opacity: 0; clip-path: inset(0 100% 0 0); border-right: 0; pointer-events: none; }
 .source-panel, .preview-panel { display: flex; flex-direction: column; min-width: 0; }
-.panel-toolbar { height: 56px; flex-shrink: 0; border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; }
-.text-button { border: 0; border-radius: var(--compact-radius); background: transparent; font-size: 11px; color: var(--muted); padding: 7px 8px; }
+.panel-toolbar { height: 56px; flex-shrink: 0; border-bottom: 1px solid var(--border); padding: 0 var(--panel-inset); display: flex; align-items: center; justify-content: space-between; }
+.text-button { border: 0; border-radius: var(--compact-radius); background: transparent; font-size: 11px; color: var(--muted); padding: 7px var(--action-inset, 8px); }
+#workspace-fullscreen, #copy-json, .footer-config { margin-right: calc(-1 * var(--action-inset)); }
 .preview-actions { display: flex; align-items: center; gap: 8px; }
 .header-search { display: flex; flex: 1 1 0; justify-content: center; min-width: 82px; padding: 0 16px; }
 .search-control { display: flex; align-items: stretch; width: 100%; height: calc(var(--compact-size) + 2px); max-width: 280px; min-width: 0; border: 1px solid var(--border); border-radius: var(--compact-radius); background: var(--source); }
@@ -210,9 +216,9 @@ textarea::placeholder { color: transparent; }
 .paste-prompt > span:last-of-type, .empty-preview > span { font-size: 11px; color: var(--muted); margin-top: 10px; }
 .paste-prompt button { pointer-events: auto; margin-top: 25px; font-size: 11px; }
 .paste-prompt button > span { margin-left: 9px; }
-.source-footer, .settings-footer, .preview-footer { height: 40px; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); font-size: 10px; color: var(--faint); flex-shrink: 0; gap: 12px; }
+.source-footer, .settings-footer, .preview-footer { height: 40px; padding: 0 var(--panel-inset); display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); font-size: 10px; color: var(--faint); flex-shrink: 0; gap: 12px; }
 .settings-footer { min-width: 0; }
-.settings-footer > #reset-settings { flex-shrink: 0; }
+.settings-footer > #reset-settings { flex-shrink: 0; margin-left: calc(-1 * var(--action-inset)); }
 .footer-config { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; min-width: 0; margin-left: auto; font-size: 10px; }
 #config-footer-url { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .footer-config.copied { color: var(--green); }
@@ -292,15 +298,15 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .graphic-label { display: flex; flex: 1; align-items: center; gap: .5ch; position: relative; }
 .graphic-label .json-key { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 32ch; }
 /* Keep the JSON in regular type. Indicate state with color and opacity. */
-.graphic-type { user-select: none; }
+.graphic-type { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .graphic .fold-toggle { flex: none; width: 1.4em; margin-left: auto; }
 .graphic-row.foldable, .fold-space { cursor: pointer; }
 .graphic :is(.json-key, .json-value):not(.graphic-index), .line-surface > span { cursor: text; }
 .graphic .fold-count { margin: 0; white-space: nowrap; }
 .graphic .branch-copy { position: relative; display: grid; place-items: center; width: auto; min-width: 1.45em; opacity: 1; color: var(--system-color); }
 .graphic .branch-copy > * { grid-area: 1 / 1; pointer-events: none; transition: opacity 140ms ease-out; }
-.graphic .branch-copy svg { opacity: 0; }
-.graphic .branch-copy:is(:hover, :focus-visible, .is-copied) svg { opacity: 1; }
+.graphic .branch-copy .copy-icon { opacity: 0; }
+.graphic .branch-copy:is(:hover, :focus-visible, .is-copied) .copy-icon { opacity: 1; }
 .graphic .branch-copy:is(:hover, :focus-visible, .is-copied) .system-text { opacity: 0; }
 .graphic-index { font-size: .9em; opacity: .8; }
 .graphic .branch-copy > .graphic-index { transition: opacity 140ms ease-out, color 120ms ease-out, text-shadow 120ms ease-out; }
@@ -329,7 +335,7 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 @keyframes marker-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes marker-out { from { opacity: 1; } to { opacity: 0; } }
 .branch-copy { position: absolute; left: 0; top: 0; z-index: 1; width: var(--gutter-action-width); height: var(--code-line-height); padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 3px; background: transparent; color: var(--muted); opacity: 0; pointer-events: auto; transition: opacity 140ms ease-out, color 140ms ease-out; }
-:is(.branch-copy, #copy-json, #copy-config, #copy-config-footer, #copy-palette) svg { width: 16px; height: 16px; }
+.copy-icon, .graphic-type { width: 16px; height: 16px; }
 #copy-palette .copied-symbol { display: none; }
 :is(.branch-copy, #copy-json) :is(.copy-symbol, .copied-symbol) { transition: opacity 140ms ease-out; }
 :is(.branch-copy, #copy-json) .copied-symbol, :is(.branch-copy, #copy-json).is-copied .copy-symbol { opacity: 0; }
@@ -600,7 +606,6 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
 @media (max-width: 1000px) {
   .app-shell { padding: 0 28px; }
   .local-badge { display: none; }
-  .preview-panel .panel-toolbar { padding: 0 12px; }
   .preview-modes label { padding: 0 6px; }
   .range-table { grid-template-columns: minmax(0, 1fr) 65px 65px; gap: 12px 7px; font-size: 10px; }
   .settings-card { padding: 14px; }
@@ -630,10 +635,8 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
   .empty-preview { min-height: 340px; }
   .paste-symbol { margin-bottom: 14px; font-size: 28px; }
   .paste-prompt button { margin-top: 18px; }
-  .panel-toolbar { height: 49px; padding: 0 16px; }
-  .source-toggle { top: 9px; }
-  .preview-panel .panel-toolbar { padding: 0 16px; }
-  .source-footer, .preview-footer { padding: 0 16px; font-size: 9px; }
+  .workspace { --panel-inset: 16px; }
+  .source-footer, .preview-footer { font-size: 9px; }
   .header-search { padding: 0 8px; }
   .preview-footer, .preview-footer-details { gap: 6px; }
   .settings-grid { grid-template-columns: minmax(0, 1fr); }
@@ -641,7 +644,6 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
   .syntax-editor { gap: 16px 6px; }
   .syntax-color { font-size: 10px; gap: 6px; }
   .preview-actions { gap: 3px; }
-  .preview-panel .panel-toolbar { padding: 0 10px; }
 }
 @media (max-width: 380px) {
   .app-shell { padding-inline: 10px; }
@@ -806,14 +808,12 @@ html:has(.guided-tour[open]) { overflow: hidden; }
   .workspace:not(.source-hidden) { grid-template-rows: auto auto; }
   .source-view > .source-area { flex: 1; min-height: 0; }
   .source-view, .source-panel > .settings-view { height: 304px; flex: 0 0 304px; }
-  .sidebar-toolbar { min-height: 56px; }
   .sidebar-tabs [role="tab"] { min-height: 38px; }
-  .source-toggle[aria-expanded="true"] { top: 13px; }
   .preview-panel > .panel-toolbar, .workspace.source-hidden .preview-panel > .panel-toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto var(--touch-size);
     grid-template-areas: "search search full" "modes modes modes";
-    padding: 8px 10px; height: auto; gap: 4px;
+    padding: 8px var(--panel-inset); height: auto; gap: 4px;
   }
   .workspace.source-hidden .preview-panel > .panel-toolbar {
     grid-template-areas: ". . full" "modes modes modes" "search search search";
@@ -830,9 +830,10 @@ html:has(.guided-tour[open]) { overflow: hidden; }
   .depth-control input { width: 35px; margin: 0 2px; }
   .preview-modes { grid-area: modes; justify-self: start; }
   .preview-modes label { min-height: 38px; min-width: 40px; }
-  #copy-json { width: 36px; height: 36px; }
+  /* The larger touch targets add 3 and 7 px of empty space on each side. */
+  #copy-json { width: 36px; height: 36px; margin-right: -11px; }
   #search-navigation button { width: 30px; height: 36px; }
-  #workspace-fullscreen { grid-area: full; }
+  #workspace-fullscreen { grid-area: full; justify-self: end; margin-right: -15px; }
   .preview-actions .icon-button { width: var(--touch-size); height: var(--touch-size); }
   .preview-actions #theme-toggle { grid-area: theme; }
   .preview-actions .export-control { grid-area: export; justify-self: end; }
