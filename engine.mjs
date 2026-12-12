@@ -6,6 +6,7 @@ export const PALETTE = DEFAULT_CONFIG.palette;
 export const MAX_LENGTH = 1_000_000;
 export const MAX_LINES = 20_000;
 export const MAX_DEPTH = 100;
+export const arrayIndexLabel = index => `#${index}`;
 
 export class JsonError extends Error {
   constructor(message, source, position) {
@@ -335,7 +336,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
       depth: ancestors.length,
       expanded: !folded,
       count: node.children.length,
-      label: key === undefined ? path === "0" ? t("root") : t("item {n}", { n: Number(path.split(".").at(-1)) + 1 }) : JSON.parse(key),
+      label: key !== undefined ? JSON.parse(key) : path === "0" ? t("root") : arrayIndexLabel(path.split(".").at(-1)),
     };
     if (folded) {
       add([...prefix, token(`${open} … ${close}`), ...suffix], context, ancestors, path, "collapsed", container);

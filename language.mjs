@@ -265,7 +265,6 @@ const french = {
   "Collapse": "Replier",
   "Expand": "Déplier",
   "root": "racine",
-  "item {n}": "élément {n}",
   "item": "élément",
   "items": "éléments",
   "property": "propriété",

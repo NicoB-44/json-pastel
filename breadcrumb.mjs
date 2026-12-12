@@ -1,8 +1,9 @@
 import { t } from "./language.mjs";
+import { arrayIndexLabel } from "./engine.mjs";
 
 // Resolve the formatter's positional paths against the original tree: duplicate
 // keys and filtered array elements must keep their identity and position.
-export function describePath(root, path, rootLabel = "root", indexBase = 1) {
+export function describePath(root, path, rootLabel = "root") {
   if (!root || !/^0(?:\.\d+)*$/.test(path)) return null;
   let node = root;
   let current = "0";
@@ -14,7 +15,7 @@ export function describePath(root, path, rootLabel = "root", indexBase = 1) {
     const array = node.type === "array";
     const key = array ? null : JSON.parse(child.key);
     // Quote ambiguous keys (including a literal "#3") and escaped whitespace.
-    const label = array ? `#${index + indexBase}`
+    const label = array ? arrayIndexLabel(index)
       : !key || /^#\d+$/.test(key) || /[›>:\s]/.test(key) ? JSON.stringify(key) : key;
     segments.push({ path: current, label, array });
     node = child.node;
@@ -113,7 +114,7 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     if (path === activePath && mode === activeMode) return;
     clear(false, false);
     const graphic = preview.classList.contains("graphic");
-    const description = describePath(getTree(), path, rootLabel(), graphic ? 0 : 1);
+    const description = describePath(getTree(), path, rootLabel());
     if (!description) return;
     activePath = path;
     activeMode = mode;

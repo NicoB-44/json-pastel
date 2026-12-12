@@ -49,7 +49,7 @@ test("graphic arrays and their breadcrumb keep zero-based positions through sear
   assert.equal(crew.key, "crew");
   assert.equal(crew.children[0].key, "#1");
   const leaf = crew.children[0].children[0];
-  assert.equal(describePath(tree, leaf.line.path, "root", 0).text, '#1 › crew › #1 › name : "Alice"');
+  assert.equal(describePath(tree, leaf.line.path).text, '#1 › crew › #1 › name : "Alice"');
   assert.equal(graphicTree(tree, []), null);
 });
 

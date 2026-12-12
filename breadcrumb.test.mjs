@@ -17,16 +17,17 @@ test("breadcrumbs preserve original array positions through search and folding",
   const { lines } = filterTreeLines(full.lines, "Peau de mouton");
   const leaf = lines.find(line => line.text.includes("Peau de mouton"));
   const description = describePath(tree, leaf.path);
-  assert.equal(description.text, 'voitures › #3 › Habitacle › Volant : "Peau de mouton"');
+  assert.equal(description.text, 'voitures › #2 › Habitacle › Volant : "Peau de mouton"');
   assert.deepEqual(description.segments.map(segment => segment.path), ["0.0", "0.0.2", "0.0.2.0", "0.0.2.0.0"]);
   const folded = formatTree(tree, "dark", { collapsed: new Map([["0.0.2", true]]) });
   const row = folded.lines.find(line => line.kind === "collapsed");
-  assert.equal(describePath(tree, row.path).text, "voitures › #3 : {…}");
+  assert.equal(row.container.label, "#2");
+  assert.equal(describePath(tree, row.path).text, "voitures › #2 : {…}");
 });
 
 test("root arrays, nested arrays, empty containers and primitive roots have readable paths", () => {
-  assert.equal(describePath(parseJson('[[1,2],[true,null]]'), "0.1.1").text, "#2 › #2 : null");
-  assert.equal(describePath(parseJson('["bleu"]'), "0.0").text, '#1 : "bleu"');
+  assert.equal(describePath(parseJson('[[1,2],[true,null]]'), "0.1.1").text, "#1 › #1 : null");
+  assert.equal(describePath(parseJson('["bleu"]'), "0.0").text, '#0 : "bleu"');
   for (const source of ["[]", "{}", "null", "false", "-0", '"hello"']) {
     assert.equal(describePath(parseJson(source), "0", "racine").text, `racine : ${source}`);
   }
