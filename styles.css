@@ -324,40 +324,20 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .json-preview.graphic { width: auto; min-width: min-content; }
 .json-preview.graphic::before { display: none; }
 .preview-scroll:has(.graphic-root) { padding: 8px; }
-.graphic-block { --graphic-gradient: none; position: relative; isolation: isolate; border-radius: var(--surface-radius); }
-.graphic-block::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--graphic-gradient, none); opacity: var(--graphic-opacity, 0); }
-.graphic-grid { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.25ch; border-radius: var(--surface-radius); }
-.graphic-array { row-gap: 6px; padding: 2px 0; }
-.graphic-array.graphic-block { padding: 8px; }
-.graphic-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 2px 8px; }
-.graphic-array > .graphic-row { padding-block: 5px; }
-.graphic-row:has(> .graphic-grid) { padding-block: 6px; }
-.graphic-object > .graphic-row:not(:first-child) { border-top-left-radius: 0; border-top-right-radius: 0; }
-.graphic-object > .graphic-row:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.graphic-slot { display: flex; align-items: center; }
 .graphic-moving { min-height: 0; grid-template-rows: minmax(0, 1fr); overflow: clip; }
 .graphic-moving > .graphic-value { position: relative; min-height: 0; }
 .graphic-moving > .graphic-grid { align-self: start; }
 .graphic-outgoing { position: absolute; inset: 0 0 auto; pointer-events: none; }
-.graphic-label { display: flex; flex: 1; align-items: center; gap: .5ch; position: relative; }
-.graphic-label .json-key { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 32ch; }
 /* Keep the JSON in regular type. Indicate state with color and opacity. */
-.graphic-type { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-.graphic .fold-toggle { flex: none; width: 1.4em; margin-left: auto; }
 .graphic-row.foldable, .fold-space { cursor: pointer; }
 .graphic :is(.json-key, .json-value):not(.graphic-index), .line-surface > span { cursor: text; }
-.graphic .fold-count { margin: 0; white-space: nowrap; }
 .graphic .branch-copy { position: relative; display: grid; place-items: center; width: auto; min-width: 1.45em; opacity: 1; color: var(--system-color); }
 .graphic .branch-copy > * { grid-area: 1 / 1; pointer-events: none; transition: opacity 140ms ease-out; }
 .graphic .branch-copy .copy-icon { opacity: 0; }
 .graphic .branch-copy:is(:hover, :focus-visible, .is-copied) .copy-icon { opacity: 1; }
 .graphic .branch-copy:is(:hover, :focus-visible, .is-copied) .system-text { opacity: 0; }
-.graphic-index { font-size: .9em; opacity: .8; }
 .graphic .branch-copy > .graphic-index { transition: opacity 140ms ease-out, color 120ms ease-out, text-shadow 120ms ease-out; }
 .graphic-index:is(.path-parent, .path-current) { opacity: 1; }
-.graphic-value:not(.graphic-grid) { display: flex; align-items: center; min-width: 10ch; padding-inline: 8px; }
-.graphic-value.graphic-block:not(.graphic-grid) { padding-block: 5px; }
-.graphic-value > .json-value { white-space: pre-wrap; overflow-wrap: anywhere; }
 .json-preview mark { color: inherit; background: color-mix(in srgb, var(--accent-ui) 30%, transparent); border-radius: 3px; box-decoration-break: clone; }
 .json-preview mark[aria-current] { outline: 1px solid var(--accent-ui); outline-offset: 1px; }
 .graphic-label > .search-marker { left: -3px; top: 50%; }

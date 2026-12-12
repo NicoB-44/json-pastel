@@ -3,13 +3,14 @@ import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
-import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, hasVisibleFoldOverrides, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
+import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, hasVisibleFoldOverrides, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
 import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
 import { bindFoldActions, createFoldMotion, linkFoldSpace } from "./fold-motion.mjs";
-import { createGraphicLabels, renderGraphic } from "./graphic.mjs";
+import { blockCount, createGraphicLabels, renderGraphic } from "./graphic.mjs";
+import { graphicHtml } from "./graphic-export.mjs";
 import { createColorPicker } from "./color-picker.mjs";
 import { bindScrollbars } from "./scrollbars.mjs";
 import { createBreadcrumb } from "./breadcrumb.mjs";
@@ -129,11 +130,6 @@ function setButtonVariant(button, label, alternate) {
 function updateSearchControl() {
   const hasQuery = lineSearch.value.length > 0;
   setButtonVariant($("search-toggle"), t(hasQuery ? "Clear search" : "Focus search"), hasQuery);
-}
-
-function blockCount(type, count) {
-  const unit = type === "array" ? (count === 1 ? "item" : "items") : (count === 1 ? "property" : "properties");
-  return `${count.toLocaleString(language)} ${t(unit)}`;
 }
 
 function foldControls(row, line, node) {
@@ -267,7 +263,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   if (graphic) {
     const fragment = renderGraphic({
       tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels,
-      controlsFor, hits, highlightText, searchMarker, blockCount, copyButton,
+      controlsFor, hits, highlightText, searchMarker, copyButton,
     });
     replacePreview(fragment, [], model, {
       graphic: true, animate: animateFolds, order: fullModel.lines, global: globalFold,
@@ -1047,28 +1043,30 @@ function download(blob, filename) {
 
 async function performExport(kind) {
   if (!fullModel) return;
-  // Exports follow the switch immediately, even while the preview is fading.
-  const snapshot = kind === "json" || (!graphic && config.hierarchicalColors) ? fullModel : formatTree(tree, theme, { config });
-  const selectedTheme = theme;
+  // Commit a pending mode switch even if the outgoing view is still fading.
+  previewFade.commit();
   closeMenu();
   try {
+    const snapshot = exportSnapshot(kind, { tree, fullModel, graphic, theme, config });
     if (kind === "png") {
       notify("Creating a high-resolution PNG…");
-      download(await pngBlob(snapshot, selectedTheme), "json-pastel.png");
+      download(await pngBlob(snapshot), "json-pastel.png");
       notify("PNG exported at 2× resolution.");
     } else if (kind === "html") {
-      download(new Blob([richHtml(snapshot, selectedTheme, true, collapsed)], { type: "text/html;charset=utf-8" }), "json-pastel.html");
+      const html = snapshot.mode === "graphic" ? graphicHtml(snapshot, collapsed)
+        : richHtml(snapshot.model, snapshot.theme, true, collapsed);
+      download(new Blob([html], { type: "text/html;charset=utf-8" }), "json-pastel.html");
       notify("HTML exported with text, colors, and fold controls.");
     } else if (kind === "json") {
-      download(new Blob([snapshot.text + "\n"], { type: "application/json;charset=utf-8" }), "json-pastel.json");
+      download(new Blob([snapshot.model.text + "\n"], { type: "application/json;charset=utf-8" }), "json-pastel.json");
       notify("Formatted JSON exported.");
     } else if (kind === "rich") {
       if (!navigator.clipboard?.write || !window.ClipboardItem) {
         throw new Error("Rich text copying is unavailable. Export HTML to keep the colors.");
       }
       await navigator.clipboard.write([new ClipboardItem({
-        "text/html": new Blob([richHtml(snapshot, selectedTheme, false)], { type: "text/html" }),
-        "text/plain": new Blob([snapshot.text], { type: "text/plain" }),
+        "text/html": new Blob([richHtml(snapshot.model, snapshot.theme, false)], { type: "text/html" }),
+        "text/plain": new Blob([snapshot.model.text], { type: "text/plain" }),
       })]);
       notify("Rich text copied. The receiving app determines which styles are kept.");
     }
@@ -1264,7 +1262,7 @@ function applyPreviewMode(mode) {
   const rebuild = nextGraphic !== graphic;
   const anchor = rebuild && previewAnchor();
   graphic = nextGraphic;
-  // The experiment is transient. Keep the existing text preference for links and exports.
+  // Configuration links and rich text keep the last text-mode preference.
   if (!graphic) config.hierarchicalColors = mode === "colored";
   if (rebuild && tree) render();
   else {

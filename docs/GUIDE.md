@@ -48,7 +48,7 @@ The **Transparency** slider controls how much background color remains visible. 
 
 The **Saturation**, **Brightness** and **Transparency** checkboxes enable each adjustment independently. Unchecking uses **100% at every level** and disables the corresponding fields and sliders, while preserving the Start/End values. Checking again restores those values. **JP13** links retain disabled checkboxes; older links keep all three adjustments enabled.
 
-The default theme is dark. The header button cycles through dark, light, and system. The **Hierarchy** switch turns colored backgrounds on or off, including indentation. Syntax colors, folding, and export remain available. Turning the backgrounds back on restores the same shades.
+The default theme is dark. The header button cycles through dark, light, and system. **Graphic** places values beside keys or array indices. **Colored** displays indented JSON with hierarchical backgrounds. **Raw** keeps indentation and syntax highlighting on a neutral background. All three modes support folding.
 
 ## Settings
 
@@ -117,14 +117,16 @@ Expanding one branch beyond the maximum affects that branch only. Its children s
 
 In the editor, folding and depth changes use a short animation to help you keep your place. Repeated actions redirect the movement without waiting. Large views use a lighter effect, and the system preference for reduced motion disables these animations.
 
-Changing the depth limit clears all manual overrides, including those in hidden branches. Editing the JSON also clears manual overrides. Folds change the preview only. Copies and exports contain the full document with its indentation and colors.
+Changing the depth limit clears all manual overrides, including those in hidden branches. Editing the JSON also clears manual overrides. Copies and exports contain the full document.
 
 ## Exports and limits
 
+PNG and HTML use the active mode (**Graphic**, **Colored**, or **Raw**), theme, colors, and effects visible in that mode. Search and depth limits never remove data from the files.
+
 | Format | Result |
 | --- | --- |
-| PNG at 2× | Every line, including backgrounds, syntax colors, and enabled corners, shadows and gradients. Images exceeding 16,384 px per dimension or 32 million pixels in total are rejected. |
-| Standalone HTML | Selectable text, indentation, backgrounds, corners, shadows, gradients and syntax colors. An embedded script supports folding and recalculates surfaces. The complete document is retained, with no remote resources. |
+| PNG at 2× | All branches expanded. Metadata lists JSON Pastel in `Software` and the site URL in `Comment`. Images can be up to 16,384 px per dimension and 32 million pixels in total. For larger documents, use HTML. |
+| Standalone HTML | Manual folds are restored when the file opens. Select text and expand or collapse branches with the chevrons, even offline. The file includes its own styles and script. |
 | Rich text | HTML and plain JSON on the clipboard. Requires browser support and HTTPS or localhost. The receiving app may strip styles. Use the HTML file when exact appearance matters. |
 | JSON | Complete formatted text, without colors. |
 

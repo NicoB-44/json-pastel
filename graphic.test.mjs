@@ -1,8 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJson, formatTree, filterTreeLines } from "./engine.mjs";
+import { parseJson, formatTree, filterTreeLines, exportSnapshot, neutralTextBackground } from "./engine.mjs";
+import { freshConfig } from "./config.mjs";
 import { describePath } from "./breadcrumb.mjs";
 import { graphicTree, labelOffset } from "./graphic.mjs";
+
+test("PNG and HTML use the active mode even when Graphic follows Raw", () => {
+  const tree = parseJson('{"a":[{"b":1234567890123456789}],"a":"duplicate"}');
+  for (const theme of ["light", "dark"]) for (const graphic of [false, true]) {
+    const config = freshConfig();
+    const fullModel = formatTree(tree, theme, { config, graphic });
+    for (const hierarchicalColors of [false, true]) {
+      config.hierarchicalColors = hierarchicalColors;
+      const state = { tree, fullModel, graphic, theme, config };
+      for (const kind of ["png", "html"]) {
+        const view = exportSnapshot(kind, state);
+        assert.equal(view.mode, graphic ? "graphic" : hierarchicalColors ? "colored" : "raw");
+        assert.equal(view.theme, theme);
+        assert.equal(view.model.text, fullModel.text);
+        if (graphic) {
+          assert.equal(view.tree, tree);
+          assert.ok(view.model.lines[0].colored);
+          assert.deepEqual(view.syntax, config.syntax[theme]);
+          assert.notEqual(view.syntax, config.syntax[theme]);
+        } else if (hierarchicalColors) {
+          assert.ok(view.model.lines.some(line => line.colored));
+        } else {
+          assert.ok(view.model.lines.every(line => !line.shadowed && line.background === neutralTextBackground(theme)));
+        }
+      }
+      assert.equal(exportSnapshot("json", state).model.text, fullModel.text);
+      assert.equal(exportSnapshot("rich", state).mode, hierarchicalColors ? "colored" : "raw");
+    }
+  }
+});
 
 test("graphic colors start immediately, including singleton wrappers, in both themes", () => {
   for (const raw of ['{"a":1,"b":{"c":2}}', '{"a":{"b":{"c":2}}}', '[{"x":1}]']) {
