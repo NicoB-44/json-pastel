@@ -392,14 +392,69 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
   };
 }
 
-export function filterTreeLines(lines, query) {
-  const term = query.trim().toLowerCase();
-  if (!term) return { lines, matchCount: 0 };
+// Collect literal matches in original UTF-16 offsets. Lowercasing some
+// characters (e.g. İ) can increase their length and shift later hits.
+function searchRanges(text, term) {
+  const lower = text.toLowerCase();
+  let start = lower.indexOf(term);
+  if (start < 0) return [];
+  let offsets;
+  if (lower.length !== text.length) {
+    offsets = [0];
+    let offset = 0;
+    for (const char of text) {
+      offset += char.length;
+      for (let i = 0; i < char.toLowerCase().length; i++) offsets.push(offset);
+    }
+  }
+  const ranges = [];
+  while (start >= 0) {
+    const end = start + term.length;
+    const from = offsets ? offsets[start] : start;
+    const to = offsets ? offsets[end] : end;
+    if (ranges.at(-1)?.[1] === from) ranges.at(-1)[1] = to;
+    else if (to > from) ranges.push([from, to]);
+    start = lower.indexOf(term, end);
+  }
+  return ranges;
+}
 
-  const matches = lines.map((line) => line.text.toLowerCase().includes(term));
+function lineHits(line, term, graphic) {
+  const hits = new Map();
+  if (graphic) {
+    // Search only the data that is drawn, never indices or system messages.
+    for (const token of line.tokens) {
+      if (token.type === "punctuation") continue;
+      const text = token.type === "string" || token.type === "key" ? JSON.parse(token.text) : token.text;
+      const ranges = searchRanges(text, term);
+      if (ranges.length) hits.set(token, ranges);
+    }
+    return hits;
+  }
+  // Formatted JSON also allows searches spanning a key, punctuation and value.
+  const ranges = searchRanges(line.text, term);
+  if (!ranges.length) return hits;
+  let offset = line.text.length - line.tokens.reduce((n, token) => n + token.text.length, 0);
+  for (const token of line.tokens) {
+    const end = offset + token.text.length;
+    const parts = ranges.filter(([a, b]) => a < end && b > offset)
+      .map(([a, b]) => [Math.max(a - offset, 0), Math.min(b, end) - offset]);
+    if (parts.length) hits.set(token, parts);
+    offset = end;
+  }
+  return hits;
+}
+
+export function filterTreeLines(lines, query, { graphic = false } = {}) {
+  const term = query.trim().toLowerCase();
+  const hits = new Map();
+  if (!term) return { lines, matchCount: 0, hits };
+
   const contextPaths = new Set();
-  lines.forEach((line, index) => {
-    if (!matches[index]) return;
+  lines.forEach(line => {
+    const found = lineHits(line, term, graphic);
+    if (!found.size) return;
+    hits.set(line, found);
     if (line.kind === "open" || line.kind === "close") contextPaths.add(line.path);
     let separator = line.path.lastIndexOf(".");
     while (separator !== -1) {
@@ -409,8 +464,9 @@ export function filterTreeLines(lines, query) {
     }
   });
   return {
-    lines: lines.filter((line, index) => matches[index] || (contextPaths.has(line.path) && (line.kind === "open" || line.kind === "close"))),
-    matchCount: matches.filter(Boolean).length,
+    lines: lines.filter(line => hits.has(line) || (contextPaths.has(line.path) && (line.kind === "open" || line.kind === "close"))),
+    matchCount: hits.size,
+    hits,
   };
 }
 

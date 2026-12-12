@@ -100,7 +100,8 @@ function element(tag, className) {
   return el;
 }
 
-export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, searchTerm,
+export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
+  searching, hits, highlightText, searchMarker,
   blockCount, foldButton, expandButton, copyButton }) {
   const fragment = document.createDocumentFragment();
   const root = graphicTree(tree, lines);
@@ -129,10 +130,11 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
       const icon = element("span", "graphic-type graphic-system");
       icon.textContent = node.type === "object" ? "{}" : node.type === "array" ? "[]" : "◇";
       copy.append(icon);
+      highlightText(text, hits.get(line)?.get(line.tokens[0]));
       breadcrumb.registerKey(line.path, text, key);
       label.append(text);
-      if (fold) label.append(fold);
     }
+    if (fold) label.append(fold);
     return centeredSlot(label);
   }
 
@@ -147,25 +149,25 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
   }
 
   function draw(item, fold) {
-    const { node, line, children, indexed } = item;
+    const { node, line, children } = item;
     const block = element("div", "graphic-value");
-    // Object rows own the entire colored area. Array indices stay outside
-    // their individual surfaces, while the fold control belongs inside.
-    const surface = indexed && fold ? element("div", "graphic-value graphic-item") : block;
-    if (surface !== block) surface.append(centeredSlot(fold), block);
-    if (indexed || item === root) paint(surface, line);
-    if (indexed || item === root || (children.length && node.type === "object")) {
-      surface.style.boxShadow = shadow;
+    if (item === root) paint(block, line);
+    if (item === root || (children.length && node.type === "object")) {
+      block.style.boxShadow = shadow;
     }
     if (children.length) {
       block.classList.add("graphic-grid", `graphic-${node.type}`);
       children.forEach(child => {
         const row = element("div", "graphic-row");
         row.dataset.jsonPath = child.line.path;
-        if (searchTerm && child.line.text.toLowerCase().includes(searchTerm)) row.classList.add("graphic-match");
-        if (!child.indexed) paint(row, child.line);
-        const toggle = child.line.container && !searchTerm ? foldButton(child.line, child.node, child.key) : null;
-        row.append(keySlot(child, toggle), draw(child, toggle));
+        // A key and an array index occupy the same column inside their row.
+        // Only array rows have individual contours and gaps.
+        paint(row, child.line);
+        if (child.indexed) row.style.boxShadow = shadow;
+        const toggle = child.line.container && !searching ? foldButton(child.line, child.node, child.key) : null;
+        const slot = keySlot(child, toggle);
+        searchMarker(row, slot.firstElementChild, child.line);
+        row.append(slot, draw(child, toggle));
         breadcrumb.registerRow(child.line.path, row, child.line.kind);
         block.append(row);
       });
@@ -180,18 +182,20 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
       } else {
         const value = node.type === "string" ? JSON.parse(node.text) : node.text;
         text.textContent = value || t("empty string");
+        highlightText(text, hits.get(line)?.get(line.tokens.find(token => token.type === node.type)));
         if (!value) text.classList.add("graphic-system");
       }
       text.style.setProperty("--token-color", text.classList.contains("graphic-system") ? syntax.null : syntax[node.type]);
       breadcrumb.registerValue(line.path, text);
       block.append(text);
     }
-    return surface;
+    return block;
   }
 
   const content = draw(root);
   content.classList.add("graphic-root");
   content.dataset.jsonPath = root.line.path;
+  if (!tree.children) searchMarker(content, content, root.line);
   fragment.append(content);
   return fragment;
 }
