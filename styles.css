@@ -294,6 +294,8 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .graphic .branch-copy:is(:hover, :focus-visible, .is-copied) svg { opacity: 1; }
 .graphic .branch-copy:is(:hover, :focus-visible, .is-copied) .graphic-system { opacity: 0; }
 .graphic-index { font-size: .9em; opacity: .8; }
+.graphic .branch-copy > .graphic-index { transition: opacity 140ms ease-out, color 120ms ease-out, text-shadow 120ms ease-out; }
+.graphic-index:is(.path-parent, .path-current) { opacity: 1; }
 .graphic-value:not(.graphic-grid) { display: flex; align-items: center; min-width: 10ch; padding-inline: 8px; }
 .graphic-value.graphic-block:not(.graphic-grid) { padding-block: 5px; }
 .graphic-value > .json-value { white-space: pre-wrap; overflow-wrap: anywhere; }

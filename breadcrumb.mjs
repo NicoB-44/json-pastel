@@ -48,7 +48,7 @@ export function createHoverDelay(activate, delay = 1500) {
 }
 
 export function createBreadcrumb(preview, footer, getTree, rootLabel) {
-  const keys = new Map();
+  const pathLabels = new Map();
   const values = new Map();
   const rows = [];
   const headers = new Map();
@@ -135,10 +135,10 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
       if (last) label.classList.add("breadcrumb-leaf");
       label.textContent = segment.label;
       (last ? trail : ancestors).append(label);
-      const key = keys.get(segment.path);
-      if (key && mode === "path") {
-        key.classList.add(segment.path === path ? "path-current" : "path-parent");
-        highlighted.push(key);
+      const pathLabel = pathLabels.get(segment.path);
+      if (pathLabel && mode === "path") {
+        pathLabel.classList.add(segment.path === path ? "path-current" : "path-parent");
+        highlighted.push(pathLabel);
       }
     });
     const selectedValue = values.get(path);
@@ -249,10 +249,12 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
   return {
     reset() {
       cancelAnimationFrame(scrollFrame); pointer = null; clear(true);
-      keys.clear(); values.clear(); keyNames.clear(); matchingKeys.clear(); headers.clear(); rows.length = 0;
+      pathLabels.clear(); values.clear(); keyNames.clear(); matchingKeys.clear(); headers.clear(); rows.length = 0;
     },
+    // An index belongs to its own path, never to a group of equally named keys.
+    registerIndex(path, label) { pathLabels.set(path, label); },
     registerKey(path, key, name = JSON.parse(key.textContent)) {
-      keys.set(path, key);
+      pathLabels.set(path, key);
       keyNames.set(path, name);
       if (!matchingKeys.has(name)) matchingKeys.set(name, []);
       matchingKeys.get(name).push(key);
