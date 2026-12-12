@@ -220,7 +220,13 @@ textarea::placeholder { color: transparent; }
 .preview-footer:not(:has(.json-breadcrumb.is-active)) { grid-template-columns: minmax(0, 1fr) 0 max-content; }
 #copy-json { flex: none; }
 #copy-json.is-copied { color: var(--green); }
-#search-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); white-space: nowrap; }
+#search-navigation { display: flex; align-items: center; gap: 2px; }
+#search-navigation button { width: 24px; padding: 0; }
+#search-navigation svg { width: 14px; height: 14px; }
+#search-count { display: grid; text-align: center; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Reserve the total's width so the arrows stay put while stepping through hits. */
+#search-count::before, #search-count > span { grid-area: 1 / 1; }
+#search-count::before { content: attr(data-total); visibility: hidden; }
 #depth-status { flex-shrink: 0; }
 .json-breadcrumb { min-width: 0; display: flex; justify-content: center; align-items: baseline; white-space: nowrap; color: var(--muted); font-size: 12px; opacity: 0; transition: opacity 120ms ease-out; }
 .json-breadcrumb.is-active { opacity: 1; }
@@ -289,6 +295,7 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .graphic-value.graphic-block:not(.graphic-grid) { padding-block: 5px; }
 .graphic-value > .json-value { white-space: pre-wrap; overflow-wrap: anywhere; }
 .json-preview mark { color: inherit; background: color-mix(in srgb, var(--accent-ui) 30%, transparent); border-radius: 3px; box-decoration-break: clone; }
+.json-preview mark[aria-current] { outline: 1px solid var(--accent-ui); outline-offset: 1px; }
 .graphic-label > .search-marker { left: -3px; top: 50%; }
 .graphic-root > .search-marker { left: 5px; top: 50%; }
 .json-row { display: flex; padding-left: var(--gutter-action-width); min-height: var(--code-line-height); position: relative; }
@@ -800,6 +807,7 @@ html:has(.guided-tour[open]) { overflow: hidden; }
   .preview-modes { grid-area: modes; justify-self: start; }
   .preview-modes label { min-height: 38px; min-width: 40px; }
   #copy-json { width: 36px; height: 36px; }
+  #search-navigation button { width: 30px; height: 36px; }
   #workspace-fullscreen { grid-area: full; }
   .preview-actions .icon-button { width: var(--touch-size); height: var(--touch-size); }
   .preview-actions #theme-toggle { grid-area: theme; }

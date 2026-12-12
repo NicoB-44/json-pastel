@@ -76,6 +76,9 @@ let fullModel = null;
 let maxLevel = null;
 const collapsed = new Map();
 const searchFolds = new Map();
+const searchRows = new Map();
+let searchMatches = [];
+let searchIndex = -1;
 let searchDepth = null;
 let previousQuery = "";
 const copyFeedbackTimers = new Map();
@@ -203,13 +206,16 @@ function highlightText(element, ranges) {
 
 function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const previousMatches = new Set([...preview.querySelectorAll(".search-match")].map(row => row.dataset.lineId));
+  searchRows.clear();
   for (const timer of copyFeedbackTimers.values()) clearTimeout(timer);
   copyFeedbackTimers.clear();
   breadcrumb.reset();
   graphicLabels.reset();
   if (!tree || !model || !fullModel) {
     replacePreview(document.createDocumentFragment(), [], config);
-    $("search-count").hidden = true;
+    searchMatches = [];
+    searchIndex = -1;
+    $("search-navigation").hidden = true;
     $("search-empty").hidden = true;
     return;
   }
@@ -218,6 +224,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const searching = query.length > 0;
   if (query !== previousQuery) {
     previousQuery = query;
+    searchIndex = -1;
     searchFolds.clear();
     searchDepth = null;
   }
@@ -231,11 +238,17 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     graphic, collapsed: searchFolds, maxLevel: searchDepth ?? Infinity,
   });
   const { lines, matchCount, hits, foldable } = withSearchContrast(result, theme);
+  const currentLine = searchMatches[searchIndex]?.lineNumber;
+  // A folded header replaces its original hit in the map. Navigate by source
+  // order, including results inside temporarily closed branches.
+  searchMatches = [...hits.keys()].sort((a, b) => a.lineNumber - b.lineNumber);
+  searchIndex = currentLine == null ? -1 : searchMatches.findIndex(line => line.lineNumber === currentLine);
   const canFold = line => line.container && (!searching || foldable.has(line.path));
   function searchMarker(row, host, line) {
     if (graphic && !searching && !previousMatches.size) return;
     row.dataset.lineId = `${line.path}:${line.kind === "close" ? "close" : "body"}`;
     const matched = hits.has(line);
+    if (matched) searchRows.set(line.lineNumber, row);
     const previous = previousMatches.has(row.dataset.lineId);
     row.classList.toggle("search-match", matched);
     const leaving = !matched && previous && !reducedMotion;
@@ -255,8 +268,9 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   }
   $("empty-preview").hidden = true;
   $("search-empty").hidden = !searching || matchCount > 0;
-  $("search-count").textContent = `${matchCount.toLocaleString(language)} ${t(matchCount === 1 ? "result" : "results")}`;
-  $("search-count").hidden = !searching;
+  $("search-navigation").hidden = !searching;
+  $("search-previous").hidden = $("search-next").hidden = matchCount < 2;
+  $("search-count").dataset.total = `${matchCount.toLocaleString(language)} ${t(matchCount === 1 ? "result" : "results")}`;
   preview.style.setProperty("--surface-radius", `${model.roundedLines ? Math.min(model.cornerRadius, model.lineHeight / 2) : 0}px`);
   if (graphic) {
     preview.closest(".preview-panel").style.setProperty("--system-color", config.syntax[theme].null);
@@ -268,6 +282,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     replacePreview(fragment, [], model, {
       graphic: true, animate: animateFolds, order: fullModel.lines, global: globalFold,
     });
+    updateSearchPosition();
     return;
   }
   const actionWidth = 20;
@@ -353,6 +368,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   replacePreview(fragment, lines, { ...model, gutterWidth }, {
     animate: animateFolds, order: fullModel.lines, global: globalFold,
   });
+  updateSearchPosition();
 }
 
 function render({ rebuildFullModel = true, animateFolds = false, globalFold = false } = {}) {
@@ -1147,6 +1163,62 @@ lineSearch.addEventListener("input", () => {
   renderPreviewLines();
   $("preview-scroll").scrollTop = 0;
 });
+
+function updateSearchPosition() {
+  const count = $("search-count");
+  if (searchIndex < 0) {
+    count.firstElementChild.textContent = count.dataset.total;
+    return;
+  }
+  const row = searchRows.get(searchMatches[searchIndex]?.lineNumber);
+  preview.querySelector("mark[aria-current]")?.removeAttribute("aria-current");
+  row?.querySelector("mark")?.setAttribute("aria-current", "true");
+  count.firstElementChild.textContent = !row || searchMatches.length < 2 ? count.dataset.total
+    : `${(searchIndex + 1).toLocaleString(language)} / ${searchMatches.length.toLocaleString(language)}`;
+}
+
+function moveToResult(step) {
+  const total = searchMatches.length;
+  if (!total) return;
+  if (searchIndex < 0) searchIndex = step > 0 ? 0 : total - 1;
+  else searchIndex = (searchIndex + step + total) % total;
+  const target = searchMatches[searchIndex];
+  if (!searchRows.has(target.lineNumber)) {
+    // Reveal only the parents needed to reach this result, leaving other folds intact.
+    let path = target.path;
+    while (path.includes(".")) {
+      path = path.slice(0, path.lastIndexOf("."));
+      searchFolds.set(path, false);
+    }
+    renderPreviewLines();
+  } else if (preview.classList.contains("fold-animating")) {
+    renderPreviewLines();
+  } else {
+    updateSearchPosition();
+  }
+  const row = searchRows.get(target.lineNumber);
+  if (!row) return;
+  const scroll = $("preview-scroll");
+  const viewport = scroll.getBoundingClientRect();
+  const mark = row.querySelector("mark");
+  const text = (mark ?? row).getBoundingClientRect();
+  // Sticky keys move with the viewport, so measure their containing block.
+  const block = mark?.closest(".graphic-slot") ? row.getBoundingClientRect() : text;
+  const top = scroll.scrollTop + block.top - viewport.top - Math.max(0, (scroll.clientHeight - block.height) / 2);
+  const outside = text.left < viewport.left || text.right > viewport.left + scroll.clientWidth;
+  const left = outside ? scroll.scrollLeft + text.left - viewport.left - Math.max(0, (scroll.clientWidth - text.width) / 2)
+    : scroll.scrollLeft;
+  scroll.scrollTo({ top, left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
+
+$("search-previous").addEventListener("click", () => moveToResult(-1));
+$("search-next").addEventListener("click", () => moveToResult(1));
+lineSearch.addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.isComposing) return;
+  event.preventDefault();
+  moveToResult(event.shiftKey ? -1 : 1);
+});
+
 // Anchor on a property near the middle of the viewport. The two layouts have
 // different heights, so retaining the raw scroll offset would lose our place.
 function previewAnchor() {

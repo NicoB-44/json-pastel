@@ -21,15 +21,35 @@ test("search separates matched surfaces from context without tinting syntax or t
       assert.deepEqual([...painted.hits.keys()].map(line => line.path), ["0.0.0", "0.0.0.1"]);
       for (const [i, line] of painted.lines.entries()) {
         const direct = ["0.0.0", "0.0.0.1"].includes(line.path);
-        const tint = direct === (theme === "dark") ? "white" : "black";
-        assert.ok(line.background.includes(tint));
-        assert.ok(line.gradientEnd.includes(tint));
+        if (direct) {
+          assert.equal(line, lines[i]);
+        } else {
+          const tint = theme === "dark" ? "black" : "white";
+          assert.ok(line.background.includes(tint));
+          assert.ok(line.gradientEnd.includes(tint));
+        }
         assert.equal(line.tokens, lines[i].tokens);
         assert.equal(painted.hits.get(line), result.hits.get(lines[i]));
       }
       assert.deepEqual(lines, original);
       assert.equal(withSearchContrast(filterTreeLines(lines, ""), theme).lines, lines);
     }
+  }
+});
+
+test("search contrast preserves hidden results for navigation through folded branches", () => {
+  const tree = parseJson('{"nav":{"child":"nav"},"other":"nav"}');
+  for (const graphic of [false, true]) {
+    const full = formatTree(tree, "dark", { graphic }).lines;
+    const collapsed = new Map([["0.0", true]]);
+    const result = filterTreeLines(full, "nav", { graphic, collapsed });
+    const painted = withSearchContrast(result, "dark");
+    assert.equal(painted.hits.size, 3);
+    assert.ok(painted.hits.has(full[2]));
+    assert.ok(!painted.lines.includes(full[2]));
+    assert.equal(painted.lines[1].kind, "collapsed");
+    assert.equal(painted.lines[1].background, full[1].background);
+    assert.ok(painted.hits.has(painted.lines[1]));
   }
 });
 
