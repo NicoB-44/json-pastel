@@ -88,6 +88,7 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
   }
 
   function clear(immediate = false, cancelHover = true) {
+    const leaving = cancelHover && activePath !== null;
     if (cancelHover) {
       hoverDelay.cancel();
       hideType();
@@ -101,14 +102,19 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     footer.classList.remove("is-active");
     footer.setAttribute("aria-hidden", "true");
     if (immediate || reducedMotion.matches) footer.replaceChildren();
+    else if (leaving) {
+      // A same-frame exit has no fade. A later hover can interrupt one.
+      const fade = footer.getAnimations().find(animation => animation.transitionProperty === "opacity");
+      if (fade) fade.finished.then(finishFade, finishFade);
+      else footer.replaceChildren();
+    }
     footer.removeAttribute("title");
     footer.removeAttribute("aria-label");
   }
 
-  // Leaving a row cancels its pending activation and fades out its old state.
-  footer.addEventListener("transitionend", event => {
-    if (event.target === footer && event.propertyName === "opacity" && activePath === null) footer.replaceChildren();
-  });
+  function finishFade() {
+    if (activePath === null && !footer.getAnimations().length) footer.replaceChildren();
+  }
 
   function show(path, mode = "path") {
     if (path === activePath && mode === activeMode) return;
