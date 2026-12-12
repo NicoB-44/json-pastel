@@ -445,7 +445,21 @@ function lineHits(line, term, graphic) {
   return hits;
 }
 
-export function filterTreeLines(lines, query, { graphic = false } = {}) {
+// Reuse the original header (including its line number, palette and key
+// tokens) and the closing line's comma without changing the full document.
+function foldedSearchLine(open, close) {
+  const start = open.tokens.at(-1);
+  const end = close.tokens[0];
+  const punctuation = { ...start, text: `${start.text} … ${end.text}` };
+  const tokens = [...open.tokens.slice(0, -1), punctuation, ...close.tokens.slice(1)];
+  return {
+    ...open, kind: "collapsed", roundBottom: close.roundBottom,
+    container: { ...open.container, expanded: false }, tokens,
+    text: open.indents.map(indent => indent.text).join("") + tokens.map(token => token.text).join(""),
+  };
+}
+
+export function filterTreeLines(lines, query, { graphic = false, collapsed, maxLevel = Infinity } = {}) {
   const term = query.trim().toLowerCase();
   const hits = new Map();
   if (!term) return { lines, matchCount: 0, hits };
@@ -463,11 +477,36 @@ export function filterTreeLines(lines, query, { graphic = false } = {}) {
       separator = parentPath.lastIndexOf(".");
     }
   });
-  return {
-    lines: lines.filter(line => hits.has(line) || (contextPaths.has(line.path) && (line.kind === "open" || line.kind === "close"))),
-    matchCount: hits.size,
-    hits,
-  };
+  // A matched key selects its complete subtree. Keep the outermost match
+  // until its closing line, without counting context as additional results.
+  const visible = [];
+  const foldable = new Set();
+  let branch = null, hidden = null;
+  for (const line of lines) {
+    const found = hits.get(line);
+    if (!branch && line.kind === "open" && found && line.tokens.some(token => token.type === "key" && found.has(token))) {
+      branch = line.path;
+    }
+    if (branch && !hidden && line.kind === "open") {
+      foldable.add(line.path);
+      if (collapsed?.get(line.path) ?? (line.container.depth > maxLevel)) hidden = line;
+    }
+    if (hidden) {
+      if (line.kind === "close" && line.path === hidden.path) {
+        const folded = foldedSearchLine(hidden, line);
+        visible.push(folded);
+        if (hits.has(hidden)) {
+          hits.set(folded, hits.get(hidden));
+          hits.delete(hidden);
+        }
+        hidden = null;
+      }
+    } else if (branch || found || (contextPaths.has(line.path) && (line.kind === "open" || line.kind === "close"))) {
+      visible.push(line);
+    }
+    if (line.kind === "close" && line.path === branch) branch = null;
+  }
+  return { lines: visible, matchCount: hits.size, hits, foldable };
 }
 
 export const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);

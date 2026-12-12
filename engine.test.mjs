@@ -433,6 +433,53 @@ test("search is a case-insensitive literal match and includes recursive parent c
   assert.equal(filterTreeLines(lines, "").lines, lines);
 });
 
+test("a matching container key keeps all descendants, while a value match keeps only its path", () => {
+  const tree = parseJson('{"crew":["other","navigation"],"systems":{"navigation":{"route":{"x":1},"mode":"auto"},"power":2},"extra":3}');
+  for (const graphic of [false, true]) {
+    const full = formatTree(tree, "dark", { graphic }).lines;
+    const { lines, hits, matchCount } = filterTreeLines(full, "NAV", { graphic });
+    assert.equal(matchCount, 2);
+    assert.deepEqual([...hits.keys()].map(line => line.path), ["0.0.1", "0.1.0"]);
+    assert.deepEqual(lines, full.filter(line => !["0.0.0", "0.1.1", "0.2"].includes(line.path)));
+  }
+});
+
+test("a matching array includes nested matches, later elements and empty containers exactly once", () => {
+  const tree = parseJson('{"items":[{"items":[1,2],"after":3},[],{},false],"other":0,"items":[null]}');
+  for (const graphic of [false, true]) {
+    const full = formatTree(tree, "dark", { graphic }).lines;
+    const { lines, hits, matchCount } = filterTreeLines(full, "items", { graphic });
+    assert.equal(matchCount, 3);
+    assert.deepEqual([...hits.keys()].map(line => line.path), ["0.0", "0.0.0.0", "0.2"]);
+    assert.deepEqual(lines, full.filter(line => line.path !== "0.1"));
+  }
+});
+
+test("search folds preserve direct hits, depth overrides and the original document", () => {
+  const tree = parseJson('{"wrapper":{"nav":{"navChild":[{"x":1}],"mode":"auto"},"other":2}}');
+  for (const graphic of [false, true]) {
+    const full = formatTree(tree, "dark", { graphic }).lines;
+    const collapsed = new Map([["0.0.0", true]]);
+    const { lines, hits, matchCount, foldable } = filterTreeLines(full, "nav", { graphic, collapsed });
+    assert.equal(matchCount, 2);
+    assert.deepEqual([...foldable], ["0.0.0"]);
+    assert.deepEqual(lines.map(line => line.kind), ["open", "open", "collapsed", "close", "close"]);
+    const folded = lines[2];
+    assert.equal(folded.text.trim(), '"nav": { … },');
+    assert.equal(folded.lineNumber, 3);
+    assert.equal(folded.container.expanded, false);
+    assert.ok(hits.get(folded).has(folded.tokens[0]));
+
+    collapsed.set("0.0.0", false);
+    const limited = filterTreeLines(full, "nav", { graphic, collapsed, maxLevel: 1 });
+    assert.equal(limited.lines[3].text.trim(), '"navChild": [ … ],');
+    assert.equal(limited.lines[4].text.trim(), '"mode": "auto"');
+    assert.equal(limited.matchCount, 2);
+    assert.equal(full[2].container.expanded, true);
+    assert.deepEqual(filterTreeLines(full, "nav", { graphic }).lines, full.filter(line => line.path !== "0.0.1"));
+  }
+});
+
 test("search highlights just matched fragments and counts each property once", () => {
   const { lines } = formatTree(parseJson('{"group":{"AlphaKey":"alpha and ALPHA","value":"Alpha","alpha":"other"}}'));
   for (const graphic of [false, true]) {
