@@ -21,6 +21,7 @@ const replacePreview = createFoldMotion(preview);
 const graphicLabels = createGraphicLabels(preview, document.querySelector(".topbar"));
 const modes = document.querySelector(".preview-modes");
 let graphic = modes.querySelector('[value="graphic"]').checked;
+let pressedSpace = null;
 const colorPicker = createColorPicker();
 const lineSearch = $("line-search");
 const themeToggle = $("theme-toggle");
@@ -205,6 +206,7 @@ function highlightText(element, ranges) {
 }
 
 function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
+  pressedSpace = null;
   const previousMatches = new Set([...preview.querySelectorAll(".search-match")].map(row => row.dataset.lineId));
   searchRows.clear();
   for (const timer of copyFeedbackTimers.values()) clearTimeout(timer);
@@ -1333,7 +1335,19 @@ maxLevelInput.addEventListener("change", () => {
 });
 $("depth-minus").addEventListener("click", () => setMaxLevel(maxLevelInput.valueAsNumber - 1));
 $("depth-plus").addEventListener("click", () => setMaxLevel(maxLevelInput.valueAsNumber + 1));
+// A drag between two tokens can dispatch a click on their common container.
+// Only treat a press that started in empty space as a shortcut to its chevron.
+function foldSpace(target) {
+  if (target.closest("button, .json-key, .json-value, [inert]")) return null;
+  return target.closest(".graphic-foldable");
+}
+preview.addEventListener("pointerdown", event => {
+  pressedSpace = graphic && event.button === 0 ? foldSpace(event.target) : null;
+});
+preview.addEventListener("pointercancel", () => { pressedSpace = null; });
 preview.addEventListener("click", async (event) => {
+  const space = pressedSpace;
+  pressedSpace = null;
   const copy = event.target.closest("[data-copy-path]");
   if (copy && tree && !copy.closest("[inert]")) {
     try {
@@ -1360,7 +1374,10 @@ preview.addEventListener("click", async (event) => {
     }
     return;
   }
-  const button = event.target.closest("[data-collapse-path], [data-expand-path]");
+  let button = event.target.closest("[data-collapse-path], [data-expand-path]");
+  if (!button && space && space === foldSpace(event.target) && window.getSelection()?.isCollapsed) {
+    button = space.querySelector(":scope > .graphic-slot .fold-toggle");
+  }
   if (!button || !tree) return;
   const path = button.dataset.collapsePath ?? button.dataset.expandPath;
   const scrollTop = $("preview-scroll").scrollTop;

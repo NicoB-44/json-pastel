@@ -165,6 +165,7 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
         paint(row, child.line);
         if (child.indexed) row.style.boxShadow = shadow;
         const toggle = canFold(child.line) ? foldButton(child.line, child.node, child.key) : null;
+        if (toggle) row.classList.add("graphic-foldable");
         const slot = keySlot(child, toggle);
         searchMarker(row, slot.firstElementChild, child.line);
         row.append(slot, draw(child, toggle));

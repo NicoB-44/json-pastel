@@ -283,6 +283,9 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .graphic-system { color: var(--system-color); opacity: .75; }
 .graphic-type { font-family: "Cascadia Mono", Consolas, monospace; user-select: none; }
 .graphic .fold-toggle { flex: none; width: 1.4em; margin-left: auto; color: var(--system-color); transition: color 120ms ease-out, background-color 120ms ease-out; }
+.graphic-foldable { cursor: pointer; }
+.graphic :is(.json-key, .json-value):not(.graphic-index) { cursor: text; }
+.graphic-foldable:hover:not(:has(:is(.graphic-foldable, button, .json-key, .json-value):hover)) > .graphic-slot > .graphic-label > .fold-toggle,
 .graphic .fold-toggle:is(:hover, :focus-visible, :active) { background: color-mix(in srgb, var(--system-color) 12%, transparent); color: var(--text); }
 .graphic .fold-count { margin: 0; white-space: nowrap; }
 .graphic .branch-copy { position: relative; display: grid; place-items: center; width: auto; min-width: 1.45em; opacity: 1; color: var(--system-color); }
