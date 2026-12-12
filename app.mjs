@@ -427,7 +427,7 @@ function updateSize(source) {
 }
 
 function goToError(position) {
-  setSidebarMode("source");
+  setSidebarMode("source", { animate: false });
   setSourceHidden(false);
   // Focus at the final editor width so wrapping cannot scroll the caret out of view.
   for (const transition of $("workspace").getAnimations()) {
@@ -900,23 +900,66 @@ function settingsChanged({ palette = false } = {}) {
   updateConfigLink();
 }
 
-function setSidebarMode(mode, focusTab = false) {
+// Each panel has its own transition. A quick reversal resumes from the
+// current opacity and cancels the pending swap without duplicating content.
+function createViewFade(currentView) {
+  let animation, pending;
+  function cancel() {
+    animation?.cancel();
+    animation = null;
+    pending = null;
+  }
+  function fadeIn(from) {
+    animation = currentView().animate([{ opacity: from }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
+    animation.onfinish = event => { if (animation === event.target) animation = null; };
+  }
+  function commit() {
+    if (!pending) return;
+    const apply = pending;
+    cancel();
+    apply();
+    fadeIn(0);
+  }
+  function change(apply, { animate = true, replace = true } = {}) {
+    const viewport = currentView();
+    const opacity = animation ? getComputedStyle(viewport).opacity : "1";
+    cancel();
+    if (!animate || reducedMotion.matches) {
+      apply();
+      return;
+    }
+    if (!replace) {
+      apply();
+      if (opacity !== "1") fadeIn(opacity);
+      return;
+    }
+    pending = apply;
+    animation = viewport.animate([{ opacity }, { opacity: 0 }], { duration: 80, easing: "ease-in", fill: "forwards" });
+    animation.onfinish = event => { if (animation === event.target) commit(); };
+  }
+  return { change, cancel, commit };
+}
+
+const sidebarFade = createViewFade(() => $(`${sidebarMode}-view`));
+function setSidebarMode(mode, { focusTab = false, animate = true, resetScroll = false } = {}) {
   colorPicker.close();
   closeHelp();
-  sidebarScroll[sidebarMode] = sidebarMode === "source" ? input.scrollTop : $("settings").scrollTop;
-  sidebarMode = mode;
   for (const name of ["source", "settings"]) {
     const active = name === mode;
     const tab = $(`${name}-tab`);
     tab.setAttribute("aria-selected", String(active));
     tab.tabIndex = active ? 0 : -1;
   }
-  $("source-view").hidden = mode !== "source";
-  $("settings-view").hidden = mode !== "settings";
-  if (mode === "source") input.scrollTop = sidebarScroll.source;
-  else $("settings").scrollTop = sidebarScroll.settings;
-  scheduleScrollCues();
   if (focusTab) $(`${mode}-tab`).focus({ preventScroll: true });
+  sidebarFade.change(() => {
+    sidebarScroll[sidebarMode] = sidebarMode === "source" ? input.scrollTop : $("settings").scrollTop;
+    sidebarMode = mode;
+    $("source-view").hidden = mode !== "source";
+    $("settings-view").hidden = mode !== "settings";
+    const scroller = mode === "source" ? input : $("settings");
+    scroller.scrollTop = resetScroll ? 0 : sidebarScroll[mode];
+    scheduleScrollCues();
+  }, { animate, replace: mode !== sidebarMode });
 }
 
 for (const mode of ["source", "settings"]) {
@@ -924,15 +967,16 @@ for (const mode of ["source", "settings"]) {
 }
 $("palette-card").addEventListener("click", () => {
   if (sourceHidden) setSourceHidden(false);
-  setSidebarMode("settings", true);
-  $("settings").scrollTop = 0;
+  setSidebarMode("settings", { focusTab: true, resetScroll: true });
 });
 $("sidebar-tabs").addEventListener("keydown", (event) => {
+  // Tab must enter the selected panel even during the outgoing fade.
+  if (event.key === "Tab") return sidebarFade.commit();
   if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
   event.preventDefault();
   const mode = event.key === "Home" ? "source" : event.key === "End" ? "settings"
-    : sidebarMode === "source" ? "settings" : "source";
-  setSidebarMode(mode, true);
+    : event.target === $("source-tab") ? "settings" : "source";
+  setSidebarMode(mode, { focusTab: true });
 });
 
 function applySourcePanelVisibility(hidden, focusInput = false) {
@@ -1260,38 +1304,11 @@ function applyPreviewMode(mode) {
   }
 }
 
-// Fade only the viewport. The toolbar stays interactive, and even a large
-// document only needs one live layout while the two representations swap.
-let modeFade;
+const previewFade = createViewFade(() => $("preview-scroll"));
 modes.addEventListener("change", (event) => {
   const mode = event.target.value;
-  const viewport = $("preview-scroll");
-  const opacity = modeFade ? getComputedStyle(viewport).opacity : "1";
-  modeFade?.cancel();
-  modeFade = null;
-  if (!tree || reducedMotion.matches) {
-    applyPreviewMode(mode);
-    return;
-  }
-  function fadeIn(from) {
-    const incoming = viewport.animate([{ opacity: from }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
-    modeFade = incoming;
-    incoming.onfinish = () => { if (modeFade === incoming) modeFade = null; };
-  }
-  if ((mode === "graphic") === graphic) {
-    // Raw and colored already transition via the background layer.
-    applyPreviewMode(mode);
-    if (opacity !== "1") fadeIn(opacity);
-    return;
-  }
-  const outgoing = viewport.animate([{ opacity }, { opacity: 0 }], { duration: 80, easing: "ease-in", fill: "forwards" });
-  modeFade = outgoing;
-  outgoing.onfinish = () => {
-    if (modeFade !== outgoing) return;
-    applyPreviewMode(mode);
-    outgoing.cancel();
-    fadeIn(0);
-  };
+  // Raw and colored already transition via the background layer.
+  previewFade.change(() => applyPreviewMode(mode), { animate: Boolean(tree), replace: (mode === "graphic") !== graphic });
 });
 async function copyPreview(button, text, message) {
   try {
@@ -1807,8 +1824,7 @@ $("reset-settings").addEventListener("click", () => {
 });
 
 function openConfigLink() {
-  modeFade?.cancel();
-  modeFade = null;
+  previewFade.cancel();
   // Loading calls rendering helpers; do not save intermediate/default states.
   configurationReady = false;
   const url = new URL(location.href);
@@ -1964,11 +1980,7 @@ function showTourStep(index) {
   $("tour-next").textContent = t(index === tourSteps.length - 1 ? "Finish" : "Next");
 
   showTourExample(index > 0);
-  setSidebarMode(index >= 3 ? "settings" : "source");
-  if (index >= 3) {
-    const settings = $("settings");
-    settings.scrollTop = 0;
-  }
+  setSidebarMode(index >= 3 ? "settings" : "source", { animate: false, resetScroll: index >= 3 });
   tourNote.scrollTop = 0;
   layoutTour();
   title.focus({ preventScroll: true });
@@ -1978,7 +1990,7 @@ function finishTour() {
   if (!tourSnapshot) return;
   const snapshot = tourSnapshot;
   showTourExample(false);
-  setSidebarMode(snapshot.sidebarMode);
+  setSidebarMode(snapshot.sidebarMode, { animate: false });
   input.scrollTop = snapshot.sourceScroll;
   $("settings").scrollTop = snapshot.settingsScroll;
   sidebarScroll.source = snapshot.sourceScroll;
