@@ -206,11 +206,14 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   $("search-count").hidden = !searching;
   preview.style.setProperty("--surface-radius", `${model.roundedLines ? Math.min(model.cornerRadius, model.lineHeight / 2) : 0}px`);
   if (graphic) {
+    preview.closest(".preview-panel").style.setProperty("--system-color", config.syntax[theme].null);
     const fragment = renderGraphic({
       tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels, searchTerm,
       blockCount, foldButton, expandButton, copyButton,
     });
-    replacePreview(fragment, [], model);
+    replacePreview(fragment, [], model, {
+      graphic: true, animate: animateFolds && !searching, order: fullModel.lines, global: globalFold,
+    });
     return;
   }
   const actionWidth = 20;
@@ -1206,7 +1209,8 @@ preview.addEventListener("click", async (event) => {
   $("preview-scroll").scrollTop = scrollTop;
   const next = preview.querySelector(`[data-collapse-path="${path}"]`);
   if (graphic && next && collapsed.get(path)) {
-    $("preview-scroll").scrollTop += next.getBoundingClientRect().top - previousTop;
+    if (preview.classList.contains("fold-animating")) graphicLabels.follow(next, previousTop);
+    else $("preview-scroll").scrollTop += next.getBoundingClientRect().top - previousTop;
   }
   next?.focus({ preventScroll: true });
 });

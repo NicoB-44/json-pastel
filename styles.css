@@ -210,6 +210,9 @@ textarea::placeholder { color: transparent; }
 .breadcrumb-value { min-width: 0; max-width: 35%; flex: 0 2 auto; overflow: hidden; text-overflow: ellipsis; color: var(--accent-ink); white-space: pre; }
 .breadcrumb-separator { flex-shrink: 0; color: var(--faint); white-space: pre; }
 .breadcrumb-index { color: var(--faint); }
+.breadcrumb-type { min-width: 0; max-width: 35%; flex: 0 0 auto; overflow: hidden; text-overflow: ellipsis; margin-left: 1ch; font: 11px Consolas, monospace; }
+.graphic-tip { position: absolute; z-index: 4; pointer-events: none; padding: 3px 8px; border: 1px solid var(--border); border-radius: var(--compact-radius); background: var(--panel); box-shadow: var(--shadow); color: color-mix(in srgb, var(--system-color) 75%, var(--panel)); font: 12px/18px Consolas, monospace; opacity: 0; transition: opacity 120ms ease-out; }
+.graphic-tip.is-active { opacity: 1; }
 :is(.json-key, .json-value) { --path-ink: white; --path-parent-strength: 100%; --path-current-strength: 100%; --path-glow: 0 0 5px color-mix(in srgb, var(--token-color) 65%, transparent), 0 0 12px color-mix(in srgb, var(--token-color) 25%, transparent); color: var(--token-color); transition: color 120ms ease-out, text-shadow 120ms ease-out; }
 [data-theme="light"] :is(.json-key, .json-value) { --path-ink: black; --path-parent-strength: 25%; --path-current-strength: 40%; --path-glow: 0 0 4px color-mix(in srgb, var(--token-color) 45%, transparent), 0 0 9px color-mix(in srgb, var(--token-color) 25%, transparent); }
 .json-key.path-parent { color: color-mix(in srgb, var(--token-color), var(--path-ink) var(--path-parent-strength)); text-shadow: var(--path-glow); }
@@ -245,17 +248,21 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .graphic-slot { display: flex; align-items: center; }
 .graphic-array > .graphic-row > .graphic-slot { justify-content: flex-end; }
 .graphic-item { display: grid; grid-template-columns: max-content 1fr; padding: 4px 5px 4px 2px; column-gap: 2px; }
+.graphic-moving, .graphic-moving > .graphic-item { min-height: 0; grid-template-rows: minmax(0, 1fr); overflow: clip; }
+.graphic-moving > .graphic-value:not(.graphic-item), .graphic-moving > .graphic-item > .graphic-value { position: relative; min-height: 0; }
+.graphic-moving > .graphic-grid, .graphic-moving > .graphic-item > .graphic-grid { align-self: start; }
+.graphic-outgoing { position: absolute; inset: 0 0 auto; pointer-events: none; }
 .graphic-label { display: flex; align-items: center; gap: .5ch; }
 .graphic-object > .graphic-row > .graphic-slot > .graphic-label { flex: 1; }
 .graphic-label .json-key { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 32ch; }
 /* Keep the JSON in regular type. Indicate state with color and opacity. */
 .graphic-system { color: var(--system-color); opacity: .75; }
 .graphic-type { font-family: "Cascadia Mono", Consolas, monospace; user-select: none; }
-.graphic .fold-toggle { flex: none; width: 1.4em; margin-left: auto; color: var(--system-color); }
+.graphic .fold-toggle { flex: none; width: 1.4em; margin-left: auto; color: var(--system-color); transition: color 120ms ease-out, background-color 120ms ease-out; }
 .graphic .fold-toggle:is(:hover, :focus-visible, :active) { background: color-mix(in srgb, var(--system-color) 12%, transparent); color: var(--text); }
 .graphic .fold-count { margin: 0; white-space: nowrap; }
 .graphic .branch-copy { position: relative; display: grid; place-items: center; width: auto; min-width: 1.45em; opacity: 1; color: var(--system-color); }
-.graphic .branch-copy > * { grid-area: 1 / 1; pointer-events: none; }
+.graphic .branch-copy > * { grid-area: 1 / 1; pointer-events: none; transition: opacity 140ms ease-out; }
 .graphic .branch-copy svg { opacity: 0; }
 .graphic .branch-copy:is(:hover, :focus-visible, .is-copied) svg { opacity: 1; }
 .graphic .branch-copy:is(:hover, :focus-visible, .is-copied) .graphic-system { opacity: 0; }
@@ -292,11 +299,14 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .has-branch-copy:has(.branch-copy:is(:hover, :focus-visible)) .line-number::before,
 .has-branch-copy:has(.branch-copy:is(:hover, :focus-visible)) .line-number::after,
 .has-branch-copy:has(.branch-copy:is(:hover, :focus-visible)) .search-marker { opacity: 0; animation: none; }
-.branch-highlight .line-code::before { content: ""; position: absolute; inset: 0 var(--branch-inset, 0ch); z-index: -1; pointer-events: none; background: color-mix(in srgb, var(--accent-ui) 12%, transparent); }
-.branch-highlight :is(.json-key, .json-value) { color: color-mix(in srgb, var(--token-color), var(--path-ink) var(--path-current-strength)); text-shadow: var(--path-glow); }
+.json-preview { --copy-light: color-mix(in srgb, var(--accent-ui) 12%, transparent); }
+.branch-highlight .line-code::before { content: ""; position: absolute; inset: 0 var(--branch-inset, 0ch); z-index: -1; pointer-events: none; background: var(--copy-light); }
+.json-row.branch-highlight :is(.json-key, .json-value) { color: color-mix(in srgb, var(--token-color), var(--path-ink) var(--path-current-strength)); text-shadow: var(--path-glow); }
+.graphic-row.graphic-block::after, .graphic-array > .graphic-row > .graphic-block::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 2; pointer-events: none; background: var(--copy-light); opacity: 0; transition: opacity 140ms ease-out; }
+.graphic-row.branch-highlight::after, .graphic-array > .branch-highlight > .graphic-block::after { opacity: 1; }
 @media (forced-colors: active) {
   .line-number::before, .line-number::after, .search-marker { forced-color-adjust: none; background: Highlight; }
-  .branch-highlight .line-code::before { outline: 1px solid Highlight; outline-offset: -1px; }
+  .branch-highlight .line-code::before, .graphic-row.branch-highlight::after, .graphic-array > .branch-highlight > .graphic-block::after { outline: 1px solid Highlight; outline-offset: -1px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .line-number::before, .line-number::after, .branch-copy, .branch-copy .copy-symbol, .branch-copy .copied-symbol { transition: none; }

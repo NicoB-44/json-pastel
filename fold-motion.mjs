@@ -3,6 +3,12 @@ import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs"
 // Open and folded headers describe the same row; closing braces have their own key.
 const rowKey = (line) => `${line.path}:${line.kind === "close" ? "close" : "body"}`;
 const easeOut = (progress) => 1 - (1 - progress) ** 3;
+const foldTiming = (global, opening) => ({
+  duration: global ? 220 : opening ? 200 : 160,
+  easing: "cubic-bezier(.333333, 1, .666667, 1)",
+});
+const lightTiming = { duration: 140, easing: "cubic-bezier(.16, 1, .3, 1)" };
+const motionLimit = 1200;
 
 export function createFoldMotion(preview) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -18,20 +24,18 @@ export function createFoldMotion(preview) {
     turns.clear();
   }
 
-  function rotateChevrons(next, previous, timing) {
+  function rotateChevrons(changes, timing) {
     const angles = new Map();
     for (const [key, { animation, from, to }] of turns) {
       const progress = animation.effect.getComputedTiming().progress ?? 1;
       angles.set(key, from + (to - from) * progress);
     }
     stopTurns();
-    for (const { key, line, row } of next) {
-      const before = previous.get(key)?.line.container;
-      if (!line.container || !before) continue;
-      const from = angles.get(key) ?? (before.expanded ? 90 : 0);
-      const to = line.container.expanded ? 90 : 0;
+    for (const { key, icon, before, expanded } of changes) {
+      const from = angles.get(key) ?? (before ? 90 : 0);
+      const to = expanded ? 90 : 0;
       if (from === to) continue;
-      const animation = row.querySelector(".fold-toggle svg").animate(
+      const animation = icon.animate(
         [{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }], timing,
       );
       turns.set(key, { animation, from, to });
@@ -39,6 +43,16 @@ export function createFoldMotion(preview) {
         if (turns.get(key)?.animation === animation) turns.delete(key);
       };
     }
+  }
+
+  function lightFold(opening) {
+    lightAnimation = preview.animate([
+      { opacity: .75, transform: `translateY(${opening ? -5 : 5}px)` },
+      { opacity: 1, transform: "translateY(0)" },
+    ], lightTiming);
+    // Include the first large layout in the budget rather than waiting for
+    // the compositor to acknowledge the new document before starting.
+    lightAnimation.startTime = document.timeline.currentTime;
   }
 
   function settle() {
@@ -56,7 +70,94 @@ export function createFoldMotion(preview) {
     if (reducedMotion.matches) settle();
   });
 
-  return function replace(fragment, lines, settings, { animate = false, order = lines, global = false } = {}) {
+  // The graphic layout has variable-height nested rows. Clip only the rows
+  // whose own state changed. Their parents resize naturally with the grid.
+  function replaceGraphic(fragment, global, large) {
+    const old = new Map();
+    for (const button of preview.querySelectorAll("[data-collapse-path]")) {
+      if (!button.closest("[inert]")) old.set(button.dataset.collapsePath, button);
+    }
+    const changes = [];
+    for (const button of fragment.querySelectorAll("[data-collapse-path]")) {
+      const key = button.dataset.collapsePath;
+      const previous = old.get(key);
+      if (!previous) continue;
+      const before = previous.ariaExpanded === "true";
+      const expanded = button.ariaExpanded === "true";
+      const oldRow = previous.closest(".graphic-row");
+      if (before === expanded && !oldRow.classList.contains("graphic-moving")) continue;
+      changes.push({
+        key, icon: button.querySelector("svg"), before, expanded,
+        row: button.closest(".graphic-row"),
+        parent: button.closest(".graphic-item, .graphic-row"),
+        oldParent: previous.closest(".graphic-item, .graphic-row"),
+        height: oldRow.getBoundingClientRect().height,
+        padding: getComputedStyle(oldRow).paddingBlockStart,
+      });
+    }
+    // Sample the current size before cancelling a previous, interrupted fold.
+    cancelAnimationFrame(frame);
+    finish?.();
+    finish = null;
+    lightAnimation?.cancel();
+    preview.replaceChildren(fragment);
+    if (!changes.length) { settle(); return; }
+    const opening = changes.some(change => change.expanded);
+    const timing = large ? lightTiming : foldTiming(global, opening);
+    rotateChevrons(changes, timing);
+    if (large) { lightFold(opening); return; }
+
+    const animations = [];
+    for (const change of changes) {
+      change.target = change.row.getBoundingClientRect().height;
+      change.targetPadding = getComputedStyle(change.row).paddingBlockStart;
+    }
+    preview.classList.add("fold-animating");
+    for (const change of changes) {
+      const { row, parent, oldParent, expanded, height, target, padding, targetPadding } = change;
+      row.classList.add("graphic-moving");
+      animations.push(row.animate([
+        { height: `${height}px`, paddingBlock: padding },
+        { height: `${target}px`, paddingBlock: targetPadding },
+      ], { ...timing, fill: "both" }));
+      const body = parent.lastElementChild;
+      if (expanded) {
+        animations.push(body.animate([{ opacity: .45 }, { opacity: 1 }], timing));
+      } else {
+        // Keep the outgoing rows at their normal line height until clipped.
+        // The live count takes over at the end, without stale click targets.
+        const outgoing = oldParent.lastElementChild;
+        if (outgoing.classList.contains("graphic-grid")) {
+          outgoing.inert = true;
+          outgoing.classList.add("graphic-outgoing");
+          body.append(outgoing);
+          change.outgoing = outgoing;
+          animations.push(outgoing.animate([
+            { opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: 0, offset: .8 }, { opacity: 0 },
+          ], { ...timing, fill: "both" }));
+        }
+        animations.push(body.firstElementChild.animate([
+          { opacity: 0 }, { opacity: 0, offset: .8 }, { offset: 1 },
+        ], timing));
+      }
+    }
+    const cleanup = () => {
+      for (const animation of animations) animation.cancel();
+      for (const { row, outgoing } of changes) {
+        outgoing?.remove();
+        row.classList.remove("graphic-moving");
+      }
+      preview.classList.remove("fold-animating");
+    };
+    finish = cleanup;
+    animations[0].onfinish = () => { if (finish === cleanup) settle(); };
+  }
+
+  return function replace(fragment, lines, settings, { animate = false, order = lines, global = false, graphic = false } = {}) {
+    if (graphic && animate && !reducedMotion.matches) {
+      replaceGraphic(fragment, global, order.length > motionLimit);
+      return;
+    }
     const rows = [...fragment.querySelectorAll(".json-row")];
     const next = lines.map((line, index) => ({
       key: rowKey(line), line, row: rows[index], height: settings.lineHeight,
@@ -67,9 +168,14 @@ export function createFoldMotion(preview) {
       || current.some((entry) => !nextKeys.has(entry.key)) || Boolean(finish);
 
     if (!animate || reducedMotion.matches || !current.length || !changing) {
+      const switching = preview.childElementCount && fragment.childElementCount &&
+        Boolean(preview.querySelector(".graphic-root")) !== graphic;
       settle();
       preview.replaceChildren(fragment);
       current = next;
+      if (switching && !reducedMotion.matches) {
+        lightAnimation = preview.animate([{ opacity: .7 }, { opacity: 1 }], { duration: 180, easing: "ease-in-out" });
+      }
       return;
     }
 
@@ -79,6 +185,12 @@ export function createFoldMotion(preview) {
     lightAnimation?.cancel();
     lightAnimation = null;
     const rank = new Map(order.map((line, index) => [rowKey(line), index]));
+    const chevrons = [];
+    for (const { key, line, row } of next) {
+      const before = previous.get(key)?.line.container;
+      if (!before || !line.container || (before.expanded === line.container.expanded && !turns.has(key))) continue;
+      chevrons.push({ key, icon: row.querySelector(".fold-toggle svg"), before: before.expanded, expanded: line.container.expanded });
+    }
     const entries = next.map((entry) => ({ ...entry,
       height: previous.get(entry.key)?.height ?? 0, target: settings.lineHeight,
     }));
@@ -89,17 +201,13 @@ export function createFoldMotion(preview) {
 
     // Large documents still acknowledge the action without thousands of layout
     // writes per frame. The final document is immediately usable in this mode.
-    if (entries.length > 1200) {
+    if (entries.length > motionLimit) {
       const opening = next.length >= current.filter((entry) => entry.height > 0).length;
       preview.classList.remove("fold-animating");
       preview.replaceChildren(fragment);
       current = next;
-      const timing = { duration: 140, easing: "cubic-bezier(.16, 1, .3, 1)" };
-      rotateChevrons(next, previous, timing);
-      lightAnimation = preview.animate([
-        { opacity: .75, transform: `translateY(${opening ? -5 : 5}px)` },
-        { opacity: 1, transform: "translateY(0)" },
-      ], timing);
+      rotateChevrons(chevrons, lightTiming);
+      lightFold(opening);
       return;
     }
 
@@ -188,16 +296,16 @@ export function createFoldMotion(preview) {
     };
     current = entries;
     const oldHeight = starts.reduce((sum, height) => sum + height, 0);
-    const duration = global ? 220 : next.length * settings.lineHeight >= oldHeight ? 200 : 160;
+    const timing = foldTiming(global, next.length * settings.lineHeight >= oldHeight);
     preview.classList.add("fold-animating");
     paint(0);
     preview.replaceChildren(background, ...entries.map((entry) => entry.row));
     // The Bézier form of easeOut(t) = 1 - (1 - t)^3.
-    rotateChevrons(next, previous, { duration, easing: "cubic-bezier(.333333, 1, .666667, 1)" });
+    rotateChevrons(chevrons, timing);
     const start = performance.now();
     function tick(now) {
       if (reducedMotion.matches) { settle(); return; }
-      const progress = Math.min(1, (now - start) / duration);
+      const progress = Math.min(1, (now - start) / timing.duration);
       paint(progress);
       if (progress < 1) frame = requestAnimationFrame(tick);
       else settle();

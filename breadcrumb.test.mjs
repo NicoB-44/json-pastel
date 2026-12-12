@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 import { parseJson, formatTree, filterTreeLines } from "./engine.mjs";
 import { describePath, createHoverDelay } from "./breadcrumb.mjs";
 
+test("breadcrumb types come from the parsed node, including strings that look like other types", () => {
+  const tree = parseJson('["42",42,"false",false,"null",null,{},[]]');
+  assert.equal(describePath(tree, "0").type, "array");
+  ["string", "number", "string", "boolean", "string", "null", "object", "array"].forEach((type, i) => {
+    assert.equal(describePath(tree, `0.${i}`).type, type);
+  });
+});
+
 test("breadcrumbs preserve original array positions through search and folding", () => {
   const tree = parseJson('{"voitures":[{"Volant":"cuir"},{"Volant":"bois"},{"Habitacle":{"Volant":"Peau de mouton"}}]}');
   const full = formatTree(tree);

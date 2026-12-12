@@ -36,6 +36,22 @@ export function labelOffset(top, bottom, height, viewTop, viewBottom) {
 export function createGraphicLabels(preview, header) {
   const scroll = preview.parentElement;
   const visible = new Set();
+  let anchor = null;
+  function releaseAnchor() {
+    if (anchor) resize.unobserve(anchor.row);
+    anchor = null;
+  }
+  function followFold() {
+    if (!anchor) return;
+    if (!anchor.row.classList.contains("graphic-moving")) { releaseAnchor(); return; }
+    // A tall branch can start several screens above its sticky label. Only
+    // move the viewport once the collapsing edge catches up with the label.
+    const { row, centerY } = anchor;
+    const { top, height } = row.getBoundingClientRect();
+    const edge = top + height - 2 * centerY + scroll.getBoundingClientRect().top;
+    const middle = top + height / 2 - centerY;
+    scroll.scrollTop += Math.min(0, Math.max(edge, middle));
+  }
   function center() {
     if (!visible.size) return;
     const { top } = scroll.getBoundingClientRect();
@@ -53,18 +69,27 @@ export function createGraphicLabels(preview, header) {
   const observer = new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
       if (isIntersecting && preview.contains(target)) visible.add(target);
-      else visible.delete(target);
+      else {
+        visible.delete(target);
+        if (target.isConnected) target.firstElementChild.style.translate = "";
+      }
     }
     center();
   });
-  const resize = new ResizeObserver(center);
+  const resize = new ResizeObserver(() => { followFold(); center(); });
   resize.observe(scroll);
   resize.observe(preview);
   scroll.addEventListener("scroll", center, { passive: true });
   window.addEventListener("scroll", center, { passive: true });
   window.addEventListener("resize", center);
   return {
-    reset() { observer.disconnect(); visible.clear(); },
+    reset() { releaseAnchor(); observer.disconnect(); visible.clear(); },
+    follow(button, previousTop) {
+      const row = button.closest(".graphic-row");
+      if (row.getBoundingClientRect().top >= scroll.getBoundingClientRect().top) return;
+      anchor = { row, centerY: previousTop + button.offsetHeight / 2 };
+      resize.observe(row);
+    },
     observe(slot) { observer.observe(slot); },
   };
 }
@@ -158,7 +183,6 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
         if (!value) text.classList.add("graphic-system");
       }
       text.style.setProperty("--token-color", text.classList.contains("graphic-system") ? syntax.null : syntax[node.type]);
-      text.title = node.children ? text.textContent : node.text;
       breadcrumb.registerValue(line.path, text);
       block.append(text);
     }
@@ -168,7 +192,6 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
   const content = draw(root);
   content.classList.add("graphic-root");
   content.dataset.jsonPath = root.line.path;
-  content.style.setProperty("--system-color", syntax.null);
   fragment.append(content);
   return fragment;
 }

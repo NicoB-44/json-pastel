@@ -1,3 +1,5 @@
+import { t } from "./language.mjs";
+
 // Resolve the formatter's positional paths against the original tree: duplicate
 // keys and filtered array elements must keep their identity and position.
 export function describePath(root, path, rootLabel = "root", indexBase = 1) {
@@ -22,7 +24,7 @@ export function describePath(root, path, rootLabel = "root", indexBase = 1) {
     ? node.type === "array" ? node.children.length ? "[…]" : "[]"
       : node.children.length ? "{…}" : "{}"
     : node.text;
-  return { segments, value, text: `${segments.map(segment => segment.label).join(" › ")} : ${value}` };
+  return { segments, value, type: node.type, text: `${segments.map(segment => segment.label).join(" › ")} : ${value}` };
 }
 
 export function createHoverDelay(activate, delay = 1500) {
@@ -60,9 +62,35 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
   let pointer = null;
   let scrollFrame = 0;
   const hoverDelay = createHoverDelay(path => show(path));
+  const tip = document.createElement("span");
+  tip.className = "graphic-tip";
+  tip.setAttribute("aria-hidden", "true");
+  preview.closest(".preview-panel").append(tip);
+  const typeDelay = createHoverDelay(() => {
+    if (!pointer) return;
+    const type = footer.querySelector(".breadcrumb-type");
+    if (!type) return;
+    tip.textContent = type.textContent;
+    const panel = tip.parentElement.getBoundingClientRect();
+    const view = preview.parentElement.getBoundingClientRect();
+    const x = Math.min(pointer.x + 12, view.right - tip.offsetWidth - 8);
+    const y = pointer.y + 20 + tip.offsetHeight < view.bottom
+      ? pointer.y + 20 : pointer.y - tip.offsetHeight - 8;
+    tip.style.left = `${x - panel.left}px`;
+    tip.style.top = `${y - panel.top}px`;
+    tip.classList.add("is-active");
+  }, 400);
+
+  function hideType() {
+    typeDelay.cancel();
+    tip.classList.remove("is-active");
+  }
 
   function clear(immediate = false, cancelHover = true) {
-    if (cancelHover) hoverDelay.cancel();
+    if (cancelHover) {
+      hoverDelay.cancel();
+      hideType();
+    }
     for (const key of highlighted) key.classList.remove("path-parent", "path-current");
     for (const row of markedRows) row.classList.remove("same-key", "path-ancestor", "branch-highlight");
     highlighted = [];
@@ -84,7 +112,8 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
   function show(path, mode = "path") {
     if (path === activePath && mode === activeMode) return;
     clear(false, false);
-    const description = describePath(getTree(), path, rootLabel(), preview.classList.contains("graphic") ? 0 : 1);
+    const graphic = preview.classList.contains("graphic");
+    const description = describePath(getTree(), path, rootLabel(), graphic ? 0 : 1);
     if (!description) return;
     activePath = path;
     activeMode = mode;
@@ -129,6 +158,10 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
         row.classList.add("same-key");
         markedRows.push(row);
       }
+    } else if (mode === "branch" && graphic) {
+      // One overlay covers the entire subtree without compounding its tint.
+      const row = headers.get(path);
+      if (row) { row.classList.add("branch-highlight"); markedRows.push(row); }
     } else if (mode === "branch") {
       // Use the copied block's indentation on every row, including descendants.
       const indents = headers.get(path)?.querySelectorAll(".indent") ?? [];
@@ -149,11 +182,23 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     footer.replaceChildren(trail, colon, value);
     footer.classList.add("is-active");
     footer.removeAttribute("aria-hidden");
-    footer.title = description.text;
-    footer.setAttribute("aria-label", description.text);
+    let title = description.text;
+    if (graphic) {
+      const type = document.createElement("span");
+      type.className = "breadcrumb-type graphic-system";
+      type.textContent = t(description.type);
+      footer.append(type);
+      title += ` · ${type.textContent}`;
+    }
+    footer.title = title;
+    footer.setAttribute("aria-label", title);
   }
 
   function updateTarget(target) {
+    const typed = target?.closest?.(".graphic .json-key, .graphic .json-value");
+    if (typed && pointer && !typed.closest("button, [inert]")) {
+      if (typeDelay.enter(typed)) tip.classList.remove("is-active");
+    } else hideType();
     const copy = target?.closest?.("[data-copy-path]");
     if (copy && preview.contains(copy) && !copy.closest("[inert]")) {
       hoverDelay.cancel();
