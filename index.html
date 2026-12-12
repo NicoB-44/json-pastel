@@ -21,10 +21,17 @@
         </a>
         <div class="topbar-actions">
           <span class="local-badge"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="9" height="6" rx="1.5"/><path d="M4.5 6.5V4a2.5 2.5 0 0 1 5 0v2.5M7 9v1"/></svg>Your JSON stays in your browser</span>
-          <select id="language" class="language-select" aria-label="Language" title="Language"><option value="en" lang="en" aria-label="English">EN</option><option value="fr" lang="fr" aria-label="French">FR</option></select>
-          <button id="tour-replay" class="icon-button" type="button" aria-label="Replay the guided tour" title="Replay the guided tour" aria-haspopup="dialog" aria-controls="guided-tour">?</button>
-          <button id="theme-toggle" class="icon-button" type="button" aria-label="Dark theme. Switch to light theme." title="Dark theme. Switch to light theme.">
-            <svg id="theme-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
+          <div class="topbar-tools">
+            <select id="language" class="language-select" aria-label="Language" title="Language"><option value="en" lang="en" aria-label="English">EN</option><option value="fr" lang="fr" aria-label="French">FR</option></select>
+            <button id="tour-replay" class="icon-button" type="button" aria-label="Replay the guided tour" title="Replay the guided tour" aria-haspopup="dialog" aria-controls="guided-tour">?</button>
+            <button id="theme-toggle" class="icon-button" type="button" aria-label="Dark theme. Switch to light theme." title="Dark theme. Switch to light theme.">
+              <svg id="theme-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
+            </button>
+          </div>
+          <button id="workspace-fullscreen" class="button fullscreen-toggle" type="button" title="Enter full screen" aria-label="Enter full screen" aria-pressed="false" aria-controls="workspace">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 2.5h-4v4m9-4h4v4m-13 5v4h4m5 0h4v-4"/></svg>
+            <svg hidden viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h4v-4m5 0v4h4m-9 9v-4h-4m13 0h-4v4"/></svg>
+            <span>Full screen</span>
           </button>
           <div class="export-control">
             <button id="export-toggle" class="button primary" type="button" aria-expanded="false" aria-controls="export-menu" aria-label="Export" title="Export">
@@ -339,10 +346,6 @@
                     +<svg aria-hidden="true"><rect pathLength="1"/></svg>
                   </button>
                 </div>
-                <button id="workspace-fullscreen" class="icon-button small" type="button" title="Enter full screen" aria-label="Enter full screen" aria-pressed="false" aria-controls="workspace">
-                  <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 2.5h-4v4m9-4h4v4m-13 5v4h4m5 0h4v-4"/></svg>
-                  <svg hidden viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h4v-4m5 0v4h4m-9 9v-4h-4m13 0h-4v4"/></svg>
-                </button>
               </div>
             </div>
             <div id="preview-scroll" class="preview-scroll">
@@ -408,10 +411,7 @@
         </div>
         <div class="tour-step" data-tour-step="2" hidden>
           <h2 id="tour-title-3" tabindex="-1">Explore the document</h2>
-          <p id="tour-copy-3">
-            <span class="tour-toolbar-copy-desktop">Search for text, choose a preview mode, set the maximum depth, copy the formatted JSON, or switch to full screen.</span>
-            <span class="tour-toolbar-copy-mobile">Search for text, copy the formatted JSON, switch to full screen, set the maximum depth, or choose a preview mode.</span>
-          </p>
+          <p id="tour-copy-3">Choose a preview mode, search for text, or set the maximum depth here. Switch to full screen at the top of the page or copy the formatted JSON at the bottom of the preview.</p>
         </div>
         <div class="tour-step" data-tour-step="3" hidden>
           <h2 id="tour-title-4" tabindex="-1">Make it yours</h2>
