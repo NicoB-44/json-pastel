@@ -51,7 +51,7 @@ const french = {
   "JSON pastel home": "JSON pastel, accueil",
   "Your JSON stays in your browser": "Votre JSON reste dans votre navigateur",
   "Skip tour": "Ignorer le tour",
-  "Replay the guided tour": "Rejouer le tour guidé",
+  "Start the guided tour": "Lancer le tour guidé",
   "Start here": "Commencez ici",
   "Paste your JSON, drop a file here, or try the example. Your JSON stays in your browser.": "Collez votre JSON, déposez un fichier ici ou essayez l’exemple. Votre JSON reste dans votre navigateur.",
   "Explore the blocks": "Explorez les blocs",
@@ -83,12 +83,17 @@ const french = {
   "JSON editor": "Éditeur JSON",
   "Hide JSON source": "Masquer Votre JSON",
   "Clear": "Effacer",
-  "Paste or drop your JSON here": "Collez ou déposez votre JSON ici",
-  "Paste JSON or drop a file…\n\n{\n  \"hello\": \"world\"\n}": "Collez votre JSON ou déposez un fichier…\n\n{\n  \"bonjour\": \"le monde\"\n}",
   "Tab indents. Shift+Tab moves to the previous control. Press Esc then Tab to move to the next control.": "Tab insère une indentation. Maj+Tab revient au contrôle précédent. Échap puis Tab passe au contrôle suivant.",
-  "Paste JSON or drop a file.": "Collez votre JSON ou déposez un fichier.",
   "Your JSON stays in this browser.": "Votre JSON reste dans ce navigateur.",
   "Try an example": "Essayer un exemple",
+  "Open": "Ouvrir",
+  "Open a file": "Ouvrir un fichier",
+  "Paste, drop or load your JSON here.": "Collez, déposez ou chargez votre JSON ici.",
+  "Type, paste, drop or load your JSON here.": "Écrivez, collez, déposez ou chargez votre JSON ici.",
+  "Paste": "Coller",
+  "Write JSON": "Écrire du JSON",
+  "Settings preview · Sample data": "Aperçu des paramètres · Données fictives",
+  "Paste into the Source editor.": "Collez votre JSON dans l’éditeur Source.",
   "Tab indents. Shift+Tab moves back. Esc then Tab moves forward.": "Tab indente. Maj+Tab sort vers l’arrière ; Échap puis Tab sort vers l’avant.",
   "Esc": "Échap",
   "then": "puis",
@@ -121,8 +126,7 @@ const french = {
   "Enter full screen": "Activer le plein écran",
   "Formatted JSON with hierarchical colors": "JSON formaté avec coloration hiérarchique",
   "No matching lines.": "Aucune ligne correspondante.",
-  "Your preview starts here.": "La clarté est juste à côté.",
-  "Your JSON will appear here in color.": "Votre JSON s’habillera de couleurs ici.",
+  "This way to the magic.": "La magie, c’est par là.",
   "Ready for your JSON": "Prêt à accueillir votre JSON",
   "Settings": "Paramètres",
   "Reset": "Réinitialiser",
@@ -354,7 +358,8 @@ const french = {
   "This JSON is too large for a full 2× PNG. Export HTML to keep all lines and colors.": "Ce JSON est trop grand pour un PNG 2× complet. Exportez en HTML pour conserver toutes les lignes et les couleurs.",
   "Could not create the PNG. Try exporting HTML.": "La création du PNG a échoué. Essayez l’export HTML.",
   "{n}% — {endpoint}": "{n} % — {endpoint}",
-  "Drop a JSON file here": "Déposez un fichier contenant du JSON",
+  "Drop your JSON file here": "Déposez votre fichier JSON ici",
+  "Drop to replace the current JSON": "Déposez pour remplacer le JSON actuel",
   "French": "Français",
   "Invalid palette move.": "Position de déplacement de couleur invalide.",
   "Invalid configuration.": "Configuration invalide.",
@@ -406,8 +411,8 @@ export function setupLanguage(onChange = () => {}) {
     const node = walker.currentNode;
     bind(node.data, value => { node.data = value; });
   }
-  for (const el of document.querySelectorAll("[aria-label], [title], [placeholder], [aria-valuetext], [data-drop-hint], meta[name=description]")) {
-    for (const attr of ["aria-label", "title", "placeholder", "aria-valuetext", "data-drop-hint", "content"]) {
+  for (const el of document.querySelectorAll("[aria-label], [title], [placeholder], [aria-valuetext], meta[name=description]")) {
+    for (const attr of ["aria-label", "title", "placeholder", "aria-valuetext", "content"]) {
       if (el.hasAttribute(attr)) bind(el.getAttribute(attr), value => el.setAttribute(attr, value));
     }
   }

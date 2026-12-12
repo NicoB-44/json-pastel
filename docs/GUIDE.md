@@ -4,7 +4,13 @@
 
 ## Enter JSON or open a file
 
-Paste a document, drop one file onto the source panel, or select **Try an example**. The sample expedition includes objects, arrays, and seven levels of nesting, counting the root as level 0. With automatic source hiding enabled, a valid paste, file drop, or example opens the full-screen preview on mobile. Select **Open side panel**, then **Source**, to edit the document without leaving full screen.
+On the welcome screen, paste with **Ctrl+V** or **⌘+V**, drop a file, or select **Open a file**. **Write JSON** places the cursor in **Source**. **Try an example** loads a sample expedition with seven levels of nesting. Select **?** to start the guided tour.
+
+Once a document is loaded, pasting in the preview never replaces it. In **Source**, paste at the cursor or over the selection. Use **Open** to choose another file. **Clear** keeps the editor open and ready for typing.
+
+Dragging a file over the page reveals the drop area in the preview when the panel is closed, or in **Source** when the panel is open. Cancelling restores the previous view.
+
+When the editor is empty, **Settings** shows a live preview with sample data. The sample disappears when you leave the tab. Close the empty panel to return to the welcome screen.
 
 The editor rejects files over **3 MB** before reading them and enforces a limit of **1 million characters** after UTF-8 decoding. Typing, clearing the editor, or dropping another file cancels the effect of any earlier read still in progress.
 
@@ -72,7 +78,7 @@ The fixed Settings footer keeps **Reset** on the left and a configuration-copy b
 
 Adjust indentation (1–8 spaces), text size, line height, corner radius (0–12 px, default 5), syntax colors for each theme, and automatic source hiding. Set the radius to 0 for square corners. A 4 px inset separates the colored block’s left edge from its first character, including at the root. Only the outer left corners of a group are rounded. The parent color shows through those corners, and right edges stay square. PNG and HTML exports include the chosen radius.
 
-Automatic source hiding is off by default; existing links retain their choice. On desktop, enabling it collapses the source after a valid paste, file drop, or example load. Invalid input keeps the source available for correction. Select the chevron at the left of the preview header to hide the panel. It changes to a side panel icon that reopens the panel with its original text. The animation respects the system’s reduced-motion preference.
+Automatic source hiding is off by default. Existing links retain their choice. When enabled, it closes the side panel after a valid file import, example load or paste into an empty editor. On mobile, the preview then opens in full screen. The panel stays open while editing. Invalid JSON opens **Source** for correction. Use the button at the left of the preview toolbar to hide or reopen the panel, even in full screen. The animation respects the system’s reduced-motion preference.
 
 ### Shadows and gradients
 

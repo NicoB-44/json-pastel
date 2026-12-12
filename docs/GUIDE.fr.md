@@ -10,7 +10,13 @@ Les réglages, les nuances et les exports en détail.
 
 L’anglais est la langue initiale. Le sélecteur **EN / FR** de l’en-tête garde le document ouvert et mémorise la préférence sur cet appareil lorsque le stockage du navigateur est disponible. Un paramètre `lang=fr` ou `lang=en` dans l’URL a priorité sur cette préférence. Le lien dans **Partager votre configuration** reprend le choix explicite de langue.
 
-Le bouton **Essayer un exemple** charge une expédition fictive avec des objets, des tableaux et sept niveaux de profondeur (racine au niveau 0). Sur mobile, lorsque la rétraction automatique est activée, l’exemple, un collage valide ou un dépôt de fichier valide ouvrent l’aperçu en plein écran. Touchez **Ouvrir le panneau**, puis **Source**, pour reprendre la saisie sans quitter le plein écran.
+À l’accueil, collez directement votre JSON avec **Ctrl+V** ou **⌘+V**, déposez un fichier ou choisissez **Ouvrir un fichier**. **Écrire du JSON** place le curseur dans **Source**. **Essayer un exemple** charge une expédition fictive avec sept niveaux de profondeur. Le bouton **?** lance la visite guidée à la demande.
+
+Une fois le document chargé, un collage dans l’aperçu ne le remplace jamais. Dans **Source**, le collage s’effectue au curseur ou sur la sélection. **Ouvrir** permet de choisir un autre fichier. **Effacer** laisse l’éditeur ouvert, prêt pour la saisie.
+
+Glisser un fichier sur la page affiche la zone de dépôt dans l’aperçu si le panneau est fermé, ou dans **Source** s’il est ouvert. Annuler le glisser rétablit la vue précédente.
+
+Sans document, **Paramètres** affiche des données fictives pour visualiser les réglages en direct. Cet aperçu temporaire disparaît en quittant l’onglet. Refermez le panneau vide pour retrouver l’accueil.
 
 Un fichier de plus de **3 Mo** est refusé avant lecture. Après décodage UTF-8, le document reste limité à **1 million de caractères**. Une saisie, un effacement ou un nouveau dépôt annule l’effet d’une lecture précédente encore en cours : son résultat ne peut pas écraser le contenu plus récent.
 
@@ -80,7 +86,7 @@ L’amplitude des nuances enfants est fixe à **100 %** et n’apparaît plus da
 
 Indentation (1 à 8 espaces), taille de texte, interligne, arrondi (0 à 12 px, 5 px par défaut), couleurs syntaxiques de chaque thème, thème et rétraction automatique sont également réglables dans **Affichage**. Un retrait fixe de 4 px sépare la couleur du premier caractère, y compris au niveau 0. L’arrondi suit le bord d’indentation des lignes ; les angles ne sont appliqués qu’aux limites extérieures des groupes de frères, jamais entre deux éléments du même niveau. Les creux prennent la couleur du parent et le bord droit reste carré. Un arrondi de 0 donne des coins droits. La valeur choisie est reprise dans les exports HTML et PNG.
 
-Sur ordinateur, la rétraction automatique masque le panneau « Votre JSON » après un collage valide, un dépôt de fichier valide ou le chargement de l’exemple. Pour le masquer, cliquez sur le chevron à gauche de l’en-tête de l’aperçu. Il devient une icône de panneau latéral qui permet de le rouvrir avec son contenu. Les collages et fichiers JSON invalides gardent le panneau ouvert pour correction. Déposez un seul fichier à la fois dans la zone de saisie ; son contenu est lu localement et passe par la même validation que le texte collé. L’animation utilise une accélération et une décélération souples et respecte la préférence système de réduction des animations. La rétraction automatique est désactivée par défaut ; les liens existants conservent leur choix.
+La réduction automatique est désactivée par défaut. Les liens existants conservent leur choix. Si vous l’activez, le panneau se ferme après un import valide par fichier, exemple ou collage dans une zone vide. Sur mobile, l’aperçu passe alors en plein écran. Le panneau reste ouvert pendant l’édition. Un JSON invalide ouvre **Source** pour correction. Le bouton à gauche de la barre d’aperçu permet de masquer ou de rouvrir le panneau, même en plein écran. L’animation respecte la préférence système de réduction des animations.
 
 ### Ombres et dégradés
 

@@ -24,7 +24,7 @@
           <span class="local-badge"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="9" height="6" rx="1.5"/><path d="M4.5 6.5V4a2.5 2.5 0 0 1 5 0v2.5M7 9v1"/></svg>Your JSON stays in your browser</span>
           <div class="topbar-tools">
             <select id="language" class="language-select" aria-label="Language" title="Language"><option value="en" lang="en" aria-label="English">EN</option><option value="fr" lang="fr" aria-label="French">FR</option></select>
-            <button id="tour-replay" class="icon-button" type="button" aria-label="Replay the guided tour" title="Replay the guided tour" aria-haspopup="dialog" aria-controls="guided-tour">?</button>
+            <button id="tour-replay" class="icon-button" type="button" aria-label="Start the guided tour" title="Start the guided tour" aria-haspopup="dialog" aria-controls="guided-tour">?</button>
             <button id="theme-toggle" class="icon-button" type="button" aria-label="Dark theme. Switch to light theme." title="Dark theme. Switch to light theme.">
               <svg id="theme-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
             </button>
@@ -64,8 +64,9 @@
           </button>
         </section>
 
-        <section id="workspace" class="workspace" aria-label="JSON editor">
-          <div id="source-panel" class="source-panel">
+        <section id="workspace" class="workspace source-hidden" aria-label="JSON editor">
+          <input id="file-picker" type="file" accept=".json,application/json,.txt" hidden>
+          <div id="source-panel" class="source-panel" inert>
             <div class="panel-toolbar sidebar-toolbar">
               <div id="sidebar-tabs" class="view-selector sidebar-tabs" role="tablist" aria-label="Side panel">
                 <button id="source-tab" type="button" role="tab" aria-selected="true" aria-controls="source-view" aria-label="Source" title="Source">
@@ -83,19 +84,25 @@
                   <span>Settings</span>
                 </button>
               </div>
+              <button id="source-open" class="text-button open-file" type="button" title="Open a file" aria-label="Open a file">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M2 15V4h6l2 2h6v3M2 16l2.5-7H19l-2.5 7Z"/></svg>
+                <span>Open</span>
+              </button>
             </div>
             <div id="source-view" class="source-view" role="tabpanel" aria-labelledby="source-tab">
-              <div class="source-area" data-drop-hint="Drop a JSON file here">
-                <label class="sr-only" for="json-input">Paste or drop your JSON here</label>
+              <div class="source-area">
+                <label class="sr-only" for="json-input">Type, paste, drop or load your JSON here.</label>
                 <div class="scroll-frame">
-                  <textarea id="json-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Paste JSON or drop a file…&#10;&#10;{&#10;  &quot;hello&quot;: &quot;world&quot;&#10;}" aria-describedby="local-privacy input-hint keyboard-hint error-message"></textarea>
+                  <textarea id="json-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="local-privacy input-hint keyboard-hint error-message"></textarea>
                 </div>
                 <span id="keyboard-hint" class="sr-only">Tab indents. Shift+Tab moves to the previous control. Press Esc then Tab to move to the next control.</span>
-                <div id="empty-source" class="paste-prompt">
-                  <span class="paste-symbol" aria-hidden="true">{ }</span>
-                  <strong>Paste JSON or drop a file.</strong>
-                  <span id="local-privacy">Your JSON stays in this browser.</span>
-                  <button id="example" class="button secondary" type="button">Try an example <span aria-hidden="true">↗</span></button>
+                <div id="file-drop" role="status" hidden>
+                  <svg viewBox="0 0 64 72" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 4h23l19 19v39a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6Z" fill="currentColor" fill-opacity=".09"/>
+                    <path d="M37 4v13a6 6 0 0 0 6 6h13" fill="currentColor" fill-opacity=".25"/>
+                    <path d="M26 30c-7 0-1 12-9 12 8 0 2 12 9 12m12-24c7 0 1 12 9 12-8 0-2 12-9 12"/>
+                  </svg>
+                  <strong></strong>
                 </div>
               </div>
               <div class="source-footer" id="input-hint">
@@ -357,10 +364,44 @@
             <div id="preview-scroll" class="preview-scroll" tabindex="0">
               <div id="preview" class="json-preview" aria-label="Graphical JSON preview"></div>
               <div id="search-empty" class="search-empty" role="status" hidden>No matching lines.</div>
-              <div id="empty-preview" class="empty-preview">
-                <div class="empty-tree" aria-hidden="true"><div>{</div><div><span></span><b></b><b></b></div><div><span></span><span></span><b></b></div><div><span></span><b></b><b></b></div><div>}</div></div>
-                <strong>Your preview starts here.</strong>
-                <span>Your JSON will appear here in color.</span>
+              <div id="welcome" class="welcome">
+                <svg class="welcome-mark" viewBox="0 0 108 68" fill="none" aria-hidden="true">
+                  <defs>
+                    <path id="welcome-braces" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M21 6C5 6 23 34 5 34c18 0 0 28 16 28M87 6c16 0-2 28 16 28-18 0 0 28-16 28"/>
+                    <g id="welcome-colors">
+                      <rect x="30" y="12" width="48" height="11" rx="4" fill="var(--accent)"/>
+                      <rect x="39" y="29" width="39" height="11" rx="4" fill="#b9dafe"/>
+                      <rect x="39" y="46" width="27" height="11" rx="4" fill="#a7dfc5"/>
+                    </g>
+                  </defs>
+                  <use href="#welcome-braces"/>
+                  <use class="viewer-prompt" href="#welcome-colors"/>
+                  <text class="source-prompt" x="54" y="42" text-anchor="middle" fill="currentColor">JSON</text>
+                </svg>
+                <strong class="viewer-prompt">Paste, drop or load your JSON here.</strong>
+                <strong class="source-prompt">Type, paste, drop or load your JSON here.</strong>
+                <div class="welcome-actions">
+                  <button id="welcome-paste" type="button" class="button secondary">Paste <kbd>Ctrl + V</kbd></button>
+                  <button id="welcome-open" type="button" class="button primary open-file">Open a file</button>
+                </div>
+                <div class="welcome-links">
+                  <button id="write-json" type="button" class="text-button">
+                    <svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="m2 14 1-4 9-9 3 3-9 9Zm8-11 3 3"/></svg>
+                    Write JSON
+                  </button>
+                  <button id="welcome-example" type="button" class="text-button">
+                    <svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 2v12l10-6Z"/></svg>
+                    Try an example
+                  </button>
+                </div>
+                <small id="local-privacy">Your JSON stays in this browser.</small>
+              </div>
+              <div id="empty-preview" class="empty-preview" hidden>
+                <svg class="welcome-mark" viewBox="0 0 108 68" fill="none" aria-hidden="true">
+                  <use href="#welcome-braces"/>
+                  <use href="#welcome-colors"/>
+                </svg>
+                <strong>This way to the magic.</strong>
               </div>
               <div id="error-message" class="error-message" role="alert" hidden></div>
             </div>

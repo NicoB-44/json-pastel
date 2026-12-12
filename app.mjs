@@ -17,7 +17,11 @@ import { createBreadcrumb } from "./breadcrumb.mjs";
 
 const $ = (id) => document.getElementById(id);
 const input = $("json-input");
+const welcome = $("welcome");
 const sourceArea = document.querySelector(".source-area");
+const previewFrame = document.querySelector(".preview-frame");
+const fileDrop = $("file-drop");
+const filePicker = $("file-picker");
 const preview = $("preview");
 const replacePreview = createFoldMotion(preview);
 const graphicLabels = createGraphicLabels(preview, document.querySelector(".topbar"));
@@ -43,6 +47,7 @@ input.addEventListener("input", refreshSourceScroll);
 let config = freshConfig();
 let themeMode = "dark";
 let theme = "dark";
+let emptySource = true;
 let tree = null;
 const breadcrumb = createBreadcrumb(preview, $("json-breadcrumb"), () => tree, () => t("root"));
 let model = null;
@@ -61,8 +66,7 @@ let formatTimer;
 const configStorage = createConfigStorage();
 let configurationReady = false;
 let pendingView = null;
-let pastePending = false;
-let sourceHidden = false;
+let sourceHidden = true;
 let sidebarMode = "source";
 const sidebarScroll = { source: 0, settings: 0 };
 let paletteDrag = null;
@@ -74,8 +78,7 @@ let tabLeavesInput = false;
 const fileLoader = createFileLoader({
   onLoad(text) {
     finishTour();
-    input.value = text;
-    update({ loadedDocument: true });
+    loadDocument(text);
   },
   onError(error) { notify(t("Could not read the file: {message}", { message: t(error.message) }), true); },
 });
@@ -99,6 +102,8 @@ function setStatus(message, kind = "") {
 
 function updateAvailability(view = null) {
   const available = view !== null;
+  lineSearch.disabled = $("search-toggle").disabled = !available;
+  for (const radio of modes.querySelectorAll("input")) radio.disabled = !available && !showingSample();
   exportToggle.disabled = !available;
   $("copy-json").disabled = !available;
   menu.querySelectorAll("button").forEach((button) => { button.disabled = !available; });
@@ -192,7 +197,11 @@ function highlightText(element, ranges) {
   element.replaceChildren(content);
 }
 
-function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
+function renderPreviewLines(options) {
+  drawPreview({ tree, model, fullModel }, options);
+}
+
+function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds = false, globalFold = false } = {}) {
   const previousMatches = new Set([...preview.querySelectorAll(".search-match")].map(row => row.dataset.lineId));
   searchRows.clear();
   breadcrumb.reset();
@@ -205,7 +214,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     $("search-empty").hidden = true;
     return;
   }
-  const query = lineSearch.value.trim();
+  const query = sample ? "" : lineSearch.value.trim();
   const searching = query.length > 0;
   if (query !== previousQuery) {
     cancelDepthPress();
@@ -215,21 +224,21 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     searchDepth = null;
   }
   const depth = searching ? searchDepth : maxLevel;
-  maxLevelInput.value = String(Math.min(depth ?? tree.height, tree.height));
+  if (!sample) maxLevelInput.value = String(Math.min(depth ?? tree.height, tree.height));
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
   const sourceLines = searching ? fullModel.lines : model.lines;
   const result = filterTreeLines(sourceLines, query, {
     graphic, collapsed: searchFolds, maxLevel: searchDepth ?? Infinity,
   });
-  updateAvailability(result);
+  updateAvailability(sample ? null : result);
   const { lines, matchCount, hits, foldable } = withSearchContrast(result, theme);
   const currentLine = searchMatches[searchIndex]?.lineNumber;
   // A folded header replaces its original hit in the map. Navigate by source
   // order, including results inside temporarily closed branches.
   searchMatches = [...hits.keys()].sort((a, b) => a.lineNumber - b.lineNumber);
   searchIndex = currentLine == null ? -1 : searchMatches.findIndex(line => line.lineNumber === currentLine);
-  const controlsFor = (row, line, node) => line.container && line.path !== "0" && (!searching || foldable.has(line.path))
+  const controlsFor = (row, line, node) => !sample && line.container && line.path !== "0" && (!searching || foldable.has(line.path))
     ? foldControls(row, line, node) : null;
   function searchMarker(row, host, line) {
     if (graphic && !searching && !previousMatches.size) return;
@@ -263,7 +272,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   if (graphic) {
     const fragment = renderGraphic({
       tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels,
-      controlsFor, hits, highlightText, searchMarker, copyButton,
+      controlsFor, hits, highlightText, searchMarker, copyButton: sample ? null : copyButton,
     });
     replacePreview(fragment, [], model, {
       graphic: true, animate: animateFolds, order: fullModel.lines, global: globalFold,
@@ -349,7 +358,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     if (controls?.count) surface.append(controls.count);
     code.append(surface);
     row.append(number, gutter, code);
-    if (node) {
+    if (node && !sample) {
       row.classList.add("has-branch-copy");
       row.prepend(copyButton(line, node));
     }
@@ -362,9 +371,43 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   updateSearchPosition();
 }
 
+function showingSample() {
+  return emptySource && !$("source-panel").inert && sidebarMode === "settings";
+}
+
+// Keep the sample out of the editor, search, shared folds, clipboard and exports.
+function syncEmptyView() {
+  const sample = showingSample();
+  const inSource = !$("source-panel").inert && sidebarMode === "source";
+  $("clear").disabled = emptySource && !input.value;
+  welcome.hidden = !emptySource || sample;
+  $("empty-preview").hidden = !emptySource || !inSource;
+  preview.inert = sample;
+  if (!emptySource) return;
+  // Both entry points share one set of actions, labels and keyboard shortcuts.
+  const host = inSource ? sourceArea : $("preview-scroll");
+  if (welcome.parentElement !== host) host.append(welcome);
+  $("write-json").hidden = inSource;
+  if (sample) {
+    const sampleTree = parseJson(language === "fr"
+      ? '{"mission":"Aurore","équipage":[{"nom":"Luna","pilote":true},{"nom":"Orion","pilote":false}],"orbite":{"altitude":420,"cible":null}}'
+      : '{"mission":"Aurora","crew":[{"name":"Luna","pilot":true},{"name":"Orion","pilot":false}],"orbit":{"altitude":420,"target":null}}');
+    const sampleModel = formatTree(sampleTree, theme, { config: { ...config, hierarchicalColors: true }, graphic });
+    drawPreview({ tree: sampleTree, model: sampleModel, fullModel: sampleModel, sample: true });
+    setStatus("Settings preview · Sample data");
+  } else {
+    if (preview.hasChildNodes()) renderPreviewLines();
+    updateAvailability();
+    setStatus("Ready for your JSON");
+  }
+}
+
 function render({ rebuildFullModel = true, animateFolds = false, globalFold = false } = {}) {
+  preview.style.setProperty("--code-font-size", `${config.fontSize}px`);
+  preview.style.setProperty("--code-line-height", `${config.lineHeight}px`);
   if (!tree) {
     updateColorControls();
+    syncEmptyView();
     return;
   }
   // Keep automatic depth automatic as the document grows. A manual limit is
@@ -377,8 +420,6 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
   model = visibleMaxLevel >= tree.height && collapsed.size === 0
     ? fullModel
     : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config: previewConfig, graphic });
-  preview.style.setProperty("--code-font-size", `${config.fontSize}px`);
-  preview.style.setProperty("--code-line-height", `${config.lineHeight}px`);
   renderPreviewLines({ animateFolds, globalFold });
   $("depth-status").textContent = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   const lineCount = model.lines.length === fullModel.lines.length
@@ -413,9 +454,7 @@ function showError(error) {
     jump.type = "button";
     jump.title = t("Go to error");
     jump.setAttribute("aria-controls", input.id);
-    const location = document.createElement("span");
-    location.textContent = error.location;
-    jump.append(error.detail, " — ", location, ".");
+    jump.textContent = `${error.detail} — ${error.location}.`;
     jump.addEventListener("click", () => goToError(error.position));
     message.replaceChildren(jump);
   } else {
@@ -428,8 +467,11 @@ function update({ loadedDocument = false } = {}) {
   refreshSourceScroll();
   clearTimeout(formatTimer);
   const source = input.value;
-  const empty = source.trim().length === 0;
-  $("empty-source").hidden = !empty;
+  emptySource = source.trim().length === 0;
+  if (emptySource || loadedDocument) {
+    lineSearch.value = "";
+    updateSearchControl();
+  }
   updateSize(source);
   $("error-message").hidden = true;
   tree = null;
@@ -445,21 +487,18 @@ function update({ loadedDocument = false } = {}) {
   renderPreviewLines();
   $("depth-status").textContent = "";
   updateAvailability();
-  if (empty) {
-    $("empty-preview").hidden = false;
-    setStatus("Ready for your JSON");
-    setSourceHidden(false);
-    return;
-  }
-  $("empty-preview").hidden = true;
+  syncEmptyView();
+  if (emptySource) return;
   try {
     tree = parseJson(source);
     if (pendingView) {
       for (const [path, folded] of pendingView.collapsed) collapsed.set(path, folded);
       // Restore the saved setting too: in full screen, setSourceHidden only
       // updates the temporary presentation state used until leaving full screen.
-      sourceHidden = pendingView.sourceHidden;
-      setSourceHidden(pendingView.sourceHidden);
+      if (loadedDocument && pendingView.sourceHidden !== undefined) {
+        sourceHidden = pendingView.sourceHidden;
+        setSourceHidden(sourceHidden);
+      }
       pendingView = null;
     }
     render();
@@ -473,7 +512,8 @@ function update({ loadedDocument = false } = {}) {
     showError(error);
     updateAvailability();
     setStatus("Invalid JSON", "invalid");
-    setSourceHidden(false);
+    if (sidebarMode !== "source") setSidebarMode("source", { animate: false });
+    if ($("source-panel").inert) setSourceHidden(false);
   }
   updateConfigLink();
 }
@@ -909,7 +949,7 @@ function createViewFade(currentView) {
 }
 
 const sidebarFade = createViewFade(() => $(`${sidebarMode}-view`));
-function setSidebarMode(mode, { focusTab = false, animate = true, resetScroll = false } = {}) {
+function setSidebarMode(mode, { focusTab = false, focusEditor = false, animate = true, resetScroll = false } = {}) {
   colorPicker.close();
   closeHelp();
   for (const name of ["source", "settings"]) {
@@ -924,14 +964,17 @@ function setSidebarMode(mode, { focusTab = false, animate = true, resetScroll = 
     sidebarMode = mode;
     $("source-view").hidden = mode !== "source";
     $("settings-view").hidden = mode !== "settings";
+    $("source-open").hidden = mode !== "source";
+    syncEmptyView();
     const scroller = mode === "source" ? input : $("settings");
     scroller.scrollTop = resetScroll ? 0 : sidebarScroll[mode];
     if (mode === "source") refreshSourceScroll();
+    if (focusEditor) input.focus({ preventScroll: true });
   }, { animate, replace: mode !== sidebarMode });
 }
 
 for (const mode of ["source", "settings"]) {
-  $(`${mode}-tab`).addEventListener("click", () => setSidebarMode(mode));
+  $(`${mode}-tab`).addEventListener("click", () => setSidebarMode(mode, { focusEditor: mode === "source" }));
 }
 $("palette-card").addEventListener("click", () => {
   if (sourceHidden) setSourceHidden(false);
@@ -953,6 +996,7 @@ function applySourcePanelVisibility(hidden, focusInput = false) {
   const focusInPanel = panel.contains(document.activeElement);
   $("workspace").classList.toggle("source-hidden", hidden);
   panel.inert = hidden;
+  syncEmptyView();
   panel.setAttribute("aria-hidden", String(hidden));
   $("source-toggle").setAttribute("aria-expanded", String(!hidden));
   const label = t(hidden ? "Open side panel" : "Hide side panel");
@@ -1076,41 +1120,115 @@ async function performExport(kind) {
   }
 }
 
-input.addEventListener("paste", () => {
-  pastePending = true;
-  // Ignore a paste that produces no input (for example an empty clipboard).
-  setTimeout(() => { pastePending = false; }, 0);
+function loadDocument(text) {
+  fileLoader.cancel();
+  input.value = text;
+  input.setSelectionRange(0, 0);
+  input.scrollTop = 0;
+  update({ loadedDocument: true });
+}
+
+function openEditor() {
+  setSidebarMode("source", { animate: false });
+  setSourceHidden(false, true);
+}
+$("write-json").addEventListener("click", openEditor);
+for (const button of document.querySelectorAll(".open-file")) {
+  button.addEventListener("click", () => filePicker.click());
+}
+filePicker.addEventListener("change", () => {
+  const file = filePicker.files[0];
+  filePicker.value = "";
+  if (file) fileLoader.load(file);
 });
+
+// Only the visible welcome prompt accepts a document-wide paste. In particular,
+// never intercept paste in a field, or overwrite a document in the viewer.
+function awaitingPaste() {
+  return !welcome.hidden && !input.value.trim() && !tourSnapshot && !fileDrag;
+}
+document.addEventListener("paste", event => {
+  if (event.defaultPrevented || !awaitingPaste() || event.target.isContentEditable ||
+      event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  const text = event.clipboardData?.getData("text/plain");
+  if (!text?.trim()) return;
+  event.preventDefault();
+  loadDocument(text);
+});
+if (/Mac|iPhone|iPad/.test(navigator.platform)) $("welcome-paste").querySelector("kbd").textContent = "⌘ + V";
+$("welcome-paste").addEventListener("click", async () => {
+  let text;
+  try { text = await navigator.clipboard.readText(); }
+  catch { /* The browser may only allow native paste. */ }
+  if (!awaitingPaste()) return;
+  if (text?.trim()) loadDocument(text);
+  else {
+    openEditor();
+    notify("Paste into the Source editor.");
+  }
+});
+
+let fileDrag = null;
 const draggingFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
-sourceArea.addEventListener("dragenter", (event) => {
+function showFileDrop(event) {
   if (!draggingFiles(event)) return;
   event.preventDefault();
-  sourceArea.classList.add("drag-over");
-});
-sourceArea.addEventListener("dragover", (event) => {
-  if (!draggingFiles(event)) return;
-  event.preventDefault();
+  if (tourSnapshot) return;
   event.dataTransfer.dropEffect = "copy";
-  sourceArea.classList.add("drag-over");
+  if (fileDrag) {
+    fileDrag.target = event.target;
+    return;
+  }
+  sidebarFade.commit();
+  const inViewer = $("source-panel").inert;
+  fileDrag = {
+    target: event.target, mode: sidebarMode, inViewer,
+    focus: document.activeElement, top: $("preview-scroll").scrollTop, left: $("preview-scroll").scrollLeft,
+  };
+  if (!inViewer && sidebarMode !== "source") setSidebarMode("source", { animate: false });
+  (inViewer ? previewFrame : sourceArea).append(fileDrop);
+  fileDrop.querySelector("strong").textContent = t(input.value.trim()
+    ? "Drop to replace the current JSON" : "Drop your JSON file here");
+  fileDrop.hidden = false;
+}
+function finishFileDrag(accepted = false) {
+  if (!fileDrag) return;
+  const previous = fileDrag;
+  fileDrag = null;
+  fileDrop.hidden = true;
+  if (accepted) return;
+  if (!previous.inViewer && sidebarMode !== previous.mode) setSidebarMode(previous.mode, { animate: false });
+  $("preview-scroll").scrollTo(previous.left, previous.top);
+  previous.focus?.focus({ preventScroll: true });
+}
+document.addEventListener("dragenter", showFileDrop);
+document.addEventListener("dragover", showFileDrop);
+document.addEventListener("dragleave", event => {
+  if (!event.relatedTarget && fileDrag?.target === event.target) finishFileDrag();
 });
-sourceArea.addEventListener("dragleave", (event) => {
-  if (!sourceArea.contains(event.relatedTarget)) sourceArea.classList.remove("drag-over");
+document.addEventListener("dragend", () => finishFileDrag());
+// A drag started outside the browser can be cancelled without a final
+// dragleave. Normal pointer events resume once the browser leaves drag mode.
+document.addEventListener("pointermove", event => {
+  if (fileDrag && !event.buttons) finishFileDrag();
 });
-sourceArea.addEventListener("drop", async (event) => {
-  const files = Array.from(event.dataTransfer?.files ?? []);
-  sourceArea.classList.remove("drag-over");
-  if (!files.length) return;
+document.addEventListener("pointerdown", () => finishFileDrag());
+window.addEventListener("blur", () => finishFileDrag());
+document.addEventListener("drop", event => {
+  const files = event.dataTransfer?.files;
+  if (!fileDrag && !files?.length && !draggingFiles(event)) return;
   event.preventDefault();
-  if (files.length !== 1) {
+  if (tourSnapshot) return;
+  finishFileDrag(files?.length === 1);
+  if (files?.length !== 1) {
     notify("Drop one file at a time.", true);
     return;
   }
-  await fileLoader.load(files[0]);
+  fileLoader.load(files[0]);
 });
 input.addEventListener("input", (event) => {
   fileLoader.cancel();
-  const loadedDocument = pastePending || event.inputType === "insertFromPaste";
-  pastePending = false;
+  const loadedDocument = event.inputType === "insertFromPaste" && emptySource;
   clearTimeout(formatTimer);
   // Small inputs update immediately; debounce larger documents without exposing a stale export.
   if (input.value.length < 30_000) update({ loadedDocument });
@@ -1120,8 +1238,8 @@ input.addEventListener("input", (event) => {
     fullModel = null;
     preview.replaceChildren();
     renderPreviewLines();
-    $("empty-preview").hidden = true;
-    $("empty-source").hidden = true;
+    emptySource = false;
+    syncEmptyView();
     $("error-message").hidden = true;
     $("depth-status").textContent = "";
     updateAvailability();
@@ -1154,17 +1272,14 @@ $("clear").addEventListener("click", () => {
   input.value = "";
   maxLevel = null;
   update();
-  input.focus();
+  input.focus({ preventScroll: true });
 });
-$("example").addEventListener("click", () => {
-  fileLoader.cancel();
-  input.value = language === "fr" ? EXAMPLE_JSON_FR : EXAMPLE_JSON;
-  update({ loadedDocument: true });
-  input.setSelectionRange(0, 0);
-  input.scrollTop = 0;
-  if (!config.autoMinimize) input.focus();
-  else if (!workspaceFullscreen) $("source-toggle").focus({ preventScroll: true });
-});
+function loadExample() {
+  loadDocument(language === "fr" ? EXAMPLE_JSON_FR : EXAMPLE_JSON);
+  if (!$("source-panel").inert) input.focus();
+  else $("source-toggle").focus({ preventScroll: true });
+}
+$("welcome-example").addEventListener("click", loadExample);
 $("source-toggle").addEventListener("click", () => {
   const hidden = workspaceFullscreen ? fullscreenSourceHidden : sourceHidden;
   setSourceHidden(!hidden, hidden);
@@ -1264,7 +1379,7 @@ function applyPreviewMode(mode) {
   graphic = nextGraphic;
   // Configuration links and rich text keep the last text-mode preference.
   if (!graphic) config.hierarchicalColors = mode === "colored";
-  if (rebuild && tree) render();
+  if (rebuild && (tree || showingSample())) render();
   else {
     updateColorControls();
     if (!graphic) updateConfigLink();
@@ -1456,6 +1571,11 @@ menu.addEventListener("click", (event) => {
 document.addEventListener("click", (event) => { if (!event.target.closest(".export-control")) closeMenu(); });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
+  if (fileDrag) {
+    finishFileDrag();
+    event.preventDefault();
+    return;
+  }
   if (depthPress) {
     cancelDepthPress();
     event.preventDefault();
@@ -1816,12 +1936,13 @@ function openConfigLink() {
     ? saved?.linkFullscreen ?? true : fullscreen;
   // Older links and saved views could fold the root, which no longer has a toggle.
   linked.collapsed = linked.collapsed.filter(([path]) => path !== "0");
-  // Keep the empty editor accessible until a document can use the linked folds.
-  pendingView = !tree && (linked.sourceHidden || linked.collapsed.length)
-    ? { sourceHidden: linked.sourceHidden, collapsed: linked.collapsed } : null;
-  loadConfiguration(pendingView ? { ...linked, sourceHidden: false, collapsed: [] } : linked);
+  // Start on the welcome screen even when the previous session left Source open.
+  // Only an explicit link can request a particular panel state on import.
+  pendingView = !tree && (linked.collapsed.length || (token !== null && !invalid))
+    ? { collapsed: linked.collapsed, ...(token !== null && { sourceHidden: linked.sourceHidden }) } : null;
+  loadConfiguration(emptySource ? { ...linked, sourceHidden: true, collapsed: [] } : linked);
   setWorkspaceFullscreen(fullscreen);
-  if (fullscreen && !tree) setSourceHidden(false);
+  if (fullscreen && emptySource) setSourceHidden(true);
   configurationReady = true;
   // A broken shared link must not erase the last valid local preferences.
   if (!invalid) updateConfigLink();
@@ -1831,14 +1952,13 @@ function openConfigLink() {
 const tourDialog = $("guided-tour");
 const tourNote = $("tour-note");
 const tourTargets = [
-  document.querySelector(".source-area"),
+  sourceArea,
   $("preview-scroll"),
   document.querySelector(".preview-panel .panel-toolbar"),
   $("sidebar-tabs"),
   document.querySelector(".config-link-row"),
 ];
 const tourSteps = [...tourNote.querySelectorAll("[data-tour-step]")];
-const tourStorageKey = "json-pastel-tour-v1";
 let tourStep = 0;
 let tourSnapshot = null;
 
@@ -1977,7 +2097,6 @@ function finishTour() {
   window.removeEventListener("resize", layoutTour);
   snapshot.focus?.focus({ preventScroll: true });
   window.scrollTo({ left: snapshot.scrollX, top: snapshot.scrollY, behavior: "instant" });
-  try { localStorage.setItem(tourStorageKey, "done"); } catch { /* Storage is optional. */ }
 }
 
 function startTour() {
@@ -2039,7 +2158,7 @@ setupLanguage(() => {
   updateSize(input.value);
   if (!tree) {
     if (!$("error-message").hidden) update();
-    else setStatus(input.value.trim() ? "Formatting…" : "Ready for your JSON");
+    else if (!emptySource) setStatus("Formatting…");
   }
 });
 update();
@@ -2048,8 +2167,3 @@ window.addEventListener("hashchange", () => {
   finishTour();
   openConfigLink();
 });
-let tourSeen = false;
-try {
-  tourSeen = localStorage.getItem(tourStorageKey) === "done";
-} catch { /* Storage is optional. */ }
-if (!tourSeen && !input.value.trim()) startTour();
