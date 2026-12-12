@@ -1,5 +1,6 @@
 import { t } from "./language.mjs";
 import { arrayIndexLabel } from "./engine.mjs";
+import { foldTarget } from "./fold-motion.mjs";
 
 // Resolve the formatter's positional paths against the original tree: duplicate
 // keys and filtered array elements must keep their identity and position.
@@ -64,7 +65,7 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
   let scrollFrame = 0;
   const hoverDelay = createHoverDelay(path => show(path));
   const tip = document.createElement("span");
-  tip.className = "graphic-tip";
+  tip.className = "type-tip";
   tip.setAttribute("aria-hidden", "true");
   preview.closest(".preview-panel").append(tip);
   const typeDelay = createHoverDelay(() => {
@@ -186,24 +187,20 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     const value = document.createElement("span");
     value.className = "breadcrumb-value";
     value.textContent = description.value;
-    footer.replaceChildren(trail, colon, value);
+    const type = document.createElement("span");
+    type.className = "breadcrumb-type system-text";
+    type.textContent = t(description.type);
+    footer.replaceChildren(trail, colon, value, type);
     footer.classList.add("is-active");
     footer.removeAttribute("aria-hidden");
-    let title = description.text;
-    if (graphic) {
-      const type = document.createElement("span");
-      type.className = "breadcrumb-type graphic-system";
-      type.textContent = t(description.type);
-      footer.append(type);
-      title += ` · ${type.textContent}`;
-    }
+    const title = `${description.text} · ${type.textContent}`;
     footer.title = title;
     footer.setAttribute("aria-label", title);
   }
 
   function updateTarget(target) {
-    const typed = target?.closest?.(".graphic .json-key, .graphic .json-value");
-    if (typed && pointer && !typed.closest("button, [inert]")) {
+    const typed = target?.closest?.(".json-key, .json-value");
+    if (typed && pointer && !target.closest("button, [inert]")) {
       if (typeDelay.enter(typed)) tip.classList.remove("is-active");
     } else hideType();
     const copy = target?.closest?.("[data-copy-path]");
@@ -212,7 +209,7 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
       show(copy.dataset.copyPath, "branch");
       return;
     }
-    const token = target?.closest?.("[data-json-path]");
+    const token = foldTarget(target) ?? target?.closest?.("[data-json-path]");
     if (token && preview.contains(token) && !token.closest("[inert]")) {
       if (hoverDelay.enter(token.closest(".json-row, .graphic-row, .graphic-root"), token.dataset.jsonPath)) show(token.dataset.jsonPath, "breadcrumb");
     }

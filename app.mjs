@@ -8,7 +8,7 @@ import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConf
 import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
-import { bindFoldActions, createFoldMotion } from "./fold-motion.mjs";
+import { bindFoldActions, createFoldMotion, linkFoldSpace } from "./fold-motion.mjs";
 import { createGraphicLabels, renderGraphic } from "./graphic.mjs";
 import { createColorPicker } from "./color-picker.mjs";
 import { createBreadcrumb } from "./breadcrumb.mjs";
@@ -293,6 +293,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   preview.style.setProperty("--line-number-width", `${numberWidth}px`);
   preview.style.setProperty("--surface-gutter", `${gutterWidth}px`);
   preview.style.setProperty("--surface-neutral", neutralTextBackground(theme));
+  preview.style.setProperty("--indent-width", `${model.indent}ch`);
   const fragment = document.createDocumentFragment();
   const backgrounds = document.createElement("div");
   backgrounds.className = "surface-layer";
@@ -300,6 +301,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   backgrounds.style.cssText = surfaceLayerStyle(gutterWidth, model.shadowBlur);
   backgrounds.innerHTML = surfaceMarkup(buildSurfaces(lines), model);
   fragment.append(backgrounds);
+  const branches = [];
   lines.forEach((line) => {
     const row = document.createElement("div");
     row.className = "json-row";
@@ -316,17 +318,27 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     const node = nodeAtPath(tree, line.path);
     const controls = controlsFor(row, line, node);
     if (controls) gutter.append(controls.toggle);
+    // The opening and closing lines share a target. A primitive belongs to
+    // its enclosing container. Context-only rows in a search have no toggle.
+    const depth = line.indents.length;
+    if (line.kind === "open") branches[depth] = controls ? row : null;
+    const owner = controls ? row : branches[line.kind === "close" ? depth : depth - 1];
     const code = document.createElement("span");
     code.className = "line-code";
-    line.indents.forEach((indent) => {
+    line.indents.forEach((indent, level) => {
       const segment = document.createElement("span");
       segment.className = "indent";
       segment.textContent = indent.text;
+      if (branches[level]) {
+        linkFoldSpace(segment, branches[level]);
+        segment.style.setProperty("--indent-offset", `${level * model.indent}ch`);
+      }
       code.append(segment);
     });
     const surface = document.createElement("span");
     surface.className = "line-surface";
-    surface.style.paddingRight = `calc(18px + ${line.indents.length * model.indent}ch)`;
+    surface.style.marginRight = `${depth * model.indent}ch`;
+    linkFoldSpace(surface, owner);
     line.tokens.forEach((token) => {
       const span = document.createElement("span");
       span.textContent = token.text;
@@ -1338,20 +1350,26 @@ preview.addEventListener("click", event => {
   const text = formatCopyTarget(tree, copy.dataset.copyPath, config);
   if (text !== null) copyPreview(copy, text, "JSON copied.");
 });
-bindFoldActions(preview, button => {
+bindFoldActions(preview, (button, { fromAnotherLine }) => {
   const path = button.dataset.collapsePath;
-  const scrollTop = $("preview-scroll").scrollTop;
+  const scroll = $("preview-scroll");
+  const scrollTop = scroll.scrollTop;
   const previousTop = graphic && button.getBoundingClientRect().top;
   const searching = Boolean(lineSearch.value.trim());
   const folds = searching ? searchFolds : collapsed;
   folds.set(path, button.getAttribute("aria-expanded") === "true");
   if (searching) renderPreviewLines({ animateFolds: true });
   else render({ rebuildFullModel: false, animateFolds: true });
-  $("preview-scroll").scrollTop = scrollTop;
+  scroll.scrollTop = scrollTop;
   const next = preview.querySelector(`[data-collapse-path="${path}"]`);
-  if (graphic && next && folds.get(path)) {
+  if (next && folds.get(path) && graphic) {
     if (preview.classList.contains("fold-animating")) graphicLabels.follow(next, previousTop);
-    else $("preview-scroll").scrollTop += next.getBoundingClientRect().top - previousTop;
+    else scroll.scrollTop += next.getBoundingClientRect().top - previousTop;
+  } else if (next && folds.get(path) && fromAnotherLine) {
+    // A click inside a long formatted block can collapse a header above
+    // the viewport. Keep the resulting summary within reach.
+    const offset = next.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+    if (offset < 0) scroll.scrollTop += offset - 8;
   }
   next?.focus({ preventScroll: true });
 });

@@ -123,12 +123,12 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
     const text = element("span", indexed ? "json-key graphic-index" : "json-key");
     text.style.setProperty("--token-color", indexed || !key ? syntax.null : syntax.key);
     text.textContent = key || t("empty key");
-    if (!key || indexed) text.classList.add("graphic-system");
+    if (!key || indexed) text.classList.add("system-text");
     if (indexed) {
       breadcrumb.registerIndex(line.path, text);
       copy.append(text);
     } else {
-      const icon = element("span", "graphic-type graphic-system");
+      const icon = element("span", "graphic-type system-text");
       icon.textContent = node.type === "object" ? "{}" : node.type === "array" ? "[]" : "◇";
       copy.append(icon);
       highlightText(text, hits.get(line)?.get(line.tokens[0]));
@@ -179,14 +179,14 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
       if (node.children) {
         text.textContent = node.children.length ? blockCount(node.type, node.children.length)
           : t(node.type === "array" ? "empty array" : "empty object");
-        text.classList.add("graphic-system");
+        text.classList.add("system-text");
       } else {
         const value = node.type === "string" ? JSON.parse(node.text) : node.text;
         text.textContent = value || t("empty string");
         highlightText(text, hits.get(line)?.get(line.tokens.find(token => token.type === node.type)));
-        if (!value) text.classList.add("graphic-system");
+        if (!value) text.classList.add("system-text");
       }
-      text.style.setProperty("--token-color", text.classList.contains("graphic-system") ? syntax.null : syntax[node.type]);
+      text.style.setProperty("--token-color", text.classList.contains("system-text") ? syntax.null : syntax[node.type]);
       breadcrumb.registerValue(line.path, text);
       block.append(text);
     }
