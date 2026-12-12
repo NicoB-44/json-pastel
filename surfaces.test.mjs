@@ -1,13 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
-import { buildSurfaces, surfaceMarkup } from "./surfaces.mjs";
+import { buildSurfaces, surfaceMarkup, withSearchContrast } from "./surfaces.mjs";
 import { parseJson, formatTree, filterTreeLines, richHtml, backgroundColor, hexToHsl, intensityAt, paletteAt } from "./engine.mjs";
 import { freshConfig, encodeConfig, decodeConfig, validateConfig } from "./config.mjs";
 import { pngBlob } from "./png-export.mjs";
 
 const sample = '{"observations":[{"secteur":"Rosee","mesures":{"temperature":-18.4,"luminosite":0.82}},{"secteur":"Brume","mesures":{"temperature":-31.2,"luminosite":0.64}}]}';
 const makeModel = (config = {}, options = {}) => formatTree(parseJson(sample), "light", { config: { ...freshConfig(), ...config }, ...options });
+
+test("search separates matched surfaces from context without tinting syntax or the original document", () => {
+  const tree = parseJson('{"wrapper":{"nav":{"child":1,"label":"navigation"}}}');
+  for (const theme of ["dark", "light"]) {
+    for (const graphic of [false, true]) {
+      const { lines } = formatTree(tree, theme, { graphic });
+      const original = structuredClone(lines);
+      const result = filterTreeLines(lines, "nav", { graphic });
+      const painted = withSearchContrast(result, theme);
+      assert.equal(painted.matchCount, 2);
+      assert.deepEqual([...painted.hits.keys()].map(line => line.path), ["0.0.0", "0.0.0.1"]);
+      for (const [i, line] of painted.lines.entries()) {
+        const direct = ["0.0.0", "0.0.0.1"].includes(line.path);
+        const tint = direct === (theme === "dark") ? "white" : "black";
+        assert.ok(line.background.includes(tint));
+        assert.ok(line.gradientEnd.includes(tint));
+        assert.equal(line.tokens, lines[i].tokens);
+        assert.equal(painted.hits.get(line), result.hits.get(lines[i]));
+      }
+      assert.deepEqual(lines, original);
+      assert.equal(withSearchContrast(filterTreeLines(lines, ""), theme).lines, lines);
+    }
+  }
+});
 
 test("adjacent objects share one contour but keep distinct continuous color zones", () => {
   const model = makeModel();

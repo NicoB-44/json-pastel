@@ -1,3 +1,25 @@
+// Tint each surface once, independently of nesting. Keep the original lines
+// and token colors untouched for clearing the search, copying and exporting.
+export function withSearchContrast(result, theme) {
+  if (!result.matchCount) return result;
+  const context = theme === "dark" ? "black 38%" : "white 60%";
+  const match = theme === "dark" ? "white 6%" : "black 5%";
+  const paths = new Set();
+  for (const line of result.hits.keys()) paths.add(line.path);
+  const hits = new Map();
+  const lines = result.lines.map(line => {
+    const tint = paths.has(line.path) ? match : context;
+    const painted = {
+      ...line,
+      background: `color-mix(in srgb, ${line.background}, ${tint})`,
+      gradientEnd: `color-mix(in srgb, ${line.gradientEnd}, ${tint})`,
+    };
+    if (result.hits.has(line)) hits.set(painted, result.hits.get(line));
+    return painted;
+  });
+  return { ...result, lines, hits };
+}
+
 // Geometry uses visible row indices, independently of colors and rendering backend.
 // A depth remains present behind its descendants; adjacent siblings share its contour.
 export function buildSurfaces(lines) {
