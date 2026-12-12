@@ -64,11 +64,6 @@
         </section>
 
         <section id="workspace" class="workspace" aria-label="JSON editor">
-          <button id="source-toggle" class="icon-button small source-toggle" type="button" aria-label="Hide side panel" title="Hide side panel" aria-controls="source-panel" aria-expanded="true">
-            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 5-4 4 4 4"/></svg>
-            <svg hidden viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="2.5" width="15" height="13" rx="1.5"/><path d="M6.5 2.5v13"/></svg>
-            <span class="edit-source-label">Open side panel</span>
-          </button>
           <div id="source-panel" class="source-panel">
             <div class="panel-toolbar sidebar-toolbar">
               <div id="sidebar-tabs" class="view-selector sidebar-tabs" role="tablist" aria-label="Side panel">
@@ -91,7 +86,9 @@
             <div id="source-view" class="source-view" role="tabpanel" aria-labelledby="source-tab">
               <div class="source-area" data-drop-hint="Drop a JSON file here">
                 <label class="sr-only" for="json-input">Paste or drop your JSON here</label>
-                <textarea id="json-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Paste JSON or drop a file…&#10;&#10;{&#10;  &quot;hello&quot;: &quot;world&quot;&#10;}" aria-describedby="local-privacy input-hint keyboard-hint error-message"></textarea>
+                <div class="scroll-frame">
+                  <textarea id="json-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Paste JSON or drop a file…&#10;&#10;{&#10;  &quot;hello&quot;: &quot;world&quot;&#10;}" aria-describedby="local-privacy input-hint keyboard-hint error-message"></textarea>
+                </div>
                 <span id="keyboard-hint" class="sr-only">Tab indents. Shift+Tab moves to the previous control. Press Esc then Tab to move to the next control.</span>
                 <div id="empty-source" class="paste-prompt">
                   <span class="paste-symbol" aria-hidden="true">{ }</span>
@@ -107,6 +104,7 @@
               </div>
             </div>
             <section id="settings-view" class="settings-view" role="tabpanel" aria-labelledby="settings-tab" hidden>
+              <div class="scroll-frame">
               <div id="settings" class="settings" tabindex="0" aria-labelledby="settings-tab">
               <div class="settings-content">
               <div class="settings-card config-card">
@@ -282,6 +280,7 @@
               </div>
               </div>
               </div>
+              </div>
               <div class="settings-footer">
                 <button id="reset-settings" class="text-button" type="button" aria-label="Reset all settings" title="Reset all settings">Reset</button>
                 <button id="copy-config-footer" class="text-button footer-config" type="button" aria-label="Copy configuration link" title="Copy configuration link">
@@ -293,6 +292,11 @@
 
           <div class="preview-panel">
             <div class="panel-toolbar">
+              <button id="source-toggle" class="icon-button small source-toggle" type="button" aria-label="Hide side panel" title="Hide side panel" aria-controls="source-panel" aria-expanded="true">
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 5-4 4 4 4"/></svg>
+                <svg hidden viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="2.5" width="15" height="13" rx="1.5"/><path d="M6.5 2.5v13"/></svg>
+                <span class="edit-source-label">Open side panel</span>
+              </button>
               <div class="view-selector preview-modes" role="radiogroup" aria-label="Preview mode">
                 <label title="Graphic">
                   <input type="radio" name="preview-mode" value="graphic" aria-label="Graphic" checked>
@@ -348,7 +352,8 @@
                 </div>
               </div>
             </div>
-            <div id="preview-scroll" class="preview-scroll">
+            <div class="scroll-frame preview-frame">
+            <div id="preview-scroll" class="preview-scroll" tabindex="0">
               <div id="preview" class="json-preview" aria-label="Graphical JSON preview"></div>
               <div id="search-empty" class="search-empty" role="status" hidden>No matching lines.</div>
               <div id="empty-preview" class="empty-preview">
@@ -357,6 +362,7 @@
                 <span>Your JSON will appear here in color.</span>
               </div>
               <div id="error-message" class="error-message" role="alert" hidden></div>
+            </div>
             </div>
             <div class="preview-footer">
               <span id="format-status" role="status"><span class="status-dot"></span>Ready for your JSON</span>

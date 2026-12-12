@@ -59,9 +59,11 @@ test("the preview server serves only public assets and survives malformed reques
     const analytics = await request("/analytics.mjs");
     assert.equal(analytics.status, 200);
     assert.match(analytics.headers["content-type"], /text\/javascript/);
-    const graphic = await request("/graphic.mjs");
-    assert.equal(graphic.status, 200);
-    assert.match(graphic.headers["content-type"], /text\/javascript/);
+    for (const asset of ["/graphic.mjs", "/scrollbars.mjs"]) {
+      const module = await request(asset);
+      assert.equal(module.status, 200, asset);
+      assert.match(module.headers["content-type"], /text\/javascript/);
+    }
     const head = await request("/", "HEAD");
     assert.equal(head.status, 200);
     assert.equal(head.body, "");
