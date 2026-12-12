@@ -72,7 +72,7 @@ The fixed Settings footer keeps **Reset** on the left and a configuration-copy b
 
 Adjust indentation (1–8 spaces), text size, line height, corner radius (0–12 px, default 5), syntax colors for each theme, and automatic source hiding. Set the radius to 0 for square corners. A 4 px inset separates the colored block’s left edge from its first character, including at the root. Only the outer left corners of a group are rounded. The parent color shows through those corners, and right edges stay square. PNG and HTML exports include the chosen radius.
 
-Automatic source hiding is off by default; existing links retain their choice. On desktop, enabling it collapses the source after a valid paste, file drop, or example load. Invalid input keeps the source available for correction. The left-pointing chevron at the right of the source header hides the panel manually. The panel icon at the left of the preview reopens it with the original text. The animation respects the system’s reduced-motion preference.
+Automatic source hiding is off by default; existing links retain their choice. On desktop, enabling it collapses the source after a valid paste, file drop, or example load. Invalid input keeps the source available for correction. Select the chevron at the left of the preview header to hide the panel. It changes to a side panel icon that reopens the panel with its original text. The animation respects the system’s reduced-motion preference.
 
 ### Shadows and gradients
 

@@ -11,6 +11,7 @@ import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } f
 import { bindFoldActions, createFoldMotion, linkFoldSpace } from "./fold-motion.mjs";
 import { createGraphicLabels, renderGraphic } from "./graphic.mjs";
 import { createColorPicker } from "./color-picker.mjs";
+import { bindScrollbars } from "./scrollbars.mjs";
 import { createBreadcrumb } from "./breadcrumb.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -34,40 +35,10 @@ const menu = $("export-menu");
 const maxLevelInput = $("max-level");
 const mobileLayout = window.matchMedia("(max-width: 700px)");
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
-const scrollCuePanels = [
-  { panel: $("source-panel"), scrollers: [input, $("settings")], active: () => $("settings-view").hidden ? input : $("settings") },
-  { panel: document.querySelector(".preview-panel"), scrollers: [$("preview-scroll")], active: () => $("preview-scroll") },
-];
-let scrollCueFrame;
-function scheduleScrollCues() {
-  if (scrollCueFrame) return;
-  scrollCueFrame = requestAnimationFrame(() => {
-    scrollCueFrame = null;
-    for (const { panel, active } of scrollCuePanels) {
-      const scroller = active();
-      const visible = scroller.clientHeight > 0;
-      const remaining = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
-      const bounds = scroller.getBoundingClientRect();
-      const panelBounds = panel.getBoundingClientRect();
-      panel.classList.toggle("has-more-above", visible && scroller.scrollTop > 1);
-      panel.classList.toggle("has-more-below", visible && remaining > 1);
-      panel.style.setProperty("--scroll-cue-top", `${bounds.top - panelBounds.top}px`);
-      panel.style.setProperty("--scroll-cue-bottom", `${panelBounds.bottom - bounds.top - scroller.clientHeight}px`);
-      panel.style.setProperty("--scrollbar-gutter", `${scroller.offsetWidth - scroller.clientWidth}px`);
-    }
-  });
-}
-const scrollCueResize = new ResizeObserver(scheduleScrollCues);
-for (const { scrollers } of scrollCuePanels) {
-  for (const scroller of scrollers) {
-    scroller.addEventListener("scroll", scheduleScrollCues, { passive: true });
-    scrollCueResize.observe(scroller);
-  }
-}
-// Content resizing also covers folding animations, filtering and error messages.
-for (const content of $("preview-scroll").children) scrollCueResize.observe(content);
-scrollCueResize.observe(document.querySelector(".settings-content"));
-input.addEventListener("input", scheduleScrollCues);
+const refreshSourceScroll = bindScrollbars(input);
+bindScrollbars($("settings"));
+bindScrollbars($("preview-scroll"));
+input.addEventListener("input", refreshSourceScroll);
 let config = freshConfig();
 let themeMode = "dark";
 let theme = "dark";
@@ -262,7 +233,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   // order, including results inside temporarily closed branches.
   searchMatches = [...hits.keys()].sort((a, b) => a.lineNumber - b.lineNumber);
   searchIndex = currentLine == null ? -1 : searchMatches.findIndex(line => line.lineNumber === currentLine);
-  const controlsFor = (row, line, node) => line.container && (!searching || foldable.has(line.path))
+  const controlsFor = (row, line, node) => line.container && line.path !== "0" && (!searching || foldable.has(line.path))
     ? foldControls(row, line, node) : null;
   function searchMarker(row, host, line) {
     if (graphic && !searching && !previousMatches.size) return;
@@ -458,7 +429,7 @@ function showError(error) {
 }
 
 function update({ loadedDocument = false } = {}) {
-  scheduleScrollCues();
+  refreshSourceScroll();
   clearTimeout(formatTimer);
   const source = input.value;
   const empty = source.trim().length === 0;
@@ -959,7 +930,7 @@ function setSidebarMode(mode, { focusTab = false, animate = true, resetScroll = 
     $("settings-view").hidden = mode !== "settings";
     const scroller = mode === "source" ? input : $("settings");
     scroller.scrollTop = resetScroll ? 0 : sidebarScroll[mode];
-    scheduleScrollCues();
+    if (mode === "source") refreshSourceScroll();
   }, { animate, replace: mode !== sidebarMode });
 }
 
@@ -1845,6 +1816,8 @@ function openConfigLink() {
   // New configurations default to full-screen links; existing links keep their choice.
   $("link-fullscreen").checked = token === null && !url.searchParams.has("fullscreen")
     ? saved?.linkFullscreen ?? true : fullscreen;
+  // Older links and saved views could fold the root, which no longer has a toggle.
+  linked.collapsed = linked.collapsed.filter(([path]) => path !== "0");
   // Keep the empty editor accessible until a document can use the linked folds.
   pendingView = !tree && (linked.sourceHidden || linked.collapsed.length)
     ? { sourceHidden: linked.sourceHidden, collapsed: linked.collapsed } : null;
