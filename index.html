@@ -284,9 +284,11 @@
                 </div>
               </div>
               <div class="preview-actions">
-                <button id="hierarchy-toggle" class="hierarchy-toggle" type="button" role="switch" aria-checked="true" aria-label="Hierarchical colors" title="Turn off hierarchical backgrounds">
-                  <span class="switch-track" aria-hidden="true"><span></span></span><span class="switch-label">Hierarchy</span>
-                </button>
+                <div class="preview-modes" role="radiogroup" aria-label="Preview mode">
+                  <label><input type="radio" name="preview-mode" value="raw">Raw</label>
+                  <label><input type="radio" name="preview-mode" value="colored" checked>Colored</label>
+                  <label><input type="radio" name="preview-mode" value="graphic">Graphic</label>
+                </div>
                 <div class="depth-control" role="group" aria-label="Maximum expansion depth">
                   <label for="max-level">Depth</label>
                   <button id="depth-minus" type="button" aria-label="Decrease maximum depth" title="Decrease maximum depth" disabled>−</button>
@@ -351,8 +353,8 @@
         <div class="tour-step" data-tour-step="2" hidden>
           <h2 id="tour-title-3" tabindex="-1">Explore the document</h2>
           <p id="tour-copy-3">
-            <span class="tour-toolbar-copy-desktop">Search for text, toggle hierarchical colors, set the maximum depth, copy the formatted JSON, or switch to full screen.</span>
-            <span class="tour-toolbar-copy-mobile">Search for text, copy the formatted JSON, switch to full screen, set the maximum depth, or toggle hierarchical colors.</span>
+            <span class="tour-toolbar-copy-desktop">Search for text, choose a preview mode, set the maximum depth, copy the formatted JSON, or switch to full screen.</span>
+            <span class="tour-toolbar-copy-mobile">Search for text, copy the formatted JSON, switch to full screen, set the maximum depth, or choose a preview mode.</span>
           </p>
         </div>
         <div class="tour-step" data-tour-step="3" hidden>

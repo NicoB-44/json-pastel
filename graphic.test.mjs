@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseJson, formatTree, filterTreeLines } from "./engine.mjs";
+import { describePath } from "./breadcrumb.mjs";
+import { graphicTree, labelOffset } from "./graphic.mjs";
+
+test("graphic objects keep duplicate keys, escaped content, raw numbers and empty containers", () => {
+  const tree = parseJson('{"a":1.00e+3,"a":900719925474099312345,"\\u00e9":[],"":{}}');
+  const { children } = graphicTree(tree, formatTree(tree).lines);
+  assert.deepEqual(children.map(item => item.key), ["a", "a", "é", ""]);
+  assert.deepEqual(children.map(item => item.line.path), ["0.0", "0.1", "0.2", "0.3"]);
+  assert.equal(children[0].node.text, "1.00e+3");
+  assert.equal(children[1].node.text, "900719925474099312345");
+  assert.equal(children[2].node.type, "array");
+  assert.equal(children[3].node.type, "object");
+});
+
+test("graphic arrays and their breadcrumb keep zero-based positions through search", () => {
+  const tree = parseJson('[null,{"crew":[true,{"name":"Alice"}]},[]]');
+  const full = formatTree(tree).lines;
+  assert.deepEqual(graphicTree(tree, full).children.map(item => item.key), ["#0", "#1", "#2"]);
+  const { lines } = filterTreeLines(full, "alice");
+  const [ship] = graphicTree(tree, lines).children;
+  assert.equal(ship.key, "#1");
+  const [crew] = ship.children;
+  assert.equal(crew.key, "crew");
+  assert.equal(crew.children[0].key, "#1");
+  const leaf = crew.children[0].children[0];
+  assert.equal(describePath(tree, leaf.line.path, "root", 0).text, '#1 › crew › #1 › name : "Alice"');
+  assert.equal(graphicTree(tree, []), null);
+});
+
+test("graphic preview handles primitive roots, collapsed branches and a key-only search", () => {
+  for (const raw of ["null", "true", "-0", '""', "[]", "{}"]) {
+    const tree = parseJson(raw);
+    const root = graphicTree(tree, formatTree(tree).lines);
+    assert.equal(root.node, tree);
+    assert.equal(root.key, null);
+    assert.deepEqual(root.children, []);
+  }
+  const tree = parseJson('{"ship":{"name":"Orion"},"mass":120}');
+  const limited = graphicTree(tree, formatTree(tree, "light", { maxLevel: 0 }).lines);
+  assert.equal(limited.children[0].line.kind, "collapsed");
+  assert.equal(limited.children[1].key, "mass");
+  const filtered = graphicTree(tree, filterTreeLines(formatTree(tree).lines, "ship").lines);
+  assert.equal(filtered.children[0].node.children.length, 1);
+  assert.deepEqual(filtered.children[0].children, []);
+});
+
+test("labels stay centered on the visible part and inside their own block at both edges", () => {
+  assert.equal(labelOffset(50, 150, 20, 0, 200), 0);
+  assert.equal(labelOffset(-500, 300, 20, 0, 200), 200);
+  assert.equal(labelOffset(-100, 100, 20, 0, 200), 50);
+  assert.equal(labelOffset(100, 300, 20, 0, 200), -50);
+  assert.equal(labelOffset(-95, 5, 20, 0, 200), 40);
+  assert.equal(labelOffset(195, 295, 20, 0, 200), -40);
+  assert.equal(labelOffset(180, 204, 24, 0, 200), 0);
+});
