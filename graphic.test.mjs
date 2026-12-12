@@ -4,6 +4,29 @@ import { parseJson, formatTree, filterTreeLines } from "./engine.mjs";
 import { describePath } from "./breadcrumb.mjs";
 import { graphicTree, labelOffset } from "./graphic.mjs";
 
+test("graphic colors start immediately, including singleton wrappers, in both themes", () => {
+  for (const raw of ['{"a":1,"b":{"c":2}}', '{"a":{"b":{"c":2}}}', '[{"x":1}]']) {
+    const root = parseJson(raw);
+    for (const theme of ["dark", "light"]) {
+      const text = formatTree(root, theme);
+      const graphic = formatTree(root, theme, { graphic: true });
+      assert.equal(text.lines[0].colored, false);
+      assert.ok(graphic.lines.every(line => line.colored && line.shadowed));
+      assert.equal(graphic.text, text.text);
+    }
+  }
+});
+
+test("graphic view ignores the root fold without disturbing other folds or text modes", () => {
+  const tree = parseJson('{"palette":{"rose":"pink"},"version":1}');
+  const collapsed = new Map([["0", true], ["0.0", true]]);
+  const { lines } = formatTree(tree, "dark", { graphic: true, collapsed });
+  assert.deepEqual(lines.map(line => line.kind), ["open", "collapsed", "value", "close"]);
+  const text = formatTree(tree, "dark", { collapsed });
+  assert.equal(text.lines.length, 1);
+  assert.equal(text.lines[0].kind, "collapsed");
+});
+
 test("graphic objects keep duplicate keys, escaped content, raw numbers and empty containers", () => {
   const tree = parseJson('{"a":1.00e+3,"a":900719925474099312345,"\\u00e9":[],"":{}}');
   const { children } = graphicTree(tree, formatTree(tree).lines);

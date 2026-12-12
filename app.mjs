@@ -315,10 +315,10 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
   maxLevelInput.removeAttribute("aria-invalid");
   // Keep the colored layer ready so toggling it never rebuilds the text or interrupts a fold.
   const previewConfig = { ...config, hierarchicalColors: true };
-  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig });
+  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig, graphic });
   model = visibleMaxLevel >= tree.height && collapsed.size === 0
     ? fullModel
-    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config: previewConfig });
+    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config: previewConfig, graphic });
   preview.style.setProperty("--code-font-size", `${config.fontSize}px`);
   preview.style.setProperty("--code-line-height", `${config.lineHeight}px`);
   renderPreviewLines({ animateFolds, globalFold });
@@ -957,7 +957,7 @@ function download(blob, filename) {
 async function performExport(kind) {
   if (!fullModel) return;
   // Exports follow the switch immediately, even while the preview is fading.
-  const snapshot = config.hierarchicalColors || kind === "json" ? fullModel : formatTree(tree, theme, { config });
+  const snapshot = kind === "json" || (!graphic && config.hierarchicalColors) ? fullModel : formatTree(tree, theme, { config });
   const selectedTheme = theme;
   closeMenu();
   try {
@@ -1119,13 +1119,15 @@ modes.addEventListener("change", (event) => {
   graphic = nextGraphic;
   // The experiment is transient. Keep the existing text preference for links and exports.
   if (!graphic) config.hierarchicalColors = event.target.value === "colored";
-  updateColorControls();
-  if (rebuild) renderPreviewLines();
+  if (rebuild && tree) render();
+  else {
+    updateColorControls();
+    if (!graphic) updateConfigLink();
+  }
   if (anchor) {
     const row = preview.querySelector(`[data-json-path="${anchor.path}"]`);
     if (row) $("preview-scroll").scrollTop += row.getBoundingClientRect().top - anchor.top;
   }
-  if (!graphic) updateConfigLink();
 });
 $("copy-json").addEventListener("click", async () => {
   if (!fullModel) return;

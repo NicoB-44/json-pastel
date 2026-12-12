@@ -43,7 +43,7 @@ export function createGraphicLabels(preview, header) {
     const viewBottom = Math.min(window.innerHeight, top + scroll.clientHeight);
     const positions = [];
     for (const slot of visible) {
-      const bounds = slot.getBoundingClientRect();
+      const bounds = slot.parentElement.getBoundingClientRect();
       const label = slot.firstElementChild;
       const dy = labelOffset(bounds.top, bounds.bottom, label.offsetHeight, viewTop, viewBottom);
       positions.push([label, dy]);
@@ -83,14 +83,28 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
     ? `0 0 ${model.shadowBlur}px rgb(0 0 0 / ${model.shadowIntensity * .24}%)` : "none";
 
   function keySlot(item) {
-    const { line, key, indexed } = item;
+    const { line, key, indexed, node } = item;
     const slot = element("div", "graphic-slot");
     const label = element("div", "graphic-label");
-    if (line.container && !searchTerm) label.append(foldButton(line, item.node, key));
+    const button = line.container && !searchTerm ? foldButton(line, node, key) : null;
+    if (button) label.append(button);
+    if (!indexed) {
+      const icon = element("span", "graphic-type graphic-system");
+      icon.textContent = node.type === "object" ? "{}" : node.type === "array" ? "[]" : "◇";
+      const type = t(node.children ? node.type : "property");
+      if (button) {
+        button.title = `${button.title} (${type})`;
+        button.setAttribute("aria-label", button.title);
+        button.append(icon);
+      } else {
+        icon.title = type;
+        label.append(icon);
+      }
+    }
     const text = element("span", indexed ? "json-key graphic-index" : "json-key");
-    text.style.setProperty("--token-color", indexed ? syntax.punctuation : syntax.key);
+    text.style.setProperty("--token-color", indexed || !key ? syntax.null : syntax.key);
     text.textContent = key || t("empty key");
-    if (!key) text.classList.add("graphic-empty");
+    if (!key || indexed) text.classList.add("graphic-system");
     if (!indexed) breadcrumb.registerKey(line.path, text, key);
     label.append(text);
     slot.append(label);
@@ -98,31 +112,33 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
     return slot;
   }
 
+  function paint(block, line) {
+    block.classList.add("graphic-block");
+    block.style.backgroundColor = line.background;
+    if (model.radialGradients && line.colored && model.gradientIntensity) {
+      block.style.setProperty("--graphic-gradient",
+        `radial-gradient(ellipse 85% 110% at 100% 100%, ${line.gradientEnd}, ${line.background} 100%)`);
+      block.style.setProperty("--graphic-opacity", model.gradientIntensity / 100);
+    }
+  }
+
   function draw(item) {
     const { node, line, children, indexed } = item;
     const block = element("div", "graphic-value");
-    if (node.children || indexed || item === root) {
-      block.classList.add("graphic-block");
-      block.style.backgroundColor = line.background;
-      if (line.shadowed) block.style.boxShadow = shadow;
-      if (model.radialGradients && line.colored && model.gradientIntensity) {
-        block.style.setProperty("--graphic-gradient",
-          `radial-gradient(ellipse 85% 110% at 100% 100%, ${line.gradientEnd}, ${line.background} 100%)`);
-        block.style.setProperty("--graphic-opacity", model.gradientIntensity / 100);
-      }
+    // Object rows own the entire colored area. Array indices stay outside
+    // their individual surfaces, on the background of the containing array.
+    if (indexed || item === root) paint(block, line);
+    if (indexed || item === root || (children.length && node.type === "object")) {
+      block.style.boxShadow = shadow;
     }
     if (children.length) {
       block.classList.add("graphic-grid", `graphic-${node.type}`);
-      children.forEach((child, i) => {
+      children.forEach(child => {
         const row = element("div", "graphic-row");
         row.dataset.jsonPath = child.line.path;
         if (searchTerm && child.line.text.toLowerCase().includes(searchTerm)) row.classList.add("graphic-match");
-        const value = draw(child);
-        if (!child.indexed && child.node.children) {
-          if (children[i - 1]?.node.children) value.classList.add("join-above");
-          if (children[i + 1]?.node.children) value.classList.add("join-below");
-        }
-        row.append(keySlot(child), value);
+        if (!child.indexed) paint(row, child.line);
+        row.append(keySlot(child), draw(child));
         breadcrumb.registerRow(child.line.path, row, child.line.kind);
         block.append(row);
       });
@@ -131,13 +147,13 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
       if (node.children) {
         text.textContent = node.children.length ? blockCount(node.type, node.children.length)
           : t(node.type === "array" ? "empty array" : "empty object");
-        text.classList.add("graphic-empty");
+        text.classList.add("graphic-system");
       } else {
         const value = node.type === "string" ? JSON.parse(node.text) : node.text;
         text.textContent = value || t("empty string");
-        if (!value) text.classList.add("graphic-empty");
+        if (!value) text.classList.add("graphic-system");
       }
-      text.style.setProperty("--token-color", syntax[node.type] ?? syntax.null);
+      text.style.setProperty("--token-color", text.classList.contains("graphic-system") ? syntax.null : syntax[node.type]);
       text.title = node.children ? text.textContent : node.text;
       breadcrumb.registerValue(line.path, text);
       block.append(text);
@@ -145,10 +161,10 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels, 
     return block;
   }
 
-  const wrapper = element("div", "graphic-root");
-  wrapper.dataset.jsonPath = root.line.path;
-  if (root.line.container && !searchTerm) wrapper.append(foldButton(root.line, tree, t("root")));
-  wrapper.append(draw(root));
-  fragment.append(wrapper);
+  const content = draw(root);
+  content.classList.add("graphic-root");
+  content.dataset.jsonPath = root.line.path;
+  content.style.setProperty("--system-color", syntax.null);
+  fragment.append(content);
   return fragment;
 }
