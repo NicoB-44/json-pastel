@@ -1,6 +1,6 @@
 // Resolve the formatter's positional paths against the original tree: duplicate
 // keys and filtered array elements must keep their identity and position.
-export function describePath(root, path, rootLabel = "root") {
+export function describePath(root, path, rootLabel = "root", indexBase = 1) {
   if (!root || !/^0(?:\.\d+)*$/.test(path)) return null;
   let node = root;
   let current = "0";
@@ -12,7 +12,7 @@ export function describePath(root, path, rootLabel = "root") {
     const array = node.type === "array";
     const key = array ? null : JSON.parse(child.key);
     // Quote ambiguous keys (including a literal "#3") and escaped whitespace.
-    const label = array ? `#${index + 1}`
+    const label = array ? `#${index + indexBase}`
       : !key || /^#\d+$/.test(key) || /[›>:\s]/.test(key) ? JSON.stringify(key) : key;
     segments.push({ path: current, label, array });
     node = child.node;
@@ -84,7 +84,7 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
   function show(path, mode = "path") {
     if (path === activePath && mode === activeMode) return;
     clear(false, false);
-    const description = describePath(getTree(), path, rootLabel());
+    const description = describePath(getTree(), path, rootLabel(), preview.classList.contains("graphic") ? 0 : 1);
     if (!description) return;
     activePath = path;
     activeMode = mode;
@@ -125,7 +125,7 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
         if (row) { row.classList.add("path-ancestor"); markedRows.push(row); }
       }
       for (const key of matchingKeys.get(keyNames.get(path)) ?? []) {
-        const row = key.closest(".json-row");
+        const row = key.closest(".json-row, .graphic-row");
         row.classList.add("same-key");
         markedRows.push(row);
       }
@@ -162,7 +162,7 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     }
     const token = target?.closest?.("[data-json-path]");
     if (token && preview.contains(token) && !token.closest("[inert]")) {
-      if (hoverDelay.enter(token.closest(".json-row"), token.dataset.jsonPath)) show(token.dataset.jsonPath, "breadcrumb");
+      if (hoverDelay.enter(token.closest(".json-row, .graphic-row, .graphic-root"), token.dataset.jsonPath)) show(token.dataset.jsonPath, "breadcrumb");
     }
     else clear();
   }
@@ -206,9 +206,8 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
       cancelAnimationFrame(scrollFrame); pointer = null; clear(true);
       keys.clear(); values.clear(); keyNames.clear(); matchingKeys.clear(); headers.clear(); rows.length = 0;
     },
-    registerKey(path, key) {
+    registerKey(path, key, name = JSON.parse(key.textContent)) {
       keys.set(path, key);
-      const name = JSON.parse(key.textContent);
       keyNames.set(path, name);
       if (!matchingKeys.has(name)) matchingKeys.set(name, []);
       matchingKeys.get(name).push(key);

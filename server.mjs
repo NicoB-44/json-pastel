@@ -13,6 +13,7 @@ const files = new Map([
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
   ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],
+  ["/graphic.mjs", ["graphic.mjs", "text/javascript; charset=utf-8"]],
   ["/language.mjs", ["language.mjs", "text/javascript; charset=utf-8"]],
   ["/engine.mjs", ["engine.mjs", "text/javascript; charset=utf-8"]],
   ["/surfaces.mjs", ["surfaces.mjs", "text/javascript; charset=utf-8"]],

@@ -9,6 +9,7 @@ import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
 import { createFoldMotion } from "./fold-motion.mjs";
+import { createGraphicLabels, renderGraphic } from "./graphic.mjs";
 import { createColorPicker } from "./color-picker.mjs";
 import { createBreadcrumb } from "./breadcrumb.mjs";
 
@@ -17,6 +18,9 @@ const input = $("json-input");
 const sourceArea = document.querySelector(".source-area");
 const preview = $("preview");
 const replacePreview = createFoldMotion(preview);
+const graphicLabels = createGraphicLabels(preview, document.querySelector(".topbar"));
+const modes = document.querySelector(".preview-modes");
+let graphic = false;
 const colorPicker = createColorPicker();
 const lineSearch = $("line-search");
 const themeToggle = $("theme-toggle");
@@ -152,11 +156,25 @@ function expandButton(path, label, className, text) {
   return button;
 }
 
+function foldButton(line, node, name = line.container.label) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "fold-toggle";
+  button.dataset.collapsePath = line.path;
+  button.setAttribute("aria-expanded", String(line.container.expanded));
+  const count = blockCount(node.type, line.container.count);
+  button.title = `${t(line.container.expanded ? "Collapse" : "Expand")} ${name} — ${count}`;
+  button.setAttribute("aria-label", button.title);
+  button.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>';
+  return button;
+}
+
 function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const previousMatches = new Set([...preview.querySelectorAll(".search-match")].map(row => row.dataset.lineId));
   for (const timer of copyFeedbackTimers.values()) clearTimeout(timer);
   copyFeedbackTimers.clear();
   breadcrumb.reset();
+  graphicLabels.reset();
   if (!tree || !model || !fullModel) {
     replacePreview(document.createDocumentFragment(), [], config);
     $("search-count").hidden = true;
@@ -169,13 +187,24 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const searching = query.length > 0;
   const sourceLines = searching ? fullModel.lines : model.lines;
   const { lines, matchCount } = filterTreeLines(sourceLines, query);
+  $("empty-preview").hidden = true;
+  $("search-empty").hidden = !searching || matchCount > 0;
+  $("search-count").textContent = `${matchCount.toLocaleString(language)} ${t(matchCount === 1 ? "result" : "results")}`;
+  $("search-count").hidden = !searching;
+  preview.style.setProperty("--surface-radius", `${model.roundedLines ? Math.min(model.cornerRadius, model.lineHeight / 2) : 0}px`);
+  if (graphic) {
+    const fragment = renderGraphic({
+      tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels, searchTerm, blockCount, foldButton,
+    });
+    replacePreview(fragment, [], model);
+    return;
+  }
   const actionWidth = 20;
   const numberWidth = Math.max(actionWidth, String(fullModel.lines.length).length * 6 + 2);
   const gutterWidth = 2 * actionWidth + numberWidth;
   preview.style.setProperty("--gutter-action-width", `${actionWidth}px`);
   preview.style.setProperty("--line-number-width", `${numberWidth}px`);
   preview.style.setProperty("--surface-gutter", `${gutterWidth}px`);
-  preview.style.setProperty("--surface-radius", `${model.roundedLines ? Math.min(model.cornerRadius, model.lineHeight / 2) : 0}px`);
   preview.style.setProperty("--surface-neutral", neutralTextBackground(theme));
   const fragment = document.createDocumentFragment();
   const backgrounds = document.createElement("div");
@@ -209,16 +238,9 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     const node = nodeAtPath(tree, line.path);
     let countLabel, foldLabel;
     if (line.container && !searching) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "fold-toggle";
-      button.dataset.collapsePath = line.container.path;
-      button.setAttribute("aria-expanded", String(line.container.expanded));
+      const button = foldButton(line, node);
       countLabel = blockCount(node.type, line.container.count);
-      foldLabel = `${t(line.container.expanded ? "Collapse" : "Expand")} ${line.container.label} — ${countLabel}`;
-      button.setAttribute("aria-label", foldLabel);
-      button.title = foldLabel;
-      button.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>';
+      foldLabel = button.title;
       gutter.append(button);
     }
     const code = document.createElement("span");
@@ -277,10 +299,6 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   replacePreview(fragment, lines, { ...model, gutterWidth }, {
     animate: animateFolds && !searching, order: fullModel.lines, global: globalFold,
   });
-  $("empty-preview").hidden = true;
-  $("search-empty").hidden = !searching || matchCount > 0;
-  $("search-count").textContent = `${matchCount.toLocaleString(language)} ${t(matchCount === 1 ? "result" : "results")}`;
-  $("search-count").hidden = !searching;
 }
 
 function render({ rebuildFullModel = true, animateFolds = false, globalFold = false } = {}) {
@@ -776,10 +794,12 @@ function updateIntensityRanges() {
 
 function updateColorControls() {
   const enabled = config.hierarchicalColors;
-  preview.classList.toggle("hierarchy-off", !enabled);
-  $("hierarchy-toggle").setAttribute("aria-checked", String(enabled));
-  $("hierarchy-toggle").title = t(enabled ? "Turn off hierarchical backgrounds" : "Turn on hierarchical backgrounds");
-  preview.setAttribute("aria-label", t(enabled ? "Formatted JSON with hierarchical colors" : "Formatted JSON with syntax highlighting only"));
+  const mode = graphic ? "graphic" : enabled ? "colored" : "raw";
+  modes.querySelector(`[value="${mode}"]`).checked = true;
+  preview.classList.toggle("graphic", graphic);
+  preview.classList.toggle("hierarchy-off", mode === "raw");
+  preview.setAttribute("aria-label", t(graphic ? "Graphical JSON preview" :
+    enabled ? "Formatted JSON with hierarchical colors" : "Formatted JSON with syntax highlighting only"));
 }
 
 function settingsChanged({ palette = false } = {}) {
@@ -1075,10 +1095,37 @@ lineSearch.addEventListener("input", () => {
   renderPreviewLines();
   $("preview-scroll").scrollTop = 0;
 });
-$("hierarchy-toggle").addEventListener("click", () => {
-  config.hierarchicalColors = !config.hierarchicalColors;
+// Anchor on a property near the middle of the viewport. The two layouts have
+// different heights, so retaining the raw scroll offset would lose our place.
+function previewAnchor() {
+  const scroll = $("preview-scroll");
+  if (!scroll.scrollTop) return null;
+  const rows = preview.querySelectorAll(graphic ? ".graphic-row" : '.json-row:not([data-line-id$=":close"])');
+  if (!rows.length) return null;
+  const center = scroll.getBoundingClientRect().top + scroll.clientHeight / 2;
+  let low = 0, high = rows.length - 1;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (rows[mid].getBoundingClientRect().top <= center) low = mid;
+    else high = mid - 1;
+  }
+  return { path: rows[low].dataset.jsonPath, top: rows[low].getBoundingClientRect().top };
+}
+
+modes.addEventListener("change", (event) => {
+  const nextGraphic = event.target.value === "graphic";
+  const rebuild = nextGraphic !== graphic;
+  const anchor = rebuild && previewAnchor();
+  graphic = nextGraphic;
+  // The experiment is transient. Keep the existing text preference for links and exports.
+  if (!graphic) config.hierarchicalColors = event.target.value === "colored";
   updateColorControls();
-  updateConfigLink();
+  if (rebuild) renderPreviewLines();
+  if (anchor) {
+    const row = preview.querySelector(`[data-json-path="${anchor.path}"]`);
+    if (row) $("preview-scroll").scrollTop += row.getBoundingClientRect().top - anchor.top;
+  }
+  if (!graphic) updateConfigLink();
 });
 $("copy-json").addEventListener("click", async () => {
   if (!fullModel) return;
@@ -1146,10 +1193,15 @@ preview.addEventListener("click", async (event) => {
   if (!button || !tree) return;
   const path = button.dataset.collapsePath ?? button.dataset.expandPath;
   const scrollTop = $("preview-scroll").scrollTop;
+  const previousTop = graphic && button.getBoundingClientRect().top;
   collapsed.set(path, button.getAttribute("aria-expanded") === "true");
   render({ rebuildFullModel: false, animateFolds: true });
   $("preview-scroll").scrollTop = scrollTop;
-  preview.querySelector(`[data-collapse-path="${path}"]`)?.focus({ preventScroll: true });
+  const next = preview.querySelector(`[data-collapse-path="${path}"]`);
+  if (graphic && next && collapsed.get(path)) {
+    $("preview-scroll").scrollTop += next.getBoundingClientRect().top - previousTop;
+  }
+  next?.focus({ preventScroll: true });
 });
 themeToggle.addEventListener("click", () => {
   themeMode = themeMode === "dark" ? "light" : themeMode === "light" ? "system" : "dark";
