@@ -3,7 +3,7 @@ import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
-import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
+import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, hasVisibleFoldOverrides, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
 import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
@@ -124,13 +124,18 @@ function setStatus(message, kind = "") {
   status.replaceChildren(dot, document.createTextNode(t(message)));
 }
 
-function setAvailable(available) {
+function updateAvailability(view = null) {
+  const available = view !== null;
   exportToggle.disabled = !available;
   $("copy-json").disabled = !available;
   menu.querySelectorAll("button").forEach((button) => { button.disabled = !available; });
   maxLevelInput.disabled = !available;
-  // Holding a button at its limit still clears manual folds.
-  $("depth-minus").disabled = $("depth-plus").disabled = !available;
+  const depth = maxLevelInput.valueAsNumber;
+  const atLimit = available && (depth === 0 || depth === tree.height);
+  const overrides = view?.foldable ? searchFolds : collapsed;
+  const canReset = atLimit && overrides.size > 0 && hasVisibleFoldOverrides(view, depth);
+  $("depth-minus").disabled = !available || (depth === 0 && !canReset);
+  $("depth-plus").disabled = !available || (depth === tree.height && !canReset);
   if (!available) {
     cancelDepthPress();
     maxLevelInput.value = "";
@@ -245,11 +250,11 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   maxLevelInput.value = String(Math.min(depth ?? tree.height, tree.height));
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
-  setAvailable(true);
   const sourceLines = searching ? fullModel.lines : model.lines;
   const result = filterTreeLines(sourceLines, query, {
     graphic, collapsed: searchFolds, maxLevel: searchDepth ?? Infinity,
   });
+  updateAvailability(result);
   const { lines, matchCount, hits, foldable } = withSearchContrast(result, theme);
   const currentLine = searchMatches[searchIndex]?.lineNumber;
   // A folded header replaces its original hit in the map. Navigate by source
@@ -471,7 +476,7 @@ function update({ loadedDocument = false } = {}) {
   preview.replaceChildren();
   renderPreviewLines();
   $("depth-status").textContent = "";
-  setAvailable(false);
+  updateAvailability();
   if (empty) {
     $("empty-preview").hidden = false;
     setStatus("Ready for your JSON");
@@ -498,7 +503,7 @@ function update({ loadedDocument = false } = {}) {
     preview.replaceChildren();
     renderPreviewLines();
     showError(error);
-    setAvailable(false);
+    updateAvailability();
     setStatus("Invalid JSON", "invalid");
     setSourceHidden(false);
   }
@@ -1104,7 +1109,7 @@ input.addEventListener("input", (event) => {
     $("empty-source").hidden = true;
     $("error-message").hidden = true;
     $("depth-status").textContent = "";
-    setAvailable(false);
+    updateAvailability();
     setStatus("Formatting…");
     formatTimer = setTimeout(() => update({ loadedDocument }), 100);
   }
@@ -1363,7 +1368,7 @@ function bindDepthButton(button, step) {
     // The animation is also the hold timer. A quick tap never flashes the ring.
     const animation = ring.animate(
       { strokeDashoffset: [1, 0], opacity: [1, 1] },
-      { delay: 100, duration: 550, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
+      { delay: 150, duration: 500, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
     );
     const press = { button, source, animation, applied: false };
     depthPress = press;
