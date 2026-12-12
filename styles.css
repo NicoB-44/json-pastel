@@ -159,7 +159,7 @@ h1 > span { color: var(--muted); }
 .search-control .search-action { flex: 0 0 var(--compact-size); height: auto; border: 0; border-radius: 0 var(--compact-radius) var(--compact-radius) 0; }
 .search-control :is(input, button):focus-visible { outline-offset: -2px; }
 .preview-modes { display: flex; padding: 2px; background: var(--source); border: 1px solid var(--border); border-radius: 8px; }
-.preview-modes label { position: relative; display: grid; place-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--compact-radius); font-size: 11px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.preview-modes label { position: relative; display: grid; place-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--compact-radius); font-size: 11px; cursor: pointer; color: var(--muted); }
 .preview-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .preview-modes label:hover { background: var(--hover); color: var(--text); }
 .preview-modes label:has(:checked) { background: var(--accent); color: var(--accent-text); }
@@ -214,7 +214,7 @@ textarea::placeholder { color: transparent; }
 [data-theme="light"] :is(.json-key, .json-value) { --path-ink: black; --path-parent-strength: 25%; --path-current-strength: 40%; --path-glow: 0 0 4px color-mix(in srgb, var(--token-color) 45%, transparent), 0 0 9px color-mix(in srgb, var(--token-color) 25%, transparent); }
 .json-key.path-parent { color: color-mix(in srgb, var(--token-color), var(--path-ink) var(--path-parent-strength)); text-shadow: var(--path-glow); }
 :is(.json-key, .json-value).path-current { color: color-mix(in srgb, var(--token-color), var(--path-ink) var(--path-current-strength)); text-shadow: var(--path-glow); }
-@media (forced-colors: active) { :is(.json-key, .json-value):is(.path-parent, .path-current) { text-decoration: underline; text-underline-offset: 3px; } }
+@media (forced-colors: active) { :is(.json-key, .json-value):is(.path-parent, .path-current) { outline: 1px solid Highlight; } }
 kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding: 2px 4px; border-radius: 4px; color: var(--muted); }
 .preview-scroll { height: 440px; overflow: auto; position: relative; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding: 20px 20px 22px 0; }
 .json-preview { --code-font-size: 13px; --code-line-height: 24px; min-width: 100%; width: max-content; font: var(--code-font-size)/var(--code-line-height) Consolas, "Liberation Mono", monospace; tab-size: 2; }
@@ -244,20 +244,26 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .graphic-object > .graphic-row:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .graphic-slot { display: flex; align-items: center; }
 .graphic-array > .graphic-row > .graphic-slot { justify-content: flex-end; }
-.graphic-label { display: flex; align-items: center; gap: .6ch; }
+.graphic-item { display: grid; grid-template-columns: max-content 1fr; padding: 4px 5px 4px 2px; column-gap: 2px; }
+.graphic-label { display: flex; align-items: center; gap: .5ch; }
+.graphic-object > .graphic-row > .graphic-slot > .graphic-label { flex: 1; }
 .graphic-label .json-key { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 32ch; }
-.graphic-system { color: var(--system-color); font-style: italic; opacity: .75; }
-.graphic-type, .graphic .fold-toggle { flex: none; width: 1.45em; display: grid; place-items: center; }
-.graphic-type { font-family: "Cascadia Mono", Consolas, monospace; font-weight: 600; user-select: none; }
-.graphic .fold-toggle { color: var(--system-color); }
-.graphic .fold-toggle:has(.graphic-type):not(:is(:hover, :focus-visible)) svg,
-.graphic .fold-toggle:is(:hover, :focus-visible) .graphic-type { display: none; }
-.graphic .fold-toggle[aria-expanded="false"] { background: color-mix(in srgb, var(--system-color) 12%, transparent); }
+/* Keep the JSON in regular type. Indicate state with color and opacity. */
+.graphic-system { color: var(--system-color); opacity: .75; }
+.graphic-type { font-family: "Cascadia Mono", Consolas, monospace; user-select: none; }
+.graphic .fold-toggle { flex: none; width: 1.4em; margin-left: auto; color: var(--system-color); }
+.graphic .fold-toggle:is(:hover, :focus-visible, :active) { background: color-mix(in srgb, var(--system-color) 12%, transparent); color: var(--text); }
+.graphic .fold-count { margin: 0; white-space: nowrap; }
+.graphic .branch-copy { position: relative; display: grid; place-items: center; width: auto; min-width: 1.45em; opacity: 1; color: var(--system-color); }
+.graphic .branch-copy > * { grid-area: 1 / 1; pointer-events: none; }
+.graphic .branch-copy svg { opacity: 0; }
+.graphic .branch-copy:is(:hover, :focus-visible, .is-copied) svg { opacity: 1; }
+.graphic .branch-copy:is(:hover, :focus-visible, .is-copied) .graphic-system { opacity: 0; }
 .graphic-index { font-size: .9em; opacity: .8; }
-.graphic-value:not(.graphic-grid) { display: flex; align-items: center; min-width: 10ch; padding-inline: 8px; }
-.graphic-value.graphic-block:not(.graphic-grid) { padding-block: 5px; }
+.graphic-value:not(.graphic-grid, .graphic-item) { display: flex; align-items: center; min-width: 10ch; padding-inline: 8px; }
+.graphic-value.graphic-block:not(.graphic-grid, .graphic-item) { padding-block: 5px; }
 .graphic-value > .json-value { white-space: pre-wrap; overflow-wrap: anywhere; }
-.graphic-match > .graphic-slot .json-key { text-decoration: underline 2px var(--accent-ui); text-underline-offset: 3px; }
+.graphic-match > .graphic-slot .json-key { background: color-mix(in srgb, var(--accent-ui) 20%, transparent); border-radius: 3px; }
 .json-row { display: flex; padding-left: var(--gutter-action-width); min-height: var(--code-line-height); position: relative; }
 .preview-scroll { overflow-anchor: none; }
 .json-preview.fold-animating .line-code { align-items: flex-start; }
@@ -302,6 +308,7 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .fold-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
 .fold-ellipsis, .fold-count { appearance: none; display: inline; padding: 0; margin: 0; border: 0; border-radius: 2px; background: transparent; font: inherit; vertical-align: baseline; cursor: pointer; opacity: .6; transition: opacity 120ms ease-out; }
 .fold-count { margin-left: 1ch; user-select: none; }
+.fold-count:is(:hover, :focus-visible),
 .line-surface:has(:is(.fold-ellipsis, .fold-count):is(:hover, :focus-visible)) :is(.fold-ellipsis, .fold-count) { opacity: 1; }
 .json-row.collapsed .line-code { cursor: default; }
 .line-code { position: relative; isolation: isolate; flex: 1; white-space: pre; display: flex; }
