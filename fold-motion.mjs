@@ -10,10 +10,20 @@ const foldTiming = (global, opening) => ({
 const lightTiming = { duration: 140, easing: "cubic-bezier(.16, 1, .3, 1)" };
 const motionLimit = 1200;
 
-// Each branch owns one action. Its buttons and, in graphic mode, the empty
-// space around them resolve to the same row for hover, focus and activation.
-function foldTarget(target) {
-  if (target.closest("[inert]")) return null;
+// Graphic rows nest in the DOM. Formatted lines are siblings, so associate
+// their empty spaces with the opening row as we walk the visible document.
+const textOwners = new WeakMap();
+export function linkFoldSpace(space, owner) {
+  if (!owner) return;
+  space.classList.add("fold-space");
+  textOwners.set(space, owner);
+}
+
+// Hover, activation and the breadcrumb all resolve the same branch.
+export function foldTarget(target) {
+  if (!target?.closest || target.closest("[inert]")) return null;
+  const owner = textOwners.get(target);
+  if (owner) return owner;
   const hit = target.closest("button, .json-key, .json-value, .graphic-row.foldable");
   if (hit?.matches(".fold-control")) return hit.closest(".foldable");
   return hit?.matches(".graphic-row.foldable") ? hit : null;
@@ -45,7 +55,7 @@ export function bindFoldActions(preview, toggle) {
     // A drag between text tokens can end in a click on their common container.
     // Native buttons also support keyboard activation without a pointer press.
     if (!event.target.closest("button") && (!startedHere || !window.getSelection()?.isCollapsed)) return;
-    toggle(row.querySelector(".fold-toggle"));
+    toggle(row.querySelector(".fold-toggle"), { fromAnotherLine: !row.contains(event.target) });
   });
 }
 
