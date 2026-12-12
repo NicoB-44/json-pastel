@@ -25,9 +25,10 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const colorPicker = createColorPicker();
 const lineSearch = $("line-search");
 const themeToggle = $("theme-toggle");
+const fullscreenToggle = $("workspace-fullscreen");
 const exportToggle = $("export-toggle");
 const exportControl = document.querySelector(".export-control");
-const topbarActions = document.querySelector(".topbar-actions");
+const topbarTools = document.querySelector(".topbar-tools");
 const previewActions = document.querySelector(".preview-actions");
 const menu = $("export-menu");
 const maxLevelInput = $("max-level");
@@ -516,13 +517,13 @@ function applyTheme() {
   const labels = {
     dark: "Dark theme. Switch to light theme.",
     light: "Light theme. Switch to system theme.",
-    system: "System theme. Switch to dark theme.",
+    system: theme === "dark" ? "System theme (dark). Switch to dark theme." : "System theme (light). Switch to dark theme.",
   };
   setButtonLabel(themeToggle, t(labels[themeMode]));
   const paths = {
     dark: '<path d="M15.5 9.5a6.5 6.5 0 0 1-7-7 6.5 6.5 0 1 0 7 7Z"/>',
     light: '<circle cx="9" cy="9" r="3.5"/><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.5 3.5 5 5m8 8 1.5 1.5M3.5 14.5 5 13m8-8 1.5-1.5"/>',
-    system: '<rect x="1.5" y="2.5" width="15" height="10" rx="1.5"/><path d="M5.5 15.5h7m-3.5-3v3"/>',
+    system: '<path stroke-linecap="round" stroke-linejoin="round" d="M7.5 5a4 4 0 0 0 0 8V5ZM7.5 1v1.5M7.5 15.5V17M.75 9H2M2.5 3.5l1 1m-1 10 1-1M13.5 3.5a6 6 0 0 0 3 10A5.4 5.4 0 1 1 13.5 3.5Z"/>',
   };
   $("theme-icon").innerHTML = paths[themeMode];
   $("about-link").href = localizedUrl(new URL("./about.html", location.href)).href;
@@ -1014,6 +1015,7 @@ function showDocumentPreview() {
 
 function setWorkspaceFullscreen(enabled) {
   if (enabled === workspaceFullscreen) return;
+  const restoreFocus = document.activeElement === fullscreenToggle;
   if (enabled) pageScroll = { left: window.scrollX, top: window.scrollY };
   workspaceFullscreen = enabled;
   closeMenu();
@@ -1021,23 +1023,23 @@ function setWorkspaceFullscreen(enabled) {
   clearPaletteDrag();
   document.body.classList.toggle("workspace-fullscreen", enabled);
   if (enabled) {
-    previewActions.insertBefore(themeToggle, $("workspace-fullscreen"));
-    previewActions.insertBefore(exportControl, $("workspace-fullscreen"));
+    previewActions.append(themeToggle, exportControl, fullscreenToggle);
     fullscreenSourceHidden = true;
     applySourcePanelVisibility(true);
   } else {
-    topbarActions.append(themeToggle, exportControl);
+    topbarTools.append(themeToggle);
+    topbarTools.after(fullscreenToggle, exportControl);
     applySourcePanelVisibility(sourceHidden);
   }
   updateFullscreenButton();
+  if (restoreFocus) fullscreenToggle.focus({ preventScroll: true });
   if (!enabled) window.scrollTo(pageScroll);
 }
 
 function updateFullscreenButton() {
   const enabled = workspaceFullscreen;
-  const button = $("workspace-fullscreen");
-  button.setAttribute("aria-pressed", String(enabled));
-  setButtonVariant(button, t(enabled ? "Exit full screen (Esc)" : "Enter full screen"), enabled);
+  fullscreenToggle.setAttribute("aria-pressed", String(enabled));
+  setButtonVariant(fullscreenToggle, t(enabled ? "Exit full screen (Esc)" : "Enter full screen"), enabled);
 }
 
 async function copySetting(text, success, errorId) {
@@ -1198,7 +1200,7 @@ $("source-toggle").addEventListener("click", () => {
   const hidden = workspaceFullscreen ? fullscreenSourceHidden : sourceHidden;
   setSourceHidden(!hidden, hidden);
 });
-$("workspace-fullscreen").addEventListener("click", () => setWorkspaceFullscreen(!workspaceFullscreen));
+fullscreenToggle.addEventListener("click", () => setWorkspaceFullscreen(!workspaceFullscreen));
 $("search-toggle").addEventListener("click", () => {
   if (lineSearch.value.length) {
     lineSearch.value = "";
@@ -1509,7 +1511,7 @@ document.addEventListener("keydown", (event) => {
   } else if (workspaceFullscreen) {
     event.preventDefault();
     setWorkspaceFullscreen(false);
-    $("workspace-fullscreen").focus({ preventScroll: true });
+    fullscreenToggle.focus({ preventScroll: true });
   }
 });
 document.querySelectorAll("[data-config-number]").forEach((field) => {
