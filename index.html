@@ -274,6 +274,33 @@
 
           <div class="preview-panel">
             <div class="panel-toolbar">
+              <div class="preview-modes" role="radiogroup" aria-label="Preview mode">
+                <label title="Graphic">
+                  <input type="radio" name="preview-mode" value="graphic" aria-label="Graphic" checked>
+                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <rect x="1" y="2" width="5" height="12" rx="1.25"/>
+                    <rect x="7.5" y="2" width="7.5" height="5.25" rx="1.25" opacity=".8"/>
+                    <rect x="7.5" y="8.75" width="7.5" height="5.25" rx="1.25" opacity=".55"/>
+                  </svg>
+                  <span>Graphic</span>
+                </label>
+                <label title="Colored">
+                  <input type="radio" name="preview-mode" value="colored" aria-label="Colored">
+                  <svg viewBox="0 0 16 16" fill="none" stroke-linecap="round" stroke-width="2" aria-hidden="true">
+                    <path d="M2 3h7" stroke="var(--mode-pink)"/>
+                    <path d="M5 8h9" stroke="var(--mode-blue)"/>
+                    <path d="M2 13h9" stroke="var(--mode-green)"/>
+                  </svg>
+                  <span>Colored</span>
+                </label>
+                <label title="Raw">
+                  <input type="radio" name="preview-mode" value="raw" aria-label="Raw">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true">
+                    <path d="M6 2Q3.5 2 3.5 4.5V6Q3.5 8 1.5 8Q3.5 8 3.5 10v1.5Q3.5 14 6 14M10 2q2.5 0 2.5 2.5V6q0 2 2 2q-2 0-2 2v1.5Q12.5 14 10 14"/>
+                  </svg>
+                  <span>Raw</span>
+                </label>
+              </div>
               <div class="header-search">
                 <div class="search-control">
                   <label class="sr-only" for="line-search">Case-insensitive literal search</label>
@@ -284,13 +311,13 @@
                 </div>
               </div>
               <div class="preview-actions">
-                <div class="preview-modes" role="radiogroup" aria-label="Preview mode">
-                  <label><input type="radio" name="preview-mode" value="raw">Raw</label>
-                  <label><input type="radio" name="preview-mode" value="colored" checked>Colored</label>
-                  <label><input type="radio" name="preview-mode" value="graphic">Graphic</label>
-                </div>
                 <div class="depth-control" role="group" aria-label="Maximum expansion depth">
-                  <label for="max-level">Depth</label>
+                  <label for="max-level" title="Maximum expansion depth">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 2v5h12M6 7v6h8M2 2h7"/>
+                    </svg>
+                    <span class="sr-only">Depth</span>
+                  </label>
                   <button id="depth-minus" type="button" aria-label="Decrease maximum depth" title="Decrease maximum depth" disabled>−</button>
                   <input id="max-level" type="number" min="0" max="100" step="1" placeholder="—" disabled>
                   <button id="depth-plus" type="button" aria-label="Increase maximum depth" title="Increase maximum depth" disabled>+</button>
@@ -304,7 +331,7 @@
               </div>
             </div>
             <div id="preview-scroll" class="preview-scroll">
-              <div id="preview" class="json-preview" aria-label="Formatted JSON with hierarchical colors"></div>
+              <div id="preview" class="json-preview" aria-label="Graphical JSON preview"></div>
               <div id="search-empty" class="search-empty" role="status" hidden>No matching lines.</div>
               <div id="empty-preview" class="empty-preview">
                 <div class="empty-tree" aria-hidden="true"><div>{</div><div><span></span><b></b><b></b></div><div><span></span><span></span><b></b></div><div><span></span><b></b><b></b></div><div>}</div></div>

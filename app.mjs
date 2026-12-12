@@ -20,7 +20,7 @@ const preview = $("preview");
 const replacePreview = createFoldMotion(preview);
 const graphicLabels = createGraphicLabels(preview, document.querySelector(".topbar"));
 const modes = document.querySelector(".preview-modes");
-let graphic = false;
+let graphic = modes.querySelector('[value="graphic"]').checked;
 const colorPicker = createColorPicker();
 const lineSearch = $("line-search");
 const themeToggle = $("theme-toggle");
@@ -1163,13 +1163,13 @@ function previewAnchor() {
   return { path: rows[low].dataset.jsonPath, top: rows[low].getBoundingClientRect().top };
 }
 
-modes.addEventListener("change", (event) => {
-  const nextGraphic = event.target.value === "graphic";
+function applyPreviewMode(mode) {
+  const nextGraphic = mode === "graphic";
   const rebuild = nextGraphic !== graphic;
   const anchor = rebuild && previewAnchor();
   graphic = nextGraphic;
   // The experiment is transient. Keep the existing text preference for links and exports.
-  if (!graphic) config.hierarchicalColors = event.target.value === "colored";
+  if (!graphic) config.hierarchicalColors = mode === "colored";
   if (rebuild && tree) render();
   else {
     updateColorControls();
@@ -1179,6 +1179,40 @@ modes.addEventListener("change", (event) => {
     const row = preview.querySelector(`[data-json-path="${anchor.path}"]`);
     if (row) $("preview-scroll").scrollTop += row.getBoundingClientRect().top - anchor.top;
   }
+}
+
+// Fade only the viewport. The toolbar stays interactive, and even a large
+// document only needs one live layout while the two representations swap.
+let modeFade;
+modes.addEventListener("change", (event) => {
+  const mode = event.target.value;
+  const viewport = $("preview-scroll");
+  const opacity = modeFade ? getComputedStyle(viewport).opacity : "1";
+  modeFade?.cancel();
+  modeFade = null;
+  if (!tree || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    applyPreviewMode(mode);
+    return;
+  }
+  function fadeIn(from) {
+    const incoming = viewport.animate([{ opacity: from }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
+    modeFade = incoming;
+    incoming.onfinish = () => { if (modeFade === incoming) modeFade = null; };
+  }
+  if ((mode === "graphic") === graphic) {
+    // Raw and colored already transition via the background layer.
+    applyPreviewMode(mode);
+    if (opacity !== "1") fadeIn(opacity);
+    return;
+  }
+  const outgoing = viewport.animate([{ opacity }, { opacity: 0 }], { duration: 80, easing: "ease-in", fill: "forwards" });
+  modeFade = outgoing;
+  outgoing.onfinish = () => {
+    if (modeFade !== outgoing) return;
+    applyPreviewMode(mode);
+    outgoing.cancel();
+    fadeIn(0);
+  };
 });
 $("copy-json").addEventListener("click", async () => {
   if (!fullModel) return;
@@ -1620,6 +1654,8 @@ $("reset-settings").addEventListener("click", () => {
 });
 
 function openConfigLink() {
+  modeFade?.cancel();
+  modeFade = null;
   // Loading calls rendering helpers; do not save intermediate/default states.
   configurationReady = false;
   const url = new URL(location.href);
@@ -1633,6 +1669,8 @@ function openConfigLink() {
     invalid = true;
   }
   const fullscreen = url.searchParams.get("fullscreen") === "1";
+  // Shared configuration links encode the original colored/raw preference.
+  graphic = token === null || invalid;
   // New configurations default to full-screen links; existing links keep their choice.
   $("link-fullscreen").checked = token === null && !url.searchParams.has("fullscreen")
     ? saved?.linkFullscreen ?? true : fullscreen;
