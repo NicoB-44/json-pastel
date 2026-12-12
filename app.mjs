@@ -175,7 +175,7 @@ function foldControls(row, line, node) {
   toggle.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>';
   return {
     toggle,
-    count: expanded ? null : control("fold-count", graphic ? summary : `· ${summary}`),
+    count: expanded ? null : control("fold-count", summary),
     ellipsis: expanded || graphic ? null : control("fold-ellipsis", "…"),
   };
 }
