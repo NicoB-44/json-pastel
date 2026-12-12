@@ -159,13 +159,27 @@ h1 > span { color: var(--muted); }
 .search-control .search-action { flex: 0 0 var(--compact-size); height: auto; border: 0; border-radius: 0 var(--compact-radius) var(--compact-radius) 0; }
 .search-control :is(input, button):focus-visible { outline-offset: -2px; }
 .preview-modes { display: flex; padding: 2px; background: var(--source); border: 1px solid var(--border); border-radius: 8px; }
-.preview-modes label { position: relative; display: grid; place-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--compact-radius); font-size: 11px; cursor: pointer; color: var(--muted); }
+.preview-modes label {
+  --mode-pink: #e5a2bd;
+  --mode-blue: #9dc9ef;
+  --mode-green: var(--green);
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 32px; min-height: 26px; padding: 0 9px; border-radius: var(--compact-radius);
+  font-size: 11px; cursor: pointer; color: var(--muted); transition: background-color 140ms, color 140ms;
+}
+:root[data-theme="light"] .preview-modes label, .preview-modes label:has(:checked) {
+  --mode-pink: #9a3e65;
+  --mode-blue: #345995;
+  --mode-green: #207052;
+}
+.preview-modes svg, .depth-control svg { display: block; width: 14px; height: 14px; }
+.preview-modes svg { pointer-events: none; }
 .preview-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .preview-modes label:hover { background: var(--hover); color: var(--text); }
 .preview-modes label:has(:checked) { background: var(--accent); color: var(--accent-text); }
 .preview-modes label:has(:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .depth-control { display: flex; align-items: center; gap: 1px; color: var(--muted); }
-.depth-control label { margin-right: 8px; font-size: 10px; white-space: nowrap; }
+.depth-control label { margin-right: 7px; cursor: text; }
 .depth-control button, .depth-control input { height: var(--compact-size); border: 1px solid var(--border); border-radius: var(--compact-radius); background: transparent; }
 .depth-control button { width: 25px; font-size: 14px; }
 .depth-control input { width: 34px; margin: 0 2px; color: var(--text); font: 11px Consolas, monospace; text-align: center; appearance: textfield; }
@@ -581,7 +595,6 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
   .panel-toolbar { height: 49px; padding: 0 16px; }
   .source-toggle { top: 9px; }
   .preview-panel .panel-toolbar { padding: 0 16px; }
-  .depth-control label { margin-right: 5px; font-size: 9px; }
   .source-footer, .preview-footer { padding: 0 16px; font-size: 9px; }
   .header-search { padding: 0 8px; }
   #search-count { margin-right: 6px; font-size: 9px; }
@@ -761,24 +774,23 @@ html:has(.guided-tour[open]) { overflow: hidden; }
   .preview-panel > .panel-toolbar, .workspace.source-hidden .preview-panel > .panel-toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto var(--touch-size) var(--touch-size);
-    grid-template-areas: "search search copy full" "depth depth hierarchy hierarchy";
+    grid-template-areas: "search search copy full" "modes modes modes modes";
     padding: 8px 10px; height: auto; gap: 4px;
   }
   .workspace.source-hidden .preview-panel > .panel-toolbar {
-    grid-template-areas: ". . copy full" "depth depth hierarchy hierarchy" "search search search search";
+    grid-template-areas: ". . copy full" "modes modes modes modes" "search search search search";
   }
   .workspace-fullscreen #workspace .preview-panel > .panel-toolbar {
-    grid-template-areas: ". export export full" "depth depth hierarchy hierarchy" "search search theme copy";
+    grid-template-areas: ". export export full" "modes modes modes modes" "search search theme copy";
   }
   .preview-actions { display: contents; }
   .header-search { grid-area: search; padding: 0; }
   .search-control { max-width: none; height: var(--touch-size); }
   .search-control .search-action { flex-basis: var(--touch-size); }
-  .depth-control { grid-area: depth; gap: 0; justify-self: start; }
-  .depth-control label { margin-right: 5px; font-size: 12px; }
+  .depth-control { grid-area: modes; gap: 0; justify-self: end; }
   .depth-control button, .depth-control input { width: var(--touch-size); height: var(--touch-size); font-size: 15px; }
   .depth-control input { width: 35px; margin: 0 2px; }
-  .preview-modes { grid-area: hierarchy; justify-self: end; }
+  .preview-modes { grid-area: modes; justify-self: start; }
   .preview-modes label { min-height: 38px; min-width: 40px; }
   #copy-json { grid-area: copy; }
   #workspace-fullscreen { grid-area: full; }
@@ -794,26 +806,32 @@ html:has(.guided-tour[open]) { overflow: hidden; }
   .workspace-fullscreen .source-view, .workspace-fullscreen .source-panel > .settings-view { height: auto; flex: 1; }
   .workspace-fullscreen .source-view > .source-area { flex: 1; }
 }
-@media (max-width: 415px) {
-  .depth-control label { position: absolute; clip-path: inset(50%); }
-  .preview-modes label { padding-inline: 4px; }
+@media (max-width: 435px) {
+  .preview-modes span { display: none; }
+}
+@media (max-width: 350px) {
+  .depth-control button { width: 36px; }
+  .preview-modes label { min-width: 36px; }
 }
 @media (min-width: 701px) {
   .preview-panel { container-type: inline-size; }
-  @container (max-width: 720px) {
+  @container (max-width: 815px) {
+    .workspace-fullscreen .preview-modes span { display: none; }
+  }
+  @container (max-width: 595px) {
+    .preview-modes span { display: none; }
+  }
+  @container (max-width: 665px) {
     .workspace-fullscreen .preview-actions { display: contents; }
     .workspace-fullscreen .preview-panel > .panel-toolbar { flex-wrap: wrap; height: auto; padding-block: 7px; gap: 5px; }
-    .workspace-fullscreen .header-search { flex-basis: calc(100% - 190px); padding: 0; }
+    .workspace-fullscreen .header-search { flex-basis: calc(100% - 120px); padding: 0; }
     .workspace-fullscreen .depth-control { margin-right: auto; }
   }
-  @container (max-width: 530px) {
+  @container (max-width: 465px) {
     .preview-actions { display: contents; }
     .preview-panel > .panel-toolbar { flex-wrap: wrap; height: auto; padding-block: 7px; gap: 5px; }
-    .header-search { flex-basis: calc(100% - 190px); padding: 0; }
+    .header-search { flex-basis: calc(100% - 120px); padding: 0; }
     .depth-control { margin-right: auto; }
-  }
-  @container (max-width: 410px) {
-    .workspace-fullscreen .depth-control label { position: absolute; clip-path: inset(50%); }
   }
 }
 @media (forced-colors: active) {
