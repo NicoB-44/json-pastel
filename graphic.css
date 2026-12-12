@@ -1,0 +1,35 @@
+/* Shared by the viewer, standalone HTML and the PNG layout. */
+.graphic-block { --graphic-gradient: none; position: relative; isolation: isolate; border-radius: var(--surface-radius); }
+.graphic-block::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--graphic-gradient, none); opacity: var(--graphic-opacity, 0); }
+.graphic-grid { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.25ch; border-radius: var(--surface-radius); }
+.graphic-array { row-gap: 6px; padding: 2px 0; }
+.graphic-array.graphic-block { padding: 8px; }
+.graphic-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 2px 8px; }
+.graphic-array > .graphic-row { padding-block: 5px; }
+.graphic-row:has(> .graphic-grid:not([hidden])) { padding-block: 6px; }
+.graphic-object > .graphic-row:not(:first-child) { border-top-left-radius: 0; border-top-right-radius: 0; }
+.graphic-object > .graphic-row:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.graphic-slot { display: flex; align-items: center; }
+.graphic-label { display: flex; flex: 1; align-items: center; gap: .5ch; position: relative; }
+.graphic-label .json-key { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 32ch; }
+.graphic-type { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.graphic .fold-toggle { flex: none; width: 1.4em; margin-left: auto; }
+.graphic .fold-count { margin: 0; white-space: nowrap; }
+.graphic-index { font-size: .9em; opacity: .8; }
+.graphic-value:not(.graphic-grid) { display: flex; align-items: center; min-width: 10ch; padding-inline: 8px; }
+.graphic-value.graphic-block:not(.graphic-grid) { padding-block: 5px; }
+.graphic-value > .json-value { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.graphic-export { min-width: min-content; font: var(--code-font-size)/var(--code-line-height) Consolas, "Liberation Mono", monospace; tab-size: 2; }
+.graphic-export * { box-sizing: border-box; }
+.graphic-export [hidden] { display: none !important; }
+.graphic-export :is(.json-key, .json-value) { color: var(--token-color); }
+.graphic-export .system-text { color: var(--system-color); opacity: .75; font-family: "Cascadia Mono", Consolas, monospace; }
+.graphic-marker { display: grid; place-items: center; min-width: 1.45em; }
+.graphic-marker svg { width: 16px; height: 16px; }
+.graphic-export button { font: inherit; background: transparent; padding: 0; border: 0; color: var(--system-color); cursor: pointer; }
+.graphic-export .fold-toggle { display: grid; place-items: center; height: var(--code-line-height); }
+.graphic-export .fold-toggle::before { content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.graphic-export .fold-toggle[aria-expanded="true"]::before { transform: rotate(135deg); }
+.graphic-export .fold-count { justify-self: start; padding-inline: 8px; opacity: .6; }
+.graphic-export button:is(:hover, :focus-visible) { color: var(--text); opacity: 1; }

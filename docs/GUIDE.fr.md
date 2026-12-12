@@ -56,7 +56,7 @@ Les coches **Saturation**, **Luminosité** et **Transparence** activent chaque r
 
 Le thème est sombre par défaut. Le bouton alterne sombre, clair et automatique (réagit au système). Le lien de configuration reprend ce choix.
 
-Le toggle **Hiérarchie** de la barre d’aperçu active ou désactive tous les fonds hiérarchiques, indentation comprise. La coloration syntaxique et les replis restent actifs. Les exports reprennent ce choix ; réactiver le toggle restaure les mêmes nuances.
+Le mode **Graphique** place les valeurs à droite des clés ou des index. **Coloré** affiche le JSON indenté sur des fonds hiérarchiques. **Brut** conserve l’indentation et la coloration syntaxique sur un fond neutre. Les trois modes permettent de replier les branches.
 
 ## Paramétrage et sauvegarde
 
@@ -125,12 +125,14 @@ Un dépliage manuel au-delà du maximum ouvre seulement ce bloc. Ses enfants sui
 
 Dans l’éditeur, les replis et changements de profondeur sont accompagnés d’une animation courte pour garder ses repères. Les actions successives réorientent le mouvement sans attendre. Les vues volumineuses utilisent un effet allégé ; la préférence système de réduction des animations désactive ces effets.
 
-Modifier le maximum efface **tous** les réglages manuels et réapplique la règle à tout l’arbre, y compris aux blocs masqués. Modifier le JSON efface également les réglages manuels. Aucun repli ne change les nuances, l’indentation, le JSON d’origine ni les exports : les copies et fichiers exportés restent complets.
+Modifier le maximum efface **tous** les réglages manuels et réapplique la règle à tout l’arbre, y compris aux blocs masqués. Modifier le JSON efface également les réglages manuels. Les copies et les fichiers exportés conservent le document complet.
 
 ## Exports
 
-- **PNG 2×** : toutes les lignes, fonds hiérarchiques, arrondis, ombres et dégradés activés, et couleurs syntaxiques. Les grandes images sont refusées explicitement plutôt que tronquées : dimensions maximales 16 384 px et 32 millions de pixels.
-- **HTML autonome** : texte sélectionnable, couleurs, arrondis, ombres et dégradés activés, avec styles intégrés. Un script local permet de replier les branches et recalcule leurs surfaces. Le document complet est conservé. Aucune ressource distante.
+Le PNG et le HTML reprennent le mode actif (**Graphique**, **Coloré** ou **Brut**), le thème, les couleurs et les effets visibles dans ce mode. La recherche et la limite de profondeur ne retirent aucune donnée des fichiers.
+
+- Le **PNG 2×** montre toutes les branches dépliées. Ses métadonnées indiquent JSON Pastel dans le champ `Software` et l’adresse du site dans `Comment`. L’image peut mesurer jusqu’à 16 384 px par côté, dans la limite de 32 millions de pixels. Au-delà, utilisez le HTML pour conserver le document entier.
+- Le **HTML autonome** conserve les replis manuels à l’ouverture. Vous pouvez sélectionner le texte et ouvrir ou fermer les branches avec les chevrons, même hors ligne. Les styles et le script sont intégrés au fichier.
 - **Copie enrichie** : HTML et JSON brut dans le presse-papiers. Nécessite un navigateur compatible et un contexte sécurisé (localhost ou HTTPS). L’application de destination peut supprimer certains styles : le fichier HTML reste le format de référence.
 - **JSON** : texte formaté sans couleurs.
 

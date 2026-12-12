@@ -244,7 +244,27 @@ test("surface construction handles deep and broad trees without multiplying cont
   assert.equal(buildSurfaces(deep.lines).length, 100);
 });
 
-test("PNG paints independent shadows even with fully transparent backgrounds", async () => {
+// A 1×1 PNG stands in for the browser encoder.
+const canvasPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+
+async function assertPngAttribution(blob) {
+  assert.equal(blob.type, "image/png");
+  const png = Buffer.from(await blob.arrayBuffer());
+  let offset = 33;
+  assert.deepEqual(png.subarray(0, offset), canvasPng.subarray(0, offset));
+  for (const [text, crc] of [
+    ["Software\0JSON Pastel", 0x34e02272],
+    ["Comment\0https://nicob-44.github.io/json-pastel/", 0x5dc31a35],
+  ]) {
+    assert.equal(png.readUInt32BE(offset), text.length);
+    assert.equal(png.toString("latin1", offset + 4, offset + 8 + text.length), "tEXt" + text);
+    assert.equal(png.readUInt32BE(offset + 8 + text.length), crc);
+    offset += 12 + text.length;
+  }
+  assert.deepEqual(png.subarray(offset), canvasPng.subarray(33));
+}
+
+test("PNG preserves attribution and paints independent shadows even with fully transparent backgrounds", async () => {
   for (const transparency of [0, 50, 100]) for (const intensity of [0, 50, 100]) for (const shadowBlur of [1, 6, 24]) {
   const model = makeModel({ levelShadows: true, radialGradients: true, shadowIntensity: intensity, gradientIntensity: intensity, shadowBlur, transparencyStart: transparency, transparencyEnd: transparency });
   const calls = [];
@@ -258,7 +278,7 @@ test("PNG paints independent shadows even with fully transparent backgrounds", a
     getTransform() { return { a: scale }; },
     measureText(text) { return { width: text.length * 8 }; },
     fill() { calls.push({ type: "shadow", blur: this.shadowBlur, offset: this.shadowOffsetX, color: this.shadowColor }); },
-    fillText(text) { calls.push({ type: "text", text, shadow: this.shadowColor }); },
+    fillText(text, x, y) { calls.push({ type: "text", text, x, y, shadow: this.shadowColor }); },
     createRadialGradient(...args) {
       calls.push({ type: "gradient", args, alpha: this.globalAlpha });
       return { addColorStop(offset, color) { calls.push({ type: "stop", offset, color }); } };
@@ -267,11 +287,11 @@ test("PNG paints independent shadows even with fully transparent backgrounds", a
   for (const name of ["beginPath", "moveTo", "lineTo", "arcTo", "closePath", "clip", "rect", "fillRect", "translate"]) {
     context[name] = (...args) => { calls.push({ type: name, args }); };
   }
-  const canvas = { getContext: () => context, toBlob: callback => callback(new Blob(["fixture"], { type: "image/png" })) };
+  const canvas = { getContext: () => context, toBlob: callback => callback(new Blob([canvasPng], { type: "image/png" })) };
   const oldDocument = globalThis.document;
   globalThis.document = { fonts: { ready: Promise.resolve() }, createElement: () => canvas };
   try {
-    assert.equal((await pngBlob(model, "light")).type, "image/png");
+    await assertPngAttribution(await pngBlob({ model, theme: "light", mode: "colored" }));
     const surfaces = buildSurfaces(model.lines);
     const shadowed = surfaces.filter(surface => surface.zones.some(zone => zone.shadowed));
     assert.equal(calls.filter(call => call.type === "shadow").length, intensity ? shadowed.length : 0);
@@ -283,6 +303,12 @@ test("PNG paints independent shadows even with fully transparent backgrounds", a
     assert.ok(calls.findLastIndex(call => call.type === "gradient") < firstJson);
     assert.ok(calls.filter(call => call.type === "text").every(call => call.shadow === "transparent"));
     assert.equal(canvas.height, (model.lines.length * model.lineHeight + 96) * 2);
+    const [brand, summary] = calls.slice(-2);
+    assert.equal(brand.text, "json pastel.");
+    assert.equal(summary.text, `${model.lines.length} lines · ${model.depth} levels`);
+    assert.equal(brand.y, summary.y);
+    assert.ok(brand.y > 32 + model.lines.length * model.lineHeight);
+    assert.equal(brand.x, canvas.width / 2 - summary.x);
     assert.equal(stack.length, 0);
   } finally {
     if (oldDocument === undefined) delete globalThis.document;

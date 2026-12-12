@@ -1,4 +1,4 @@
-import { t } from "./language.mjs";
+import { language, t } from "./language.mjs";
 import { arrayIndexLabel } from "./engine.mjs";
 
 // Follow the formatter's visible rows, retaining original positions even when
@@ -119,8 +119,14 @@ function typeIcon(type) {
   return svg;
 }
 
+export function blockCount(type, count) {
+  const unit = type === "array" ? (count === 1 ? "item" : "items") : (count === 1 ? "property" : "properties");
+  return `${count.toLocaleString(language)} ${t(unit)}`;
+}
+
+// Exports use the same tree and layout, without the editor's transient UI.
 export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
-  controlsFor, hits, highlightText, searchMarker, blockCount, copyButton }) {
+  controlsFor, hits, highlightText, searchMarker, copyButton }) {
   const fragment = document.createDocumentFragment();
   const root = graphicTree(tree, lines);
   if (!root) return fragment;
@@ -130,25 +136,25 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
   function centeredSlot(content) {
     const slot = element("div", "graphic-slot");
     slot.append(content);
-    labels.observe(slot);
+    labels?.observe(slot);
     return slot;
   }
 
   function keySlot({ line, key, indexed, node }, fold) {
     const label = element("div", "graphic-label");
-    const copy = copyButton(line, node);
-    label.append(copy);
+    const marker = copyButton ? copyButton(line, node) : element("span", "graphic-marker");
+    label.append(marker);
     const text = element("span", indexed ? "json-key graphic-index" : "json-key");
     text.style.setProperty("--token-color", indexed || !key ? syntax.null : syntax.key);
     text.textContent = key || t("empty key");
     if (!key || indexed) text.classList.add("system-text");
     if (indexed) {
-      breadcrumb.registerIndex(line.path, text);
-      copy.append(text);
+      breadcrumb?.registerIndex(line.path, text);
+      marker.append(text);
     } else {
-      copy.append(typeIcon(node.type));
-      highlightText(text, hits.get(line)?.get(line.tokens[0]));
-      breadcrumb.registerKey(line.path, text, key);
+      marker.append(typeIcon(node.type));
+      highlightText?.(text, hits.get(line)?.get(line.tokens[0]));
+      breadcrumb?.registerKey(line.path, text, key);
       label.append(text);
     }
     if (fold) label.append(fold);
@@ -181,11 +187,11 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
         // Only array rows have individual contours and gaps.
         paint(row, child.line);
         if (child.indexed) row.style.boxShadow = shadow;
-        const childControls = controlsFor(row, child.line, child.node);
+        const childControls = controlsFor?.(row, child.line, child.node);
         const slot = keySlot(child, childControls?.toggle);
-        searchMarker(row, slot.firstElementChild, child.line);
+        searchMarker?.(row, slot.firstElementChild, child.line);
         row.append(slot, draw(child, childControls));
-        breadcrumb.registerRow(child.line.path, row, child.line.kind);
+        breadcrumb?.registerRow(child.line.path, row, child.line.kind);
         block.append(row);
       });
     } else if (controls?.count) {
@@ -199,11 +205,11 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
       } else {
         const value = node.type === "string" ? JSON.parse(node.text) : node.text;
         text.textContent = value || t("empty string");
-        highlightText(text, hits.get(line)?.get(line.tokens.find(token => token.type === node.type)));
+        highlightText?.(text, hits.get(line)?.get(line.tokens.find(token => token.type === node.type)));
         if (!value) text.classList.add("system-text");
       }
       text.style.setProperty("--token-color", text.classList.contains("system-text") ? syntax.null : syntax[node.type]);
-      breadcrumb.registerValue(line.path, text);
+      breadcrumb?.registerValue(line.path, text);
       block.append(text);
     }
     return block;
@@ -212,7 +218,7 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
   const content = draw(root);
   content.classList.add("graphic-root");
   content.dataset.jsonPath = root.line.path;
-  if (!tree.children) searchMarker(content, content, root.line);
+  if (!tree.children) searchMarker?.(content, content, root.line);
   fragment.append(content);
   return fragment;
 }

@@ -534,7 +534,7 @@ test("search respects visible escapes, exact numeric text, literal punctuation a
 });
 
 test("HTML is standalone, escaped, interactive and includes all backgrounds and syntax colors", () => {
-  const model = formatTree(parseJson('{"html":"</span><script>alert(1)</script>","text":"a & b"}'));
+  const model = formatTree(parseJson('{"nested":{"html":"</span><script>alert(1)</script>","text":"a & b"}}'));
   const html = richHtml(model);
   assert.ok(html.startsWith("<!doctype html>"));
   assert.ok(html.includes('<meta charset="UTF-8">'));
@@ -542,7 +542,13 @@ test("HTML is standalone, escaped, interactive and includes all backgrounds and 
   assert.ok(html.includes("a &amp; b"));
   assert.ok(html.includes("<script>"));
   assert.ok(html.includes("class=\"fold-toggle\""));
+  assert.ok(html.includes('data-collapse-path="0.0"'));
+  assert.ok(!html.includes('data-collapse-path="0"'));
+  assert.ok(html.includes("{ … }"));
   assert.ok(html.includes("button.addEventListener('click'"));
+  assert.ok(html.indexOf("<footer>") > html.indexOf("</pre>"));
+  assert.ok(html.includes('href="https://nicob-44.github.io/json-pastel/" target="_blank" rel="noopener noreferrer">json pastel.</a>'));
+  assert.ok(html.includes(`${model.lines.length} lines · ${model.depth} levels`));
   for (const line of model.lines) {
     assert.ok(html.includes(`background-color:${line.background}`));
     for (const token of line.tokens) assert.ok(html.includes(`color:${token.color}`));
@@ -550,6 +556,7 @@ test("HTML is standalone, escaped, interactive and includes all backgrounds and 
   const fragment = richHtml(model, "dark", false);
   assert.ok(!fragment.includes("<html"));
   assert.ok(!fragment.includes("<script>"));
+  assert.ok(!fragment.includes("<footer>"));
 });
 
 test("syntax maintains at least 4.5:1 contrast across interpolated hues and depth in both themes", () => {

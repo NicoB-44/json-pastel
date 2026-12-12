@@ -519,11 +519,55 @@ export function filterTreeLines(lines, query, { graphic = false, collapsed, maxL
 
 export const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 
+// fullModel always has colors ready for the viewer's instant colored/raw
+// switch. Raw exports need an explicitly neutral model instead of a CSS fade.
+export function exportSnapshot(kind, { tree, fullModel, graphic, theme, config }) {
+  if (graphic && (kind === "png" || kind === "html")) {
+    return { mode: "graphic", tree, model: fullModel, theme, syntax: { ...config.syntax[theme] } };
+  }
+  if (kind === "json") return { mode: "json", model: fullModel, theme };
+  const colored = config.hierarchicalColors;
+  const model = !graphic && colored ? fullModel : formatTree(tree, theme, { config });
+  return { mode: colored ? "colored" : "raw", model, theme };
+}
+
+// Count formatted JSON lines, independently of grid rows or interactive folds.
+export function exportFooter(model, theme) {
+  const count = model.lines.length;
+  const lines = `${count.toLocaleString(language)} ${t(count === 1 ? "line" : "lines")}`;
+  const levels = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
+  return {
+    brand: "json pastel.",
+    url: "https://nicob-44.github.io/json-pastel/",
+    summary: `${lines} · ${levels}`,
+    ink: theme === "dark" ? "#f1f0f4" : "#242731",
+    muted: theme === "dark" ? "#93969f" : "#697080",
+  };
+}
+
+export function standaloneHtml(model, theme, { styles, content, script }) {
+  const footer = exportFooter(model, theme);
+  return `<!doctype html>
+<html lang="${language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="${theme}"><title>JSON pastel — Export</title>
+<style>
+body { margin:0; padding:32px 32px 0; min-width:min-content; background:${surfaceColor(theme)}; }
+footer { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding-block:22px; white-space:nowrap; color:${footer.muted}; font:11px/20px "Segoe UI",sans-serif; }
+footer a { color:${footer.ink}; font-size:16px; font-weight:600; text-decoration:none; }
+footer a:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:480px) { body { padding:16px 16px 0; } }
+${styles}
+</style></head>
+<body>${content}
+<footer><a href="${footer.url}" target="_blank" rel="noopener noreferrer">${footer.brand}</a><span>${footer.summary}</span></footer>
+<script>${script}</script></body></html>`;
+}
+
 export function richHtml(model, theme = "dark", standalone = true, collapsed = new Map()) {
   const background = surfaceColor(theme);
   const interactive = standalone;
   const foldedPaths = collapsed instanceof Map
-    ? [...collapsed].filter(([, folded]) => folded).map(([path]) => path)
+    ? [...collapsed].filter(([path, folded]) => folded && path !== "0").map(([path]) => path)
     : [];
   const closingSuffixes = new Map(model.lines
     .filter((line) => line.kind === "close")
@@ -535,7 +579,7 @@ export function richHtml(model, theme = "dark", standalone = true, collapsed = n
     // Clipboard consumers often strip positioning and scripts. Keep the existing
     // in-flow colored rows there; standalone exports retain the complete effects.
     const fallback = interactive ? "" : `background-color:${line.background};${line.roundTop ? `border-top-left-radius:${model.cornerRadius}px;` : ""}${line.roundBottom ? `border-bottom-left-radius:${model.cornerRadius}px;` : ""}`;
-    const container = interactive && line.container;
+    const container = interactive && line.path !== "0" && line.container;
     const foldControl = interactive
       ? container
         ? `<button class="fold-toggle" type="button" data-collapse-path="${escapeHtml(container.path)}" data-label-expanded="${escapeHtml(foldLabel("Collapse", container))}" data-label-collapsed="${escapeHtml(foldLabel("Expand", container))}" aria-expanded="true" aria-label="${escapeHtml(foldLabel("Collapse", container))}" title="${escapeHtml(foldLabel("Collapse", container))}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg></button>`
@@ -544,7 +588,7 @@ export function richHtml(model, theme = "dark", standalone = true, collapsed = n
     const alternateTokens = container
       ? [
         ...line.tokens.map((token) => token.type === "punctuation" && (token.text === "{" || token.text === "[")
-          ? { ...token, text: `${token.text} . ${token.text === "{" ? "}" : "]"}` }
+          ? { ...token, text: `${token.text} … ${token.text === "{" ? "}" : "]"}` }
           : token),
         ...(closingSuffixes.get(line.path) ? [closingSuffixes.get(line.path)] : []),
       ]
@@ -568,9 +612,9 @@ export function richHtml(model, theme = "dark", standalone = true, collapsed = n
   const paintLines = model.lines.map(line => ({ depth: line.indents.length, path: line.path,
     background: line.background, gradientEnd: line.gradientEnd, colored: line.colored, shadowed: line.shadowed }));
   const backgrounds = interactive ? `<span class="surface-layer" aria-hidden="true" style="${surfaceLayerStyle(20, model.shadowBlur)}">${surfaceMarkup(buildSurfaces(paintLines), settings)}</span>` : "";
-  const fragment = `<pre style="margin:0;padding:24px;background-color:${background};font-family:Consolas,'Liberation Mono',monospace;font-size:${model.fontSize}px;line-height:${model.lineHeight}px;white-space:pre;width:max-content;min-width:100%;box-sizing:border-box;"><span style="display:block;position:relative;isolation:isolate;">${backgrounds}${content}</span></pre>`;
+  const fragment = `<pre style="margin:0;padding:${standalone ? "0" : "24px"};background-color:${background};font-family:Consolas,'Liberation Mono',monospace;font-size:${model.fontSize}px;line-height:${model.lineHeight}px;white-space:pre;width:max-content;min-width:100%;box-sizing:border-box;"><span style="display:block;position:relative;isolation:isolate;">${backgrounds}${content}</span></pre>`;
   if (!standalone) return fragment;
-  const collapseScript = `<script>
+  const collapseScript = `
 const collapsedPaths = new Set(${JSON.stringify(foldedPaths)});
 const rows = [...document.querySelectorAll('.json-row')];
 const paintLines = ${JSON.stringify(paintLines)};
@@ -611,20 +655,16 @@ for (const button of document.querySelectorAll('.fold-toggle')) {
     renderFolds();
   });
 }
-renderFolds();
-</script>`;
-  const styles = `<style>
+renderFolds();`;
+  const styles = `
 .json-row[hidden], .folded-content[hidden], .expanded-content[hidden] { display:none !important; }
 .fold-toggle,.fold-spacer { display:inline-flex; flex:0 0 20px; width:20px; height:${model.lineHeight}px; align-items:center; justify-content:center; box-sizing:border-box; margin:0; padding:0; border:0; background:transparent; color:#858b95; }
 .fold-toggle { cursor:pointer; }
 .fold-toggle:hover { color:inherit; }
 .fold-toggle:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
 .fold-toggle svg { width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:1.5; transition:transform 100ms ease; }
-.fold-toggle[aria-expanded="true"] svg { transform:rotate(90deg); }
-</style>`;
-  return `<!doctype html>
-<html lang="${language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="${theme}"><title>JSON pastel — Export</title>${styles}</head>
-<body style="margin:0;background-color:${background};">${fragment}${collapseScript}</body></html>`;
+.fold-toggle[aria-expanded="true"] svg { transform:rotate(90deg); }`;
+  return standaloneHtml(model, theme, { styles, content: fragment, script: collapseScript });
 }
 
 function foldLabel(action, container) {
