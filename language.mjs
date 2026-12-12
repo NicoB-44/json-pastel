@@ -107,6 +107,8 @@ const french = {
   "Graphic": "Graphique",
   "Graphical JSON preview": "Représentation graphique du JSON",
   "empty object": "objet vide",
+  "object": "objet",
+  "array": "tableau",
   "empty array": "tableau vide",
   "empty string": "chaîne vide",
   "empty key": "clé vide",

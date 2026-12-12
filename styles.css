@@ -231,27 +231,33 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .json-preview.hierarchy-off > .surface-layer { opacity: 0; }
 .json-preview.graphic { width: auto; min-width: min-content; }
 .json-preview.graphic::before { display: none; }
-.graphic-root { padding-left: 24px; }
-.graphic .fold-toggle { position: absolute; left: -17px; width: 17px; color: var(--muted); }
-.graphic-root > .fold-toggle { left: 3px; top: 6px; }
-.graphic .fold-toggle:hover { color: var(--text); }
-.graphic-block { --graphic-gradient: none; position: relative; isolation: isolate; border-radius: var(--surface-radius); padding: 6px 10px; }
+.preview-scroll:has(.graphic-root) { padding: 8px; }
+.graphic-block { --graphic-gradient: none; position: relative; isolation: isolate; border-radius: var(--surface-radius); }
 .graphic-block::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--graphic-gradient, none); opacity: var(--graphic-opacity, 0); }
-.graphic-grid { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.25ch; padding-inline: 20px 8px; }
-.graphic-array { row-gap: 6px; padding-block: 9px; }
+.graphic-grid { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.25ch; border-radius: var(--surface-radius); }
+.graphic-array { row-gap: 6px; padding: 2px 0; }
+.graphic-array.graphic-block { padding: 8px; }
 .graphic-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.graphic-object > .graphic-row { padding: 2px 8px; }
+.graphic-object > .graphic-row:has(> .graphic-grid) { padding-block: 6px; }
+.graphic-object > .graphic-row:not(:first-child) { border-top-left-radius: 0; border-top-right-radius: 0; }
+.graphic-object > .graphic-row:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .graphic-slot { display: flex; align-items: center; }
-.graphic-label { position: relative; display: flex; align-items: center; }
+.graphic-array > .graphic-row > .graphic-slot { justify-content: flex-end; }
+.graphic-label { display: flex; align-items: center; gap: .6ch; }
 .graphic-label .json-key { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 32ch; }
+.graphic-system { color: var(--system-color); font-style: italic; opacity: .75; }
+.graphic-type, .graphic .fold-toggle { flex: none; width: 1.45em; display: grid; place-items: center; }
+.graphic-type { font-family: "Cascadia Mono", Consolas, monospace; font-weight: 600; user-select: none; }
+.graphic .fold-toggle { color: var(--system-color); }
+.graphic .fold-toggle:has(.graphic-type):not(:is(:hover, :focus-visible)) svg,
+.graphic .fold-toggle:is(:hover, :focus-visible) .graphic-type { display: none; }
+.graphic .fold-toggle[aria-expanded="false"] { background: color-mix(in srgb, var(--system-color) 12%, transparent); }
 .graphic-index { font-size: .9em; opacity: .8; }
-.graphic-empty { font-style: italic; opacity: .75; }
-.graphic-value:not(.graphic-grid) { display: flex; align-items: center; min-width: 10ch; }
-.graphic-value:not(.graphic-block) { padding-inline: 10px; }
+.graphic-value:not(.graphic-grid) { display: flex; align-items: center; min-width: 10ch; padding-inline: 8px; }
+.graphic-value.graphic-block:not(.graphic-grid) { padding-block: 5px; }
 .graphic-value > .json-value { white-space: pre-wrap; overflow-wrap: anywhere; }
 .graphic-match > .graphic-slot .json-key { text-decoration: underline 2px var(--accent-ui); text-underline-offset: 3px; }
-.graphic-block.join-above { border-top-left-radius: 0; border-top-right-radius: 0; clip-path: inset(0 -48px -48px); }
-.graphic-block.join-below { border-bottom-left-radius: 0; border-bottom-right-radius: 0; clip-path: inset(-48px -48px 0); }
-.graphic-block.join-above.join-below { clip-path: inset(0 -48px); }
 .json-row { display: flex; padding-left: var(--gutter-action-width); min-height: var(--code-line-height); position: relative; }
 .preview-scroll { overflow-anchor: none; }
 .json-preview.fold-animating .line-code { align-items: flex-start; }

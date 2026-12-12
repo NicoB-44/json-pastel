@@ -265,13 +265,13 @@ function countNeutralLevels(root) {
   return depth;
 }
 
-export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapsed = new Map(), config = DEFAULT_CONFIG } = {}) {
+export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapsed = new Map(), config = DEFAULT_CONFIG, graphic = false } = {}) {
   const lines = [];
   const colors = config.palette.map(hexToHsl);
   const neutral = neutralTextBackground(theme);
   const alternating = config.paletteMode === "alternating";
   const hybrid = config.paletteMode === "hybrid";
-  const firstColoredDepth = countNeutralLevels(root);
+  const firstColoredDepth = graphic ? 0 : countNeutralLevels(root);
   // With colored root delimiters, the first children still start at intensity zero.
   const intensityStart = Math.max(1, firstColoredDepth);
   const colorHeight = root.height - intensityStart + 1;
@@ -327,7 +327,9 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
       roundBlock(blockStart, roundTop, roundBottom);
       return;
     }
-    const folded = collapsed.has(path) ? collapsed.get(path) : ancestors.length > maxLevel;
+    // The graphic root has no label or control. Retain its fold only in text views.
+    const folded = !(graphic && path === "0") &&
+      (collapsed.has(path) ? collapsed.get(path) : ancestors.length > maxLevel);
     const container = {
       path,
       depth: ancestors.length,
