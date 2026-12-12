@@ -182,6 +182,22 @@ function copyButton(line, node) {
   return copy;
 }
 
+function highlightText(element, ranges) {
+  if (!ranges?.length) return;
+  const text = element.textContent;
+  const content = document.createDocumentFragment();
+  let offset = 0;
+  for (const [start, end] of ranges) {
+    if (start > offset) content.append(text.slice(offset, start));
+    const mark = document.createElement("mark");
+    mark.textContent = text.slice(start, end);
+    content.append(mark);
+    offset = end;
+  }
+  if (offset < text.length) content.append(text.slice(offset));
+  element.replaceChildren(content);
+}
+
 function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const previousMatches = new Set([...preview.querySelectorAll(".search-match")].map(row => row.dataset.lineId));
   for (const timer of copyFeedbackTimers.values()) clearTimeout(timer);
@@ -195,11 +211,31 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     return;
   }
   const query = lineSearch.value.trim();
-  const searchTerm = query.toLowerCase();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const searching = query.length > 0;
   const sourceLines = searching ? fullModel.lines : model.lines;
-  const { lines, matchCount } = filterTreeLines(sourceLines, query);
+  const { lines, matchCount, hits } = filterTreeLines(sourceLines, query, { graphic });
+  function searchMarker(row, host, line) {
+    if (graphic && !searching && !previousMatches.size) return;
+    row.dataset.lineId = `${line.path}:${line.kind === "close" ? "close" : "body"}`;
+    const matched = hits.has(line);
+    const previous = previousMatches.has(row.dataset.lineId);
+    row.classList.toggle("search-match", matched);
+    const leaving = !matched && previous && !reducedMotion;
+    if (!matched && !leaving) return;
+    const marker = document.createElement("span");
+    marker.className = "search-marker";
+    if (previous) marker.classList.add(leaving ? "marker-out" : "marker-retained");
+    marker.setAttribute("aria-hidden", "true");
+    host.append(marker);
+    if (leaving) {
+      row.classList.add("search-leaving");
+      marker.addEventListener("animationend", () => {
+        row.classList.remove("search-leaving");
+        marker.remove();
+      }, { once: true });
+    }
+  }
   $("empty-preview").hidden = true;
   $("search-empty").hidden = !searching || matchCount > 0;
   $("search-count").textContent = `${matchCount.toLocaleString(language)} ${t(matchCount === 1 ? "result" : "results")}`;
@@ -208,7 +244,8 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   if (graphic) {
     preview.closest(".preview-panel").style.setProperty("--system-color", config.syntax[theme].null);
     const fragment = renderGraphic({
-      tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels, searchTerm,
+      tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels,
+      searching, hits, highlightText, searchMarker,
       blockCount, foldButton, expandButton, copyButton,
     });
     replacePreview(fragment, [], model, {
@@ -234,22 +271,13 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     const row = document.createElement("div");
     row.className = "json-row";
     row.dataset.jsonPath = line.path;
-    row.dataset.lineId = `${line.path}:${line.kind === "close" ? "close" : "body"}`;
-    const searchMatch = searching && line.text.toLowerCase().includes(searchTerm);
-    row.classList.toggle("search-match", searchMatch);
-    row.classList.toggle("search-retained", searchMatch && previousMatches.has(row.dataset.lineId));
-    const leavingSearch = !searchMatch && previousMatches.has(row.dataset.lineId) && !reducedMotion;
-    row.classList.toggle("search-leaving", leavingSearch);
     row.classList.toggle("collapsed", line.container !== null && !line.container.expanded);
     const number = document.createElement("span");
     number.className = "line-number";
     number.textContent = String(line.lineNumber);
     number.dataset.jsonPath = line.path;
     number.setAttribute("aria-hidden", "true");
-    const searchMarker = document.createElement("span");
-    searchMarker.className = "search-marker";
-    number.append(searchMarker);
-    if (leavingSearch) searchMarker.addEventListener("animationend", () => row.classList.remove("search-leaving"), { once: true });
+    searchMarker(row, number, line);
     const gutter = document.createElement("span");
     gutter.className = "fold-gutter";
     const node = nodeAtPath(tree, line.path);
@@ -274,6 +302,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     line.tokens.forEach((token) => {
       const span = document.createElement("span");
       span.textContent = token.text;
+      highlightText(span, hits.get(line)?.get(token));
       if (token.type === "key") {
         span.className = "json-key";
         span.style.setProperty("--token-color", token.color);

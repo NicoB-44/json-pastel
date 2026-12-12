@@ -89,8 +89,7 @@ export function createFoldMotion(preview) {
       changes.push({
         key, icon: button.querySelector("svg"), before, expanded,
         row: button.closest(".graphic-row"),
-        parent: button.closest(".graphic-item, .graphic-row"),
-        oldParent: previous.closest(".graphic-item, .graphic-row"),
+        oldRow,
         height: oldRow.getBoundingClientRect().height,
         padding: getComputedStyle(oldRow).paddingBlockStart,
       });
@@ -114,19 +113,19 @@ export function createFoldMotion(preview) {
     }
     preview.classList.add("fold-animating");
     for (const change of changes) {
-      const { row, parent, oldParent, expanded, height, target, padding, targetPadding } = change;
+      const { row, oldRow, expanded, height, target, padding, targetPadding } = change;
       row.classList.add("graphic-moving");
       animations.push(row.animate([
         { height: `${height}px`, paddingBlock: padding },
         { height: `${target}px`, paddingBlock: targetPadding },
       ], { ...timing, fill: "both" }));
-      const body = parent.lastElementChild;
+      const body = row.lastElementChild;
       if (expanded) {
         animations.push(body.animate([{ opacity: .45 }, { opacity: 1 }], timing));
       } else {
         // Keep the outgoing rows at their normal line height until clipped.
         // The live count takes over at the end, without stale click targets.
-        const outgoing = oldParent.lastElementChild;
+        const outgoing = oldRow.lastElementChild;
         if (outgoing.classList.contains("graphic-grid")) {
           outgoing.inert = true;
           outgoing.classList.add("graphic-outgoing");

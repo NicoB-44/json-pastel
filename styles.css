@@ -240,20 +240,17 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .graphic-grid { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.25ch; border-radius: var(--surface-radius); }
 .graphic-array { row-gap: 6px; padding: 2px 0; }
 .graphic-array.graphic-block { padding: 8px; }
-.graphic-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
-.graphic-object > .graphic-row { padding: 2px 8px; }
-.graphic-object > .graphic-row:has(> .graphic-grid) { padding-block: 6px; }
+.graphic-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 2px 8px; }
+.graphic-array > .graphic-row { padding-block: 5px; }
+.graphic-row:has(> .graphic-grid) { padding-block: 6px; }
 .graphic-object > .graphic-row:not(:first-child) { border-top-left-radius: 0; border-top-right-radius: 0; }
 .graphic-object > .graphic-row:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .graphic-slot { display: flex; align-items: center; }
-.graphic-array > .graphic-row > .graphic-slot { justify-content: flex-end; }
-.graphic-item { display: grid; grid-template-columns: max-content 1fr; padding: 4px 5px 4px 2px; column-gap: 2px; }
-.graphic-moving, .graphic-moving > .graphic-item { min-height: 0; grid-template-rows: minmax(0, 1fr); overflow: clip; }
-.graphic-moving > .graphic-value:not(.graphic-item), .graphic-moving > .graphic-item > .graphic-value { position: relative; min-height: 0; }
-.graphic-moving > .graphic-grid, .graphic-moving > .graphic-item > .graphic-grid { align-self: start; }
+.graphic-moving { min-height: 0; grid-template-rows: minmax(0, 1fr); overflow: clip; }
+.graphic-moving > .graphic-value { position: relative; min-height: 0; }
+.graphic-moving > .graphic-grid { align-self: start; }
 .graphic-outgoing { position: absolute; inset: 0 0 auto; pointer-events: none; }
-.graphic-label { display: flex; align-items: center; gap: .5ch; }
-.graphic-object > .graphic-row > .graphic-slot > .graphic-label { flex: 1; }
+.graphic-label { display: flex; flex: 1; align-items: center; gap: .5ch; position: relative; }
 .graphic-label .json-key { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 32ch; }
 /* Keep the JSON in regular type. Indicate state with color and opacity. */
 .graphic-system { color: var(--system-color); opacity: .75; }
@@ -267,10 +264,12 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .graphic .branch-copy:is(:hover, :focus-visible, .is-copied) svg { opacity: 1; }
 .graphic .branch-copy:is(:hover, :focus-visible, .is-copied) .graphic-system { opacity: 0; }
 .graphic-index { font-size: .9em; opacity: .8; }
-.graphic-value:not(.graphic-grid, .graphic-item) { display: flex; align-items: center; min-width: 10ch; padding-inline: 8px; }
-.graphic-value.graphic-block:not(.graphic-grid, .graphic-item) { padding-block: 5px; }
+.graphic-value:not(.graphic-grid) { display: flex; align-items: center; min-width: 10ch; padding-inline: 8px; }
+.graphic-value.graphic-block:not(.graphic-grid) { padding-block: 5px; }
 .graphic-value > .json-value { white-space: pre-wrap; overflow-wrap: anywhere; }
-.graphic-match > .graphic-slot .json-key { background: color-mix(in srgb, var(--accent-ui) 20%, transparent); border-radius: 3px; }
+.json-preview mark { color: inherit; background: color-mix(in srgb, var(--accent-ui) 30%, transparent); border-radius: 3px; box-decoration-break: clone; }
+.graphic-label > .search-marker { left: -3px; top: 50%; }
+.graphic-root > .search-marker { left: 5px; top: 50%; }
 .json-row { display: flex; padding-left: var(--gutter-action-width); min-height: var(--code-line-height); position: relative; }
 .preview-scroll { overflow-anchor: none; }
 .json-preview.fold-animating .line-code { align-items: flex-start; }
@@ -281,10 +280,9 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .line-number::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent-ui); }
 .same-key .line-number::before { opacity: 0; }
 .same-key .line-number::after { opacity: 1; }
-.search-marker { width: 6px; height: 7px; background: var(--accent-ui); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.search-match .search-marker { opacity: 1; animation: marker-in 140ms ease-out; }
-.search-retained .search-marker { animation: none; }
-.search-leaving .search-marker { animation: marker-out 140ms ease-out; }
+.search-marker { width: 6px; height: 7px; background: var(--accent-ui); clip-path: polygon(0 0, 100% 50%, 0 100%); opacity: 1; animation: marker-in 140ms ease-out; }
+.search-marker.marker-retained { animation: none; }
+.search-marker.marker-out { opacity: 0; animation: marker-out 140ms ease-out; }
 :is(.search-match, .search-leaving) .line-number::before, :is(.search-match, .search-leaving) .line-number::after { opacity: 0; }
 @keyframes marker-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes marker-out { from { opacity: 1; } to { opacity: 0; } }
@@ -302,11 +300,11 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .json-preview { --copy-light: color-mix(in srgb, var(--accent-ui) 12%, transparent); }
 .branch-highlight .line-code::before { content: ""; position: absolute; inset: 0 var(--branch-inset, 0ch); z-index: -1; pointer-events: none; background: var(--copy-light); }
 .json-row.branch-highlight :is(.json-key, .json-value) { color: color-mix(in srgb, var(--token-color), var(--path-ink) var(--path-current-strength)); text-shadow: var(--path-glow); }
-.graphic-row.graphic-block::after, .graphic-array > .graphic-row > .graphic-block::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 2; pointer-events: none; background: var(--copy-light); opacity: 0; transition: opacity 140ms ease-out; }
-.graphic-row.branch-highlight::after, .graphic-array > .branch-highlight > .graphic-block::after { opacity: 1; }
+.graphic-row.graphic-block::after { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: 2; pointer-events: none; background: var(--copy-light); opacity: 0; transition: opacity 140ms ease-out; }
+.graphic-row.branch-highlight::after { opacity: 1; }
 @media (forced-colors: active) {
   .line-number::before, .line-number::after, .search-marker { forced-color-adjust: none; background: Highlight; }
-  .branch-highlight .line-code::before, .graphic-row.branch-highlight::after, .graphic-array > .branch-highlight > .graphic-block::after { outline: 1px solid Highlight; outline-offset: -1px; }
+  .branch-highlight .line-code::before, .graphic-row.branch-highlight::after { outline: 1px solid Highlight; outline-offset: -1px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .line-number::before, .line-number::after, .branch-copy, .branch-copy .copy-symbol, .branch-copy .copied-symbol { transition: none; }

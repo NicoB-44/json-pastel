@@ -433,6 +433,38 @@ test("search is a case-insensitive literal match and includes recursive parent c
   assert.equal(filterTreeLines(lines, "").lines, lines);
 });
 
+test("search highlights just matched fragments and counts each property once", () => {
+  const { lines } = formatTree(parseJson('{"group":{"AlphaKey":"alpha and ALPHA","value":"Alpha","alpha":"other"}}'));
+  for (const graphic of [false, true]) {
+    const { matchCount, hits } = filterTreeLines(lines, "aLpHa", { graphic });
+    assert.equal(matchCount, 3);
+    assert.equal(hits.has(lines[1]), false);
+    const parts = [...hits.values()].map(row => [...row].map(([token, ranges]) => {
+      const text = graphic ? JSON.parse(token.text) : token.text;
+      return [token.type, ranges.map(([a, b]) => text.slice(a, b))];
+    }));
+    assert.deepEqual(parts, [
+      [["key", ["Alpha"]], ["string", ["alpha", "ALPHA"]]],
+      [["string", ["Alpha"]]],
+      [["key", ["alpha"]]],
+    ]);
+  }
+});
+
+test("search respects visible escapes, exact numeric text, literal punctuation and casing offsets", () => {
+  const { lines } = formatTree(parseJson('{"a":"İx.\\u00e9","v":[1.00e+3,"[.*]"]}'));
+  const graphic = { graphic: true };
+  const token = lines[1].tokens[2];
+  assert.deepEqual(filterTreeLines(lines, "x.É", graphic).hits.get(lines[1]).get(token), [[1, 4]]);
+  assert.deepEqual(filterTreeLines(lines, "x.").hits.get(lines[1]).get(token), [[2, 4]]);
+  assert.equal(filterTreeLines(lines, "1.00E+3", graphic).matchCount, 1);
+  assert.equal(filterTreeLines(lines, "[.*]", graphic).matchCount, 1);
+  assert.equal(filterTreeLines(lines, "#1", graphic).matchCount, 0);
+  const crossToken = filterTreeLines(lines, 'a": "İx').hits.get(lines[1]);
+  assert.equal(crossToken.size, 3);
+  assert.deepEqual(crossToken.get(token), [[0, 3]]);
+});
+
 test("HTML is standalone, escaped, interactive and includes all backgrounds and syntax colors", () => {
   const model = formatTree(parseJson('{"html":"</span><script>alert(1)</script>","text":"a & b"}'));
   const html = richHtml(model);
