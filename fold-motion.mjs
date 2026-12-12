@@ -10,6 +10,45 @@ const foldTiming = (global, opening) => ({
 const lightTiming = { duration: 140, easing: "cubic-bezier(.16, 1, .3, 1)" };
 const motionLimit = 1200;
 
+// Each branch owns one action. Its buttons and, in graphic mode, the empty
+// space around them resolve to the same row for hover, focus and activation.
+function foldTarget(target) {
+  if (target.closest("[inert]")) return null;
+  const hit = target.closest("button, .json-key, .json-value, .graphic-row.foldable");
+  if (hit?.matches(".fold-control")) return hit.closest(".foldable");
+  return hit?.matches(".graphic-row.foldable") ? hit : null;
+}
+
+export function bindFoldActions(preview, toggle) {
+  let pressed = null;
+  preview.addEventListener("pointerover", event => {
+    if (event.pointerType !== "touch") foldTarget(event.target)?.classList.add("fold-hover");
+  });
+  preview.addEventListener("pointerout", event => {
+    foldTarget(event.target)?.classList.remove("fold-hover");
+  });
+  preview.addEventListener("focusin", event => {
+    if (event.target.matches(":focus-visible")) foldTarget(event.target)?.classList.add("fold-focus");
+  });
+  preview.addEventListener("focusout", event => {
+    foldTarget(event.target)?.classList.remove("fold-focus");
+  });
+  preview.addEventListener("pointerdown", event => {
+    pressed = event.button === 0 ? foldTarget(event.target) : null;
+  });
+  preview.addEventListener("pointercancel", () => { pressed = null; });
+  preview.addEventListener("click", event => {
+    const row = foldTarget(event.target);
+    const startedHere = pressed === row;
+    pressed = null;
+    if (!row) return;
+    // A drag between text tokens can end in a click on their common container.
+    // Native buttons also support keyboard activation without a pointer press.
+    if (!event.target.closest("button") && (!startedHere || !window.getSelection()?.isCollapsed)) return;
+    toggle(row.querySelector(".fold-toggle"));
+  });
+}
+
 export function createFoldMotion(preview) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let current = [];
@@ -167,14 +206,9 @@ export function createFoldMotion(preview) {
       || current.some((entry) => !nextKeys.has(entry.key)) || Boolean(finish);
 
     if (!animate || reducedMotion.matches || !current.length || !changing) {
-      const switching = preview.childElementCount && fragment.childElementCount &&
-        Boolean(preview.querySelector(".graphic-root")) !== graphic;
       settle();
       preview.replaceChildren(fragment);
       current = next;
-      if (switching && !reducedMotion.matches) {
-        lightAnimation = preview.animate([{ opacity: .7 }, { opacity: 1 }], { duration: 180, easing: "ease-in-out" });
-      }
       return;
     }
 

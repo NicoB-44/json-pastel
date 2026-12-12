@@ -1,4 +1,5 @@
 import { t } from "./language.mjs";
+import { arrayIndexLabel } from "./engine.mjs";
 
 // Follow the formatter's visible rows, retaining original positions even when
 // the search excludes siblings. A closing delimiter needs no graphic of its own.
@@ -15,7 +16,7 @@ export function graphicTree(tree, lines) {
     const child = parent?.node.children[index];
     const node = child?.node ?? tree;
     const indexed = parent?.node.type === "array";
-    const key = indexed ? `#${index}` : child ? JSON.parse(child.key) : null;
+    const key = indexed ? arrayIndexLabel(index) : child ? JSON.parse(child.key) : null;
     const item = { node, line, key, indexed, children: [] };
     if (parent) parent.children.push(item);
     else root = item;
@@ -101,8 +102,7 @@ function element(tag, className) {
 }
 
 export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
-  canFold, hits, highlightText, searchMarker,
-  blockCount, foldButton, expandButton, copyButton }) {
+  controlsFor, hits, highlightText, searchMarker, blockCount, copyButton }) {
   const fragment = document.createDocumentFragment();
   const root = graphicTree(tree, lines);
   if (!root) return fragment;
@@ -149,7 +149,7 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
     }
   }
 
-  function draw(item, fold) {
+  function draw(item, controls) {
     const { node, line, children } = item;
     const block = element("div", "graphic-value");
     if (item === root) paint(block, line);
@@ -165,16 +165,15 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
         // Only array rows have individual contours and gaps.
         paint(row, child.line);
         if (child.indexed) row.style.boxShadow = shadow;
-        const toggle = canFold(child.line) ? foldButton(child.line, child.node, child.key) : null;
-        if (toggle) row.classList.add("graphic-foldable");
-        const slot = keySlot(child, toggle);
+        const childControls = controlsFor(row, child.line, child.node);
+        const slot = keySlot(child, childControls?.toggle);
         searchMarker(row, slot.firstElementChild, child.line);
-        row.append(slot, draw(child, toggle));
+        row.append(slot, draw(child, childControls));
         breadcrumb.registerRow(child.line.path, row, child.line.kind);
         block.append(row);
       });
-    } else if (line.kind === "collapsed" && fold) {
-      block.append(expandButton(line.path, fold.title, "fold-count", blockCount(node.type, line.container.count)));
+    } else if (controls?.count) {
+      block.append(controls.count);
     } else {
       const text = element("span", "json-value");
       if (node.children) {

@@ -8,7 +8,7 @@ import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConf
 import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
-import { createFoldMotion } from "./fold-motion.mjs";
+import { bindFoldActions, createFoldMotion } from "./fold-motion.mjs";
 import { createGraphicLabels, renderGraphic } from "./graphic.mjs";
 import { createColorPicker } from "./color-picker.mjs";
 import { createBreadcrumb } from "./breadcrumb.mjs";
@@ -21,7 +21,7 @@ const replacePreview = createFoldMotion(preview);
 const graphicLabels = createGraphicLabels(preview, document.querySelector(".topbar"));
 const modes = document.querySelector(".preview-modes");
 let graphic = modes.querySelector('[value="graphic"]').checked;
-let pressedSpace = null;
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const colorPicker = createColorPicker();
 const lineSearch = $("line-search");
 const themeToggle = $("theme-toggle");
@@ -82,7 +82,7 @@ let searchMatches = [];
 let searchIndex = -1;
 let searchDepth = null;
 let previousQuery = "";
-const copyFeedbackTimers = new Map();
+const copyFeedbackTimers = new WeakMap();
 let toastTimer;
 let formatTimer;
 const configStorage = createConfigStorage();
@@ -134,12 +134,15 @@ function setAvailable(available) {
   if (!available) maxLevelInput.value = "";
 }
 
+function setButtonLabel(button, label) {
+  button.title = label;
+  button.setAttribute("aria-label", label);
+}
+
 function updateSearchControl() {
   const hasQuery = lineSearch.value.length > 0;
   const button = $("search-toggle");
-  const label = t(hasQuery ? "Clear search" : "Focus search");
-  button.setAttribute("aria-label", label);
-  button.title = label;
+  setButtonLabel(button, t(hasQuery ? "Clear search" : "Focus search"));
   button.innerHTML = hasQuery
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>';
@@ -150,30 +153,31 @@ function blockCount(type, count) {
   return `${count.toLocaleString(language)} ${t(unit)}`;
 }
 
-function expandButton(path, label, className, text) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = className;
-  button.style.color = config.syntax[theme].null;
-  button.dataset.expandPath = path;
-  button.setAttribute("aria-expanded", "false");
-  button.setAttribute("aria-label", label);
-  button.title = label;
-  button.textContent = text;
-  return button;
-}
-
-function foldButton(line, node, name = line.container.label) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "fold-toggle";
-  button.dataset.collapsePath = line.path;
-  button.setAttribute("aria-expanded", String(line.container.expanded));
-  const count = blockCount(node.type, line.container.count);
-  button.title = `${t(line.container.expanded ? "Collapse" : "Expand")} ${name} — ${count}`;
-  button.setAttribute("aria-label", button.title);
-  button.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>';
-  return button;
+function foldControls(row, line, node) {
+  const { expanded, count, label } = line.container;
+  const summary = blockCount(node.type, count);
+  const title = `${t(expanded ? "Collapse" : "Expand")} ${label || t("empty key")} — ${summary}`;
+  row.classList.add("foldable");
+  function control(className, text) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `fold-control ${className}`;
+    button.setAttribute("aria-expanded", String(expanded));
+    setButtonLabel(button, title);
+    if (text) {
+      button.dataset.expandPath = line.path;
+      button.textContent = text;
+    }
+    return button;
+  }
+  const toggle = control("fold-toggle");
+  toggle.dataset.collapsePath = line.path;
+  toggle.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>';
+  return {
+    toggle,
+    count: expanded ? null : control("fold-count", graphic ? summary : `· ${summary}`),
+    ellipsis: expanded || graphic ? null : control("fold-ellipsis", "…"),
+  };
 }
 
 function copyButton(line, node) {
@@ -183,9 +187,8 @@ function copyButton(line, node) {
   copy.dataset.copyPath = line.path;
   const label = t(node.type === "array" ? "Copy this array" : node.type === "object" ? "Copy this object"
     : line.tokens.some(token => token.type === "key") ? "Copy this property" : "Copy this value");
-  copy.title = label;
-  copy.setAttribute("aria-label", label);
-  copy.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><g class="copy-symbol"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></g><path class="copied-symbol" d="m4 12 5 5 11-11" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  setButtonLabel(copy, label);
+  copy.append($("copy-json").firstElementChild.cloneNode(true));
   return copy;
 }
 
@@ -206,11 +209,8 @@ function highlightText(element, ranges) {
 }
 
 function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
-  pressedSpace = null;
   const previousMatches = new Set([...preview.querySelectorAll(".search-match")].map(row => row.dataset.lineId));
   searchRows.clear();
-  for (const timer of copyFeedbackTimers.values()) clearTimeout(timer);
-  copyFeedbackTimers.clear();
   breadcrumb.reset();
   graphicLabels.reset();
   if (!tree || !model || !fullModel) {
@@ -222,7 +222,6 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     return;
   }
   const query = lineSearch.value.trim();
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const searching = query.length > 0;
   if (query !== previousQuery) {
     previousQuery = query;
@@ -245,7 +244,8 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   // order, including results inside temporarily closed branches.
   searchMatches = [...hits.keys()].sort((a, b) => a.lineNumber - b.lineNumber);
   searchIndex = currentLine == null ? -1 : searchMatches.findIndex(line => line.lineNumber === currentLine);
-  const canFold = line => line.container && (!searching || foldable.has(line.path));
+  const controlsFor = (row, line, node) => line.container && (!searching || foldable.has(line.path))
+    ? foldControls(row, line, node) : null;
   function searchMarker(row, host, line) {
     if (graphic && !searching && !previousMatches.size) return;
     row.dataset.lineId = `${line.path}:${line.kind === "close" ? "close" : "body"}`;
@@ -253,7 +253,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     if (matched) searchRows.set(line.lineNumber, row);
     const previous = previousMatches.has(row.dataset.lineId);
     row.classList.toggle("search-match", matched);
-    const leaving = !matched && previous && !reducedMotion;
+    const leaving = !matched && previous && !reducedMotion.matches;
     if (!matched && !leaving) return;
     const marker = document.createElement("span");
     marker.className = "search-marker";
@@ -274,12 +274,11 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   $("search-previous").hidden = $("search-next").hidden = matchCount < 2;
   $("search-count").dataset.total = `${matchCount.toLocaleString(language)} ${t(matchCount === 1 ? "result" : "results")}`;
   preview.style.setProperty("--surface-radius", `${model.roundedLines ? Math.min(model.cornerRadius, model.lineHeight / 2) : 0}px`);
+  preview.closest(".preview-panel").style.setProperty("--system-color", config.syntax[theme].null);
   if (graphic) {
-    preview.closest(".preview-panel").style.setProperty("--system-color", config.syntax[theme].null);
     const fragment = renderGraphic({
       tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels,
-      canFold, hits, highlightText, searchMarker,
-      blockCount, foldButton, expandButton, copyButton,
+      controlsFor, hits, highlightText, searchMarker, blockCount, copyButton,
     });
     replacePreview(fragment, [], model, {
       graphic: true, animate: animateFolds, order: fullModel.lines, global: globalFold,
@@ -315,13 +314,8 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
     const gutter = document.createElement("span");
     gutter.className = "fold-gutter";
     const node = nodeAtPath(tree, line.path);
-    let countLabel, foldLabel;
-    if (canFold(line)) {
-      const button = foldButton(line, node);
-      countLabel = blockCount(node.type, line.container.count);
-      foldLabel = button.title;
-      gutter.append(button);
-    }
+    const controls = controlsFor(row, line, node);
+    if (controls) gutter.append(controls.toggle);
     const code = document.createElement("span");
     code.className = "line-code";
     line.indents.forEach((indent) => {
@@ -349,15 +343,13 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
       if (token.type !== "punctuation") {
         span.dataset.jsonPath = line.path;
       }
-      if (line.kind === "collapsed" && token.type === "punctuation" && token.text.includes("…")) {
+      if (controls?.ellipsis && token.type === "punctuation" && token.text.includes("…")) {
         const [open, close] = token.text.split("…");
-        span.replaceChildren(open, expandButton(line.path, foldLabel, "fold-ellipsis", "…"), close);
+        span.replaceChildren(open, controls.ellipsis, close);
       }
       surface.append(span);
     });
-    if (line.kind === "collapsed") {
-      surface.append(expandButton(line.path, foldLabel, "fold-count", `· ${countLabel}`));
-    }
+    if (controls?.count) surface.append(controls.count);
     code.append(surface);
     row.append(number, gutter, code);
     if (node) {
@@ -497,8 +489,7 @@ function applyTheme() {
     light: "Light theme. Switch to system theme.",
     system: "System theme. Switch to dark theme.",
   };
-  themeToggle.title = t(labels[themeMode]);
-  themeToggle.setAttribute("aria-label", themeToggle.title);
+  setButtonLabel(themeToggle, t(labels[themeMode]));
   const paths = {
     dark: '<path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/>',
     light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
@@ -924,8 +915,7 @@ function applySourcePanelVisibility(hidden, focusInput = false) {
   panel.setAttribute("aria-hidden", String(hidden));
   $("source-toggle").setAttribute("aria-expanded", String(!hidden));
   const label = t(hidden ? "Open side panel" : "Hide side panel");
-  $("source-toggle").setAttribute("aria-label", label);
-  $("source-toggle").title = label;
+  setButtonLabel($("source-toggle"), label);
   $("source-toggle").innerHTML = hidden
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
@@ -983,9 +973,7 @@ function updateFullscreenButton() {
   const enabled = workspaceFullscreen;
   const button = $("workspace-fullscreen");
   button.setAttribute("aria-pressed", String(enabled));
-  const label = t(enabled ? "Exit full screen (Esc)" : "Enter full screen");
-  button.setAttribute("aria-label", label);
-  button.title = label;
+  setButtonLabel(button, t(enabled ? "Exit full screen (Esc)" : "Enter full screen"));
   button.innerHTML = enabled
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>';
@@ -1210,7 +1198,7 @@ function moveToResult(step) {
   const outside = text.left < viewport.left || text.right > viewport.left + scroll.clientWidth;
   const left = outside ? scroll.scrollLeft + text.left - viewport.left - Math.max(0, (scroll.clientWidth - text.width) / 2)
     : scroll.scrollLeft;
-  scroll.scrollTo({ top, left, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  scroll.scrollTo({ top, left, behavior: reducedMotion.matches ? "instant" : "smooth" });
 }
 
 $("search-previous").addEventListener("click", () => moveToResult(-1));
@@ -1265,7 +1253,7 @@ modes.addEventListener("change", (event) => {
   const opacity = modeFade ? getComputedStyle(viewport).opacity : "1";
   modeFade?.cancel();
   modeFade = null;
-  if (!tree || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (!tree || reducedMotion.matches) {
     applyPreviewMode(mode);
     return;
   }
@@ -1289,20 +1277,29 @@ modes.addEventListener("change", (event) => {
     fadeIn(0);
   };
 });
-let jsonCopyTimer;
-$("copy-json").addEventListener("click", async () => {
-  if (!fullModel) return;
+async function copyPreview(button, text, message) {
   try {
     if (!navigator.clipboard?.writeText) throw new Error("The clipboard is unavailable. Use the JSON export.");
-    await navigator.clipboard.writeText(fullModel.text);
-    clearTimeout(jsonCopyTimer);
-    $("copy-json").classList.add("is-copied");
-    jsonCopyTimer = setTimeout(() => $("copy-json").classList.remove("is-copied"), 1600);
-    notify("Formatted JSON copied.");
+    await navigator.clipboard.writeText(text);
+    if (!button.isConnected) return;
+    const label = button.dataset.copyLabel ?? button.title;
+    button.dataset.copyLabel = label;
+    clearTimeout(copyFeedbackTimers.get(button));
+    button.classList.add("is-copied");
+    setButtonLabel(button, t("Copied"));
+    notify(message);
+    copyFeedbackTimers.set(button, setTimeout(() => {
+      button.classList.remove("is-copied");
+      setButtonLabel(button, button.id === "copy-json" ? t("Copy the complete formatted JSON") : label);
+      delete button.dataset.copyLabel;
+      copyFeedbackTimers.delete(button);
+    }, 1500));
   } catch (error) {
-    console.error("JSON copy failed:", error);
     notify(t("Could not copy: {message}", { message: t(error.message) }), true);
   }
+}
+$("copy-json").addEventListener("click", event => {
+  if (fullModel) copyPreview(event.currentTarget, fullModel.text, "Formatted JSON copied.");
 });
 function setMaxLevel(value) {
   if (!tree) return;
@@ -1335,51 +1332,14 @@ maxLevelInput.addEventListener("change", () => {
 });
 $("depth-minus").addEventListener("click", () => setMaxLevel(maxLevelInput.valueAsNumber - 1));
 $("depth-plus").addEventListener("click", () => setMaxLevel(maxLevelInput.valueAsNumber + 1));
-// A drag between two tokens can dispatch a click on their common container.
-// Only treat a press that started in empty space as a shortcut to its chevron.
-function foldSpace(target) {
-  if (target.closest("button, .json-key, .json-value, [inert]")) return null;
-  return target.closest(".graphic-foldable");
-}
-preview.addEventListener("pointerdown", event => {
-  pressedSpace = graphic && event.button === 0 ? foldSpace(event.target) : null;
-});
-preview.addEventListener("pointercancel", () => { pressedSpace = null; });
-preview.addEventListener("click", async (event) => {
-  const space = pressedSpace;
-  pressedSpace = null;
+preview.addEventListener("click", event => {
   const copy = event.target.closest("[data-copy-path]");
-  if (copy && tree && !copy.closest("[inert]")) {
-    try {
-      const text = formatCopyTarget(tree, copy.dataset.copyPath, config);
-      if (text === null) return;
-      if (!navigator.clipboard?.writeText) throw new Error("The clipboard is unavailable. Use the JSON export.");
-      await navigator.clipboard.writeText(text);
-      if (!copy.isConnected) return;
-      const label = copy.dataset.copyLabel ?? copy.getAttribute("aria-label");
-      copy.dataset.copyLabel = label;
-      clearTimeout(copyFeedbackTimers.get(copy));
-      copy.classList.add("is-copied");
-      copy.title = t("Copied");
-      copy.setAttribute("aria-label", t("Copied"));
-      notify("JSON copied.");
-      copyFeedbackTimers.set(copy, setTimeout(() => {
-        copy.classList.remove("is-copied");
-        copy.title = label;
-        copy.setAttribute("aria-label", label);
-        copyFeedbackTimers.delete(copy);
-      }, 1500));
-    } catch (error) {
-      notify(t("Could not copy: {message}", { message: t(error.message) }), true);
-    }
-    return;
-  }
-  let button = event.target.closest("[data-collapse-path], [data-expand-path]");
-  if (!button && space && space === foldSpace(event.target) && window.getSelection()?.isCollapsed) {
-    button = space.querySelector(":scope > .graphic-slot .fold-toggle");
-  }
-  if (!button || !tree) return;
-  const path = button.dataset.collapsePath ?? button.dataset.expandPath;
+  if (!copy || !tree || copy.closest("[inert]")) return;
+  const text = formatCopyTarget(tree, copy.dataset.copyPath, config);
+  if (text !== null) copyPreview(copy, text, "JSON copied.");
+});
+bindFoldActions(preview, button => {
+  const path = button.dataset.collapsePath;
   const scrollTop = $("preview-scroll").scrollTop;
   const previousTop = graphic && button.getBoundingClientRect().top;
   const searching = Boolean(lineSearch.value.trim());
@@ -1726,8 +1686,7 @@ function showCopyFeedback(copied) {
   for (const id of ["copy-config", "copy-config-footer"]) {
     const button = $(id);
     button.classList.toggle("copied", copied);
-    button.title = t(copied ? "Configuration link copied." : "Copy configuration link");
-    button.setAttribute("aria-label", button.title);
+    setButtonLabel(button, t(copied ? "Configuration link copied." : "Copy configuration link"));
   }
 }
 async function copyConfigurationLink() {
