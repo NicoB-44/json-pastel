@@ -129,9 +129,12 @@ function setAvailable(available) {
   $("copy-json").disabled = !available;
   menu.querySelectorAll("button").forEach((button) => { button.disabled = !available; });
   maxLevelInput.disabled = !available;
-  $("depth-minus").disabled = !available || maxLevelInput.valueAsNumber <= 0;
-  $("depth-plus").disabled = !available || maxLevelInput.valueAsNumber >= tree.height;
-  if (!available) maxLevelInput.value = "";
+  // Holding a button at its limit still clears manual folds.
+  $("depth-minus").disabled = $("depth-plus").disabled = !available;
+  if (!available) {
+    cancelDepthPress();
+    maxLevelInput.value = "";
+  }
 }
 
 function setButtonLabel(button, label) {
@@ -139,13 +142,16 @@ function setButtonLabel(button, label) {
   button.setAttribute("aria-label", label);
 }
 
+function setButtonVariant(button, label, alternate) {
+  setButtonLabel(button, label);
+  const [defaultIcon, alternateIcon] = button.querySelectorAll("svg");
+  defaultIcon.toggleAttribute("hidden", alternate);
+  alternateIcon.toggleAttribute("hidden", !alternate);
+}
+
 function updateSearchControl() {
   const hasQuery = lineSearch.value.length > 0;
-  const button = $("search-toggle");
-  setButtonLabel(button, t(hasQuery ? "Clear search" : "Focus search"));
-  button.innerHTML = hasQuery
-    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>';
+  setButtonVariant($("search-toggle"), t(hasQuery ? "Clear search" : "Focus search"), hasQuery);
 }
 
 function blockCount(type, count) {
@@ -180,6 +186,11 @@ function foldControls(row, line, node) {
   };
 }
 
+const copyIcon = () => $("copy-json").firstElementChild.cloneNode(true);
+$("copy-config").prepend(copyIcon());
+$("copy-config-footer").append(copyIcon());
+$("copy-palette").append(copyIcon());
+
 function copyButton(line, node) {
   const copy = document.createElement("button");
   copy.type = "button";
@@ -188,7 +199,7 @@ function copyButton(line, node) {
   const label = t(node.type === "array" ? "Copy this array" : node.type === "object" ? "Copy this object"
     : line.tokens.some(token => token.type === "key") ? "Copy this property" : "Copy this value");
   setButtonLabel(copy, label);
-  copy.append($("copy-json").firstElementChild.cloneNode(true));
+  copy.append(copyIcon());
   return copy;
 }
 
@@ -224,6 +235,7 @@ function renderPreviewLines({ animateFolds = false, globalFold = false } = {}) {
   const query = lineSearch.value.trim();
   const searching = query.length > 0;
   if (query !== previousQuery) {
+    cancelDepthPress();
     previousQuery = query;
     searchIndex = -1;
     searchFolds.clear();
@@ -503,9 +515,9 @@ function applyTheme() {
   };
   setButtonLabel(themeToggle, t(labels[themeMode]));
   const paths = {
-    dark: '<path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/>',
-    light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
-    system: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+    dark: '<path d="M15.5 9.5a6.5 6.5 0 0 1-7-7 6.5 6.5 0 1 0 7 7Z"/>',
+    light: '<circle cx="9" cy="9" r="3.5"/><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.5 3.5 5 5m8 8 1.5 1.5M3.5 14.5 5 13m8-8 1.5-1.5"/>',
+    system: '<rect x="1.5" y="2.5" width="15" height="10" rx="1.5"/><path d="M5.5 15.5h7m-3.5-3v3"/>',
   };
   $("theme-icon").innerHTML = paths[themeMode];
   $("about-link").href = localizedUrl(new URL("./about.html", location.href)).href;
@@ -927,16 +939,7 @@ function applySourcePanelVisibility(hidden, focusInput = false) {
   panel.setAttribute("aria-hidden", String(hidden));
   $("source-toggle").setAttribute("aria-expanded", String(!hidden));
   const label = t(hidden ? "Open side panel" : "Hide side panel");
-  setButtonLabel($("source-toggle"), label);
-  $("source-toggle").innerHTML = hidden
-    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
-  if (hidden) {
-    const caption = document.createElement("span");
-    caption.className = "edit-source-label";
-    caption.textContent = label;
-    $("source-toggle").append(caption);
-  }
+  setButtonVariant($("source-toggle"), label, hidden);
   if (hidden && focusInPanel) $("source-toggle").focus({ preventScroll: true });
   if (!hidden && focusInput) {
     const target = sidebarMode === "source" ? input : $("settings-tab");
@@ -985,11 +988,7 @@ function updateFullscreenButton() {
   const enabled = workspaceFullscreen;
   const button = $("workspace-fullscreen");
   button.setAttribute("aria-pressed", String(enabled));
-  setButtonLabel(button, t(enabled ? "Exit full screen (Esc)" : "Enter full screen"));
-  button.innerHTML = enabled
-    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>';
-
+  setButtonVariant(button, t(enabled ? "Exit full screen (Esc)" : "Enter full screen"), enabled);
 }
 
 async function copySetting(text, success, errorId) {
@@ -1322,6 +1321,7 @@ function setMaxLevel(value) {
   }
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
+  maxLevelInput.value = String(value);
   const nextMaxLevel = value === tree.height ? null : value;
   if (lineSearch.value.trim()) {
     if (searchDepth === nextMaxLevel && !searchFolds.size) return;
@@ -1342,8 +1342,80 @@ maxLevelInput.addEventListener("change", () => {
   setMaxLevel(maxLevelInput.valueAsNumber);
   if (!maxLevelInput.checkValidity()) maxLevelInput.reportValidity();
 });
-$("depth-minus").addEventListener("click", () => setMaxLevel(maxLevelInput.valueAsNumber - 1));
-$("depth-plus").addEventListener("click", () => setMaxLevel(maxLevelInput.valueAsNumber + 1));
+
+let depthPress = null;
+function cancelDepthPress() {
+  depthPress?.animation.cancel();
+  depthPress = null;
+}
+
+function bindDepthButton(button, step) {
+  const ring = button.querySelector("rect");
+  function applyDepth(held) {
+    if (!tree || button.disabled) return;
+    const limit = step < 0 ? 0 : tree.height;
+    const next = held ? limit : maxLevelInput.valueAsNumber + step;
+    if (next >= 0 && next <= tree.height) setMaxLevel(next);
+  }
+
+  function start(source) {
+    if (button.disabled || depthPress) return;
+    // The animation is also the hold timer. A quick tap never flashes the ring.
+    const animation = ring.animate(
+      { strokeDashoffset: [1, 0], opacity: [1, 1] },
+      { delay: 100, duration: 550, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
+    );
+    const press = { button, source, animation, applied: false };
+    depthPress = press;
+    animation.onfinish = () => {
+      if (depthPress !== press) return;
+      press.applied = true;
+      applyDepth(true);
+    };
+  }
+
+  function release(source) {
+    if (depthPress?.button !== button || depthPress.source !== source) return;
+    // Release can fall between the last animation frame and its finish event.
+    const { applied, animation } = depthPress;
+    const held = animation.playState === "finished";
+    cancelDepthPress();
+    if (!applied) applyDepth(held);
+  }
+
+  button.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0 || depthPress) return;
+    button.setPointerCapture(event.pointerId);
+    start(event.pointerId);
+  });
+  button.addEventListener("pointermove", event => {
+    if (depthPress?.source !== event.pointerId) return;
+    const { left, right, top, bottom } = button.getBoundingClientRect();
+    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) cancelDepthPress();
+  });
+  button.addEventListener("pointerup", event => release(event.pointerId));
+  function cancelPointer(event) {
+    if (depthPress?.source === event.pointerId) cancelDepthPress();
+  }
+  button.addEventListener("pointercancel", cancelPointer);
+  button.addEventListener("lostpointercapture", cancelPointer);
+  button.addEventListener("contextmenu", event => event.preventDefault());
+  button.addEventListener("keydown", event => {
+    if (event.key !== " " && event.key !== "Enter") return;
+    event.preventDefault();
+    if (!event.repeat) start(event.key);
+  });
+  button.addEventListener("keyup", event => release(event.key));
+  button.addEventListener("blur", () => {
+    if (depthPress?.button === button) cancelDepthPress();
+  });
+  // Assistive technology can activate the button without any down/up events.
+  button.addEventListener("click", event => { if (!event.detail) applyDepth(false); });
+}
+bindDepthButton($("depth-minus"), -1);
+bindDepthButton($("depth-plus"), 1);
+window.addEventListener("blur", cancelDepthPress);
+
 preview.addEventListener("click", event => {
   const copy = event.target.closest("[data-copy-path]");
   if (!copy || !tree || copy.closest("[inert]")) return;
@@ -1391,6 +1463,11 @@ menu.addEventListener("click", (event) => {
 document.addEventListener("click", (event) => { if (!event.target.closest(".export-control")) closeMenu(); });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
+  if (depthPress) {
+    cancelDepthPress();
+    event.preventDefault();
+    return;
+  }
   if (activeHelp) {
     if (activeHelp.tip === document.activeElement) activeHelp.button.focus({ preventScroll: true });
     closeHelp();

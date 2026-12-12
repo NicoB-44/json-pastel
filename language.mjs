@@ -119,6 +119,8 @@ const french = {
   "Depth": "Profondeur",
   "Decrease maximum depth": "Réduire le niveau maximal",
   "Increase maximum depth": "Augmenter le niveau maximal",
+  "Decrease maximum depth. Hold to collapse all.": "Réduire le niveau maximal. Maintenir pour tout replier.",
+  "Increase maximum depth. Hold to expand all.": "Augmenter le niveau maximal. Maintenir pour tout déplier.",
   "Copy the complete formatted JSON": "Copier le JSON complet formaté",
   "Enter full screen": "Activer le plein écran",
   "Formatted JSON with hierarchical colors": "JSON formaté avec coloration hiérarchique",
