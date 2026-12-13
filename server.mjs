@@ -114,8 +114,7 @@ export async function startPreview(port = 4173, attempts = 10) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const open = process.argv.includes("--open");
-    const { url, server } = await startPreview(Number(process.env.PORT || 4173), process.env.PORT ? 1 : 10);
-    const address = open ? url + "?lang=fr" : url;
+    const { url: address, server } = await startPreview(Number(process.env.PORT || 4173), process.env.PORT ? 1 : 10);
     console.log(`JSON pastel: ${address}`);
     if (server) console.log("Ctrl+C to stop the preview.");
     if (open && process.platform === "win32") {

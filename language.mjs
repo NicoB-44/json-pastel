@@ -399,6 +399,12 @@ export function localizedUrl(url) {
   return url;
 }
 
+export function resolveLanguage(requested, preferred, browserLanguage) {
+  const selected = [requested, preferred].find(value => value === "en" || value === "fr");
+  if (selected) return { language: selected, explicit: true };
+  return { language: /^fr(?:-|$)/i.test(browserLanguage) ? "fr" : "en", explicit: false };
+}
+
 export function setupLanguage(onChange = () => {}) {
   // Capture static copy once, before the editor inserts any document content.
   const bindings = [];
@@ -432,9 +438,9 @@ export function setupLanguage(onChange = () => {}) {
   const requested = new URL(location.href).searchParams.get("lang");
   let preferred;
   try { preferred = localStorage.getItem("json-pastel-language"); } catch { /* Storage is optional. */ }
-  const selected = [requested, preferred].find(value => value === "en" || value === "fr");
-  explicitLanguage = Boolean(selected);
-  apply(selected);
+  const initial = resolveLanguage(requested, preferred, navigator.language);
+  explicitLanguage = initial.explicit;
+  apply(initial.language);
   select.addEventListener("change", () => {
     explicitLanguage = true;
     apply(select.value);

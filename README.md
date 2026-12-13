@@ -18,7 +18,7 @@ Explore JSON with pastel backgrounds that show how objects and arrays fit togeth
 - Export a 2× PNG, a standalone HTML file, or formatted JSON. You can also copy rich text.
 - Bookmark **Your configuration** to use your settings on another device. Its checkbox controls whether the link opens in full screen.
 
-English is the initial language. Select **FR** in the header or open the site with `?lang=fr` to use French. An explicit language choice is included in your configuration link.
+The interface defaults to French if your browser’s primary language is French and to English otherwise. Use **EN / FR** in the header to switch languages. An explicit language choice is included in your configuration link.
 
 ## Privacy and document limits
 
@@ -41,7 +41,7 @@ Large numbers, duplicate keys, and escape sequences retain their original spelli
 
 ## Run locally
 
-On Windows, double-click **`test-local.cmd`**. It checks that the preview responds before opening the French interface in your browser. Keep the console open and refresh the page after editing files. Close the console or press **Ctrl+C** to stop the server. The launcher uses Node.js 20 or later from the Codex runtime cache or your `PATH`.
+On Windows, double-click **`test-local.cmd`**. It checks that the preview responds before opening it in your browser. Keep the console open and refresh the page after editing files. Close the console or press **Ctrl+C** to stop the server. The launcher uses Node.js 20 or later from the Codex runtime cache or your `PATH`.
 
 The preview reuses a running server for this directory. If another application occupies port 4173, it tries the next ports through 4182.
 

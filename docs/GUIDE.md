@@ -16,7 +16,7 @@ The editor rejects files over **3 MB** before reading them and enforces a limit 
 
 In the source field, **Tab** inserts one indentation step. **Shift+Tab** moves to the previous control. Press **Esc**, then **Tab** to move to the next control.
 
-English is the initial language. Select **EN / FR** in the header to change languages while editing. The browser remembers the choice when storage is available. The URL parameters `lang=en` and `lang=fr` override that preference. An explicit language selection carries over into the configuration link.
+JSON pastel defaults to French if your browser’s primary language is French (for example, `fr-FR` or `fr-CA`) and to English otherwise. Select **EN / FR** in the header to change languages while editing. The browser remembers the choice when storage is available. The URL parameters `lang=en` and `lang=fr` override that preference. Only explicit language choices carry over into the configuration link.
 
 When an error message gives a line and column, click the message to move the cursor there. The editor opens the **Source** panel if needed. With the message focused, press **Enter** or **Space** to do the same.
 

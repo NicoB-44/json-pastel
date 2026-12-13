@@ -8,7 +8,7 @@ Les réglages, les nuances et les exports en détail.
 
 ## Saisie et fichiers
 
-L’anglais est la langue initiale. Le sélecteur **EN / FR** de l’en-tête garde le document ouvert et mémorise la préférence sur cet appareil lorsque le stockage du navigateur est disponible. Un paramètre `lang=fr` ou `lang=en` dans l’URL a priorité sur cette préférence. Le lien dans **Partager votre configuration** reprend le choix explicite de langue.
+Par défaut, JSON pastel s’ouvre en français si la langue principale du navigateur est le français (par exemple `fr-FR` ou `fr-CA`), et en anglais dans tous les autres cas. Le sélecteur **EN / FR** de l’en-tête garde le document ouvert et mémorise la préférence sur cet appareil lorsque le stockage du navigateur est disponible. Un paramètre `lang=fr` ou `lang=en` dans l’URL a priorité sur cette préférence. Le lien dans **Partager votre configuration** reprend uniquement les choix explicites de langue.
 
 À l’accueil, collez directement votre JSON avec **Ctrl+V** ou **⌘+V**, déposez un fichier ou choisissez **Ouvrir un fichier**. **Écrire du JSON** place le curseur dans **Source**. **Essayer un exemple** charge une expédition fictive avec sept niveaux de profondeur. Le bouton **?** lance la visite guidée à la demande.
 

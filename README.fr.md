@@ -8,7 +8,7 @@ Un outil web pour lire, explorer et partager du JSON avec des couleurs pastel qu
 
 **[Essayer JSON pastel](https://nicob-44.github.io/json-pastel/?lang=fr)** · [Guide détaillé](docs/GUIDE.fr.md) · [Contribuer](CONTRIBUTING.fr.md) · [À propos](https://nicob-44.github.io/json-pastel/about.html?lang=fr)
 
-L’interface s’ouvre en anglais. Choisissez **FR** dans l’en-tête ou ouvrez le site avec `?lang=fr`. Le lien de configuration reprend la langue choisie.
+Par défaut, l’interface s’ouvre en français si la langue principale du navigateur est le français, et en anglais dans tous les autres cas. Le sélecteur **EN / FR** de l’en-tête permet de changer de langue. Le lien de configuration reprend la langue choisie explicitement.
 
 ![JSON pastel en thème sombre, avec le sélecteur EN/FR réglé sur FR en haut à droite et l’exemple JSON affiché à côté de son aperçu coloré.](docs/images/json-pastel.fr.png)
 
@@ -34,7 +34,7 @@ L’hébergement sur GitHub Pages implique des requêtes pour charger les fichie
 
 ## Lancer en local
 
-Sous Windows, double-cliquez sur **`test-local.cmd`**. Le lanceur ouvre la version française dans le navigateur après avoir vérifié que le serveur répond. Laissez la fenêtre ouverte pendant les tests. Actualisez la page après une modification du code. Pour arrêter le serveur, fermez la fenêtre ou appuyez sur **Ctrl+C**.
+Sous Windows, double-cliquez sur **`test-local.cmd`**. Le lanceur ouvre l’application dans le navigateur après avoir vérifié que le serveur répond. Laissez la fenêtre ouverte pendant les tests. Actualisez la page après une modification du code. Pour arrêter le serveur, fermez la fenêtre ou appuyez sur **Ctrl+C**.
 
 Le lanceur réutilise le serveur de ce dossier s’il fonctionne déjà. Si le port 4173 est occupé par une autre application, il essaie les ports suivants jusqu’au 4182. Il utilise Node.js 20 ou supérieur, disponible dans le cache de Codex ou dans le `PATH`.
 
