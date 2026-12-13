@@ -38,7 +38,13 @@ for (const dir of ["", "fr/"]) {
         assert.ok(html.includes('hreflang="' + code + '" href="' + url + '"'));
       }
       const title = html.match(/<title>(.+?)<\/title>/)[1];
-      assert.match(title, dir ? /Visualiseur|À propos/ : /Viewer|About/);
+      if (slug) {
+        assert.match(title, dir ? /À propos/ : /About/);
+        const intro = html.match(/<p class="about-lead">(.+?)<\/p>/)[1];
+        assert.match(intro, dir ? /visualiseur JSON/ : /JSON beautifier/);
+      } else {
+        assert.match(title, dir ? /Formater et visualiser du JSON en ligne/ : /JSON Formatter &amp; Beautifier/);
+      }
       assert.match(html, dir ? /Votre JSON\.|Un peu de couleur\./ : /Your JSON\.|A little color\./);
       const og = Object.fromEntries([...html.matchAll(/property="og:([^"]+)" content="([^"]*)"/g)].map(m => [m[1], m[2]]));
       assert.equal(og.url, canonical);
