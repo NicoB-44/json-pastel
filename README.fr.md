@@ -6,7 +6,7 @@
 
 Un outil web pour lire, explorer et partager du JSON avec des couleurs pastel qui révèlent sa structure. Sans installation ni compte : le traitement du JSON se fait dans votre navigateur.
 
-**[Essayer JSON pastel](https://nicob-44.github.io/json-pastel/?lang=fr)** · [Guide détaillé](docs/GUIDE.fr.md) · [Contribuer](CONTRIBUTING.fr.md) · [À propos](https://nicob-44.github.io/json-pastel/about.html?lang=fr)
+**[Essayer JSON pastel](https://jsonpastel.net/?lang=fr)** · [Guide détaillé](docs/GUIDE.fr.md) · [Contribuer](CONTRIBUTING.fr.md) · [À propos](https://jsonpastel.net/about.html?lang=fr)
 
 Par défaut, l’interface s’ouvre en français si la langue principale du navigateur est le français, et en anglais dans tous les autres cas. Le sélecteur **EN / FR** de l’en-tête permet de changer de langue. Le lien de configuration reprend la langue choisie explicitement.
 
@@ -28,7 +28,7 @@ Le navigateur traite le document JSON en mémoire. Le lien de configuration cont
 
 Le contenu du JSON n’est pas envoyé à Cloudflare Web Analytics. Le site public officiel utilise ce service pour mesurer la fréquentation et les performances. Il charge un script Cloudflare et transmet à Cloudflare les adresses des pages, des informations sur la provenance des visites et des mesures de performance. Selon Cloudflare, ce service n’utilise ni cookies ni stockage dans le navigateur et ne suit pas les visiteurs individuellement dans le temps. Voir la [documentation de Cloudflare sur les données collectées](https://developers.cloudflare.com/speed/observatory/rum-beacon/).
 
-La mesure d’audience se charge uniquement sur `https://nicob-44.github.io/json-pastel/`, y compris sa page À propos. Les aperçus locaux et les copies hébergées ailleurs ne chargent pas le script Cloudflare. Le serveur local bloque également les scripts externes et les requêtes applicatives sortantes via sa politique de sécurité du contenu. Les exports HTML autonomes ne contiennent aucun outil d’analyse d’audience.
+Seuls l’éditeur et la page À propos de `https://jsonpastel.net/` chargent le script de mesure d’audience. Les aperçus locaux et les copies hébergées ailleurs ne chargent pas le script Cloudflare. Le serveur local bloque également les scripts externes et les requêtes applicatives sortantes via sa politique de sécurité du contenu. Les exports HTML autonomes ne contiennent aucun outil d’analyse d’audience.
 
 L’hébergement sur GitHub Pages implique des requêtes pour charger les fichiers du site public ; voir la [politique de confidentialité de GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
@@ -75,9 +75,11 @@ Voir le [guide détaillé](docs/GUIDE.fr.md) pour le fonctionnement complet.
 
 ## Publication sur GitHub Pages
 
-Configuration prévue : **Settings → Pages → Deploy from a branch → main → / (root)**. Le fichier `.nojekyll` permet de servir directement les fichiers statiques, sans compilation. Le serveur Node.js est réservé à l’usage local.
+Le fichier `CNAME` définit le domaine de production `jsonpastel.net`. Dans Cloudflare Web Analytics → Manage site, le nom d’hôte doit correspondre à ce domaine.
 
-Après activation de Pages, chaque push sur `main` déclenchera une publication. Le workflow de tests est distinct : il ne bloque pas à lui seul un déploiement Pages.
+Le site est publié depuis **Settings → Pages → Deploy from a branch → main → / (root)**. Le fichier `.nojekyll` permet de servir directement les fichiers statiques, sans compilation. Le serveur Node.js est réservé à l’usage local.
+
+Chaque push sur `main` déclenche une publication. Les tests s’exécutent séparément et ne bloquent pas à eux seuls le déploiement.
 
 ## Auteur
 

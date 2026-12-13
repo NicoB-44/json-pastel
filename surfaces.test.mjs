@@ -249,7 +249,7 @@ async function assertPngAttribution(blob) {
   assert.deepEqual(png.subarray(0, offset), canvasPng.subarray(0, offset));
   for (const [text, crc] of [
     ["Software\0JSON Pastel", 0x34e02272],
-    ["Comment\0https://nicob-44.github.io/json-pastel/", 0x5dc31a35],
+    ["Comment\0https://jsonpastel.net/", 0x10283b72],
   ]) {
     assert.equal(png.readUInt32BE(offset), text.length);
     assert.equal(png.toString("latin1", offset + 4, offset + 8 + text.length), "tEXt" + text);

@@ -6,7 +6,7 @@
 
 Explore JSON with pastel backgrounds that show how objects and arrays fit together. Paste a document, drop a file, or choose **Try an example** to explore the Shade Observatory, a fictional expedition with seven levels of nesting. JSON processing runs in your browser, with no installation or account.
 
-**[Open JSON pastel](https://nicob-44.github.io/json-pastel/)** · [User guide](docs/GUIDE.md) · [Contributing](CONTRIBUTING.md) · [About](https://nicob-44.github.io/json-pastel/about.html)
+**[Open JSON pastel](https://jsonpastel.net/)** · [User guide](docs/GUIDE.md) · [Contributing](CONTRIBUTING.md) · [About](https://jsonpastel.net/about.html)
 
 ![JSON pastel in the dark theme, with EN selected in the header and the example document beside its color-coded preview.](docs/images/json-pastel.png)
 
@@ -26,7 +26,7 @@ The editor processes JSON in memory. Reloading clears the document, so export it
 
 The official public site uses Cloudflare Web Analytics to measure visits and performance. It loads a Cloudflare script and sends page addresses, referral information and performance metrics to Cloudflare. According to Cloudflare, this service uses no cookies or browser storage and does not track individual visitors over time. [Cloudflare data collection documentation](https://developers.cloudflare.com/speed/observatory/rum-beacon/)
 
-Analytics loads only on `https://nicob-44.github.io/json-pastel/`, including its About page. Local previews and copies hosted elsewhere do not load the beacon. The local preview server also blocks external scripts and outgoing application requests through its Content Security Policy. Standalone HTML exports contain no analytics.
+Only the editor and About page on `https://jsonpastel.net/` load analytics. Local previews and copies hosted elsewhere do not load the beacon. The local preview server also blocks external scripts and outgoing application requests through its Content Security Policy. Standalone HTML exports contain no analytics.
 
 GitHub Pages handles the requests that load the public site. [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 
@@ -69,6 +69,8 @@ Tests cover validation, exact JSON values, colors, folding, exports, and configu
 Report bugs or suggestions in [GitHub Issues](https://github.com/NicoB-44/json-pastel/issues). To propose a change, open a pull request. The maintainer reviews and decides which changes to merge. [Contribution guide](CONTRIBUTING.md)
 
 ## GitHub Pages
+
+The `CNAME` file sets the production domain to `jsonpastel.net`. Keep the hostname in Cloudflare Web Analytics → Manage site in sync with this domain.
 
 The site deploys from **Settings → Pages → Deploy from a branch → main → / (root)**. The `.nojekyll` file lets Pages serve static files directly. The Node.js server is for local use. Each push to `main` triggers deployment. The test workflow runs separately and does not itself block deployment.
 

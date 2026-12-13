@@ -538,7 +538,7 @@ export function exportFooter(model, theme) {
   const levels = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   return {
     brand: "json pastel.",
-    url: "https://nicob-44.github.io/json-pastel/",
+    url: "https://jsonpastel.net/",
     summary: `${lines} · ${levels}`,
     ink: theme === "dark" ? "#f1f0f4" : "#242731",
     muted: theme === "dark" ? "#93969f" : "#697080",

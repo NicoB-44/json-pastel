@@ -547,7 +547,8 @@ test("HTML is standalone, escaped, interactive and includes all backgrounds and 
   assert.ok(html.includes("{ … }"));
   assert.ok(html.includes("button.addEventListener('click'"));
   assert.ok(html.indexOf("<footer>") > html.indexOf("</pre>"));
-  assert.ok(html.includes('href="https://nicob-44.github.io/json-pastel/" target="_blank" rel="noopener noreferrer">json pastel.</a>'));
+  assert.ok(html.includes('href="https://jsonpastel.net/" target="_blank" rel="noopener noreferrer">json pastel.</a>'));
+  assert.doesNotMatch(html, /analytics\.mjs|cloudflareinsights|data-cf-beacon/);
   assert.ok(html.includes(`${model.lines.length} lines · ${model.depth} levels`));
   for (const line of model.lines) {
     assert.ok(html.includes(`background-color:${line.background}`));

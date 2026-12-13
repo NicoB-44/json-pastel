@@ -1,6 +1,6 @@
 # JSON pastel user guide
 
-[Français](GUIDE.fr.md) · [Project overview](../README.md) · [Open the editor](https://nicob-44.github.io/json-pastel/)
+[Français](GUIDE.fr.md) · [Project overview](../README.md) · [Open the editor](https://jsonpastel.net/)
 
 ## Enter JSON or open a file
 

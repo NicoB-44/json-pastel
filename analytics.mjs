@@ -1,5 +1,5 @@
-// Only the official hosted site loads analytics. Local previews and copies stay offline.
-if (location.origin === "https://nicob-44.github.io" && location.pathname.startsWith("/json-pastel/")) {
+// Only the editor and About page on the official HTTPS origin load the beacon.
+if (location.origin === "https://jsonpastel.net" && ["/", "/index.html", "/about.html"].includes(location.pathname)) {
   const beacon = document.createElement("script");
   beacon.type = "module";
   beacon.src = "https://static.cloudflareinsights.com/beacon.min.js";
