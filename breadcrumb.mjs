@@ -54,16 +54,18 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
   const values = new Map();
   const rows = [];
   const headers = new Map();
+  const lineNumbers = new WeakMap();
   const keyNames = new Map();
   const matchingKeys = new Map();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let activePath = null;
   let activeMode = null;
+  let activeLine = null;
   let highlighted = [];
   let markedRows = [];
   let pointer = null;
   let scrollFrame = 0;
-  const hoverDelay = createHoverDelay(path => show(path));
+  const hoverDelay = createHoverDelay(({ path, row }) => show(path, "path", row));
   const tip = document.createElement("span");
   tip.className = "type-tip";
   tip.setAttribute("aria-hidden", "true");
@@ -117,14 +119,16 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     if (activePath === null && !footer.getAnimations().length) footer.replaceChildren();
   }
 
-  function show(path, mode = "path") {
-    if (path === activePath && mode === activeMode) return;
+  function show(path, mode = "path", row = headers.get(path)) {
+    const line = lineNumbers.get(row);
+    if (path === activePath && mode === activeMode && line === activeLine) return;
     clear(false, false);
     const graphic = preview.classList.contains("graphic");
     const description = describePath(getTree(), path, rootLabel());
     if (!description) return;
     activePath = path;
     activeMode = mode;
+    activeLine = line;
     const trail = document.createElement("span");
     trail.className = "breadcrumb-trail";
     const ancestors = document.createElement("span");
@@ -190,10 +194,13 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     const type = document.createElement("span");
     type.className = "breadcrumb-type system-text";
     type.textContent = t(description.type);
-    footer.replaceChildren(trail, colon, value, type);
+    const number = document.createElement("span");
+    number.className = "breadcrumb-line";
+    number.textContent = line ? " (" + line + ")" : "";
+    footer.replaceChildren(trail, colon, value, type, number);
     footer.classList.add("is-active");
     footer.removeAttribute("aria-hidden");
-    const title = `${description.text} · ${type.textContent}`;
+    const title = `${description.text} · ${type.textContent}${number.textContent}`;
     footer.title = title;
     footer.setAttribute("aria-label", title);
   }
@@ -206,12 +213,14 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     const copy = target?.closest?.("[data-copy-path]");
     if (copy && preview.contains(copy) && !copy.closest("[inert]")) {
       hoverDelay.cancel();
-      show(copy.dataset.copyPath, "branch");
+      show(copy.dataset.copyPath, "branch", copy.closest(".json-row, .graphic-row, .graphic-root"));
       return;
     }
     const token = foldTarget(target) ?? target?.closest?.("[data-json-path]");
     if (token && preview.contains(token) && !token.closest("[inert]")) {
-      if (hoverDelay.enter(token.closest(".json-row, .graphic-row, .graphic-root"), token.dataset.jsonPath)) show(token.dataset.jsonPath, "breadcrumb");
+      const row = token.closest(".json-row, .graphic-row, .graphic-root");
+      const path = token.dataset.jsonPath;
+      if (hoverDelay.enter(row, { path, row })) show(path, "breadcrumb", row);
     }
     else clear();
   }
@@ -265,7 +274,8 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
       matchingKeys.get(name).push(key);
     },
     registerValue(path, value) { values.set(path, value); },
-    registerRow(path, row, kind) {
+    registerRow({ path, kind, lineNumber }, row) {
+      lineNumbers.set(row, lineNumber);
       rows.push({ path, row });
       if (kind !== "close") headers.set(path, row);
     },

@@ -26,7 +26,7 @@ When an error message gives a line and column, click the message to move the cur
 
 ## Hover paths
 
-Hover a key, value, or row to show its path immediately in the center of the preview footer. Highlighting, parent dashes and repeated-key dots appear after **1.5 seconds** of hovering. Moving within the same row does not restart the delay; changing rows, leaving the preview or scrolling cancels the previous wait. Array items start at **#1** and retain their original positions during search. Visible parent keys, the current key and its value turn white with a subtle glow in the dark theme and become darker in the light theme, without changing text width. Long paths are shortened.
+Hover a key, value, or row to see its path, value and type followed by the formatted line number in parentheses in the preview footer, including in Graphic mode. Highlighting, parent dashes and repeated-key dots appear after **1.5 seconds** of hovering. Moving within the same row does not restart the delay; changing rows, leaving the preview or scrolling cancels the previous wait. Array items start at **#1** and retain their original positions during search. Visible parent keys, the current key and its value turn white with a subtle glow in the dark theme and become darker in the light theme, without changing text width. Long paths are shortened.
 
 To the left of line numbers, a **dash** marks hierarchical parents and a **dot** marks visible lines with the exact same key, including in other objects. Search adds a **right-pointing triangle** to lines matching the query. Priority is **triangle > dot > dash**. Parents retained only for search context do not receive a triangle.
 
@@ -50,13 +50,13 @@ The first colored item uses the first palette color. Three modes control how col
 
 - **Interpolated** (default). Each parent divides its color range into equal segments, one per child. Each child takes the starting color of its segment and subdivides it in turn. Intermediate hues follow a red–yellow–blue wheel where the path from yellow to blue passes through green. Saturation and brightness interpolate linearly.
 - **Alternating**. Each object or array cycles through the palette from the first color, without blending. With three colors, the first five children use positions 1, 2, 3, 1, 2.
-- **Hybrid**. The first level with multiple siblings cycles through the palette, skipping any leading single-child wrappers. Each branch receives the range from its color to the next palette color, wrapping from the last to the first. Descendants recursively subdivide that range without restarting the palette. Links using this mode are saved as **JP14**; older links remain readable.
+- **Hybrid**. The first level with multiple siblings cycles through the palette, skipping any leading single-child wrappers. Each branch receives the range from its color to the next palette color, wrapping from the last to the first. Descendants recursively subdivide that range without restarting the palette.
 
 In all three modes, **Depth** scales intensity across all branches using the maximum document depth minus the initial neutral levels. The default saturation range is 100% to 50% and the brightness range is 100% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
 
 The **Transparency** slider controls how much background color remains visible. At 0% backgrounds become neutral; shadow intensity and blur remain unchanged. At 100% the colors are unchanged. **Start** and **End** both default to 100%. The value varies linearly from the first colored level to the deepest level, regardless of folding. A single colored level uses the start value. Shadows are independent of this transparency in the preview and HTML/PNG exports.
 
-The **Saturation**, **Brightness** and **Transparency** checkboxes enable each adjustment independently. Unchecking uses **100% at every level** and disables the corresponding fields and sliders, while preserving the Start/End values. Checking again restores those values. **JP13** links retain disabled checkboxes; older links keep all three adjustments enabled.
+The **Saturation**, **Brightness** and **Transparency** checkboxes enable each adjustment independently. Unchecking uses **100% at every level** and disables the corresponding fields and sliders, while preserving the Start/End values. Checking again restores those values. Links preserve disabled settings.
 
 The default theme is dark. The header button cycles through dark, light, and system. **Graphic** places values beside keys or array indices. **Colored** displays indented JSON with hierarchical backgrounds. **Raw** keeps indentation and syntax highlighting on a neutral background. All three modes support folding.
 
@@ -91,25 +91,25 @@ The **Shadows and gradients** card before **Display** contains two independent o
 - **Outer shadows by level** draws a shadow around each continuous surface, including its right edge. Consecutive siblings stay joined even when their colors differ.
 - **Radial color gradients** keeps the main color on the left and introduces the next color at the bottom right. Alternating mode uses the next palette swatch, wrapping at the end; interpolated and hybrid modes use the end of the element's assigned interval. Each gradient spans its whole element rather than restarting on every row.
 
-Corners and shadows share the same closed contour, with the actual parent background visible through the corners. The right inset mirrors the left indentation. A common width follows the content while reserving space after the text; long lines remain accessible by horizontal scrolling. Search and folding recompute visible surfaces. Neutral levels receive neither effect. HTML and PNG exports retain both effects; rich-text copying keeps solid backgrounds for compatibility with receiving applications.
+Corners and shadows share the same closed contour, with the actual parent background visible through the corners. The right inset mirrors the left indentation. A common width follows the content while reserving space after the text; long lines remain accessible by horizontal scrolling. Search and folding recompute visible surfaces. Neutral levels receive neither effect. HTML and PNG exports retain both effects.
 
 Each effect has a checkbox, a slider and a numeric field from **0 to 100%**. At 0% the effect is invisible; at 100% it matches the original rendering. Unchecking turns off the effect and disables and dims both controls while retaining the chosen intensity. Checking restores that intensity.
 
 **Shadow blur** has its own slider and numeric field from **1 to 24 px**: low values give a sharp edge, high values a diffuse shadow. The default is **16 px**. Blur is independent of intensity, disabled while shadows are unchecked and retained for the next activation. HTML and PNG exports also retain it.
 
-Custom intensities use **JP10** links; custom blur uses **JP11**, even when shadows are unchecked. Older links remain readable and restore defaults for missing settings (100% intensity, 6 px blur). With a radius of at least 2 px, blur at 6 px does not require the JP11 format.
+Links preserve intensities and blur even when effects are disabled.
 
 ### Use a configuration on another device
 
-Settings are saved automatically in the browser's **localStorage**, without cookies or saving the JSON document. The base address restores the last configuration saved on that browser and site, including the share-link checkbox. **Reset** also saves the defaults. Clearing site data removes these preferences; unavailable or invalid storage falls back to defaults. A configuration link takes priority over local preferences and becomes the saved configuration. The guided tour does not change saved preferences.
+The base address restores this browser’s preferences from **localStorage**. A shared link overrides them for the current visit. Editing a customization setting then saves the entire active configuration. **Reset** saves the defaults. The guided tour and changes to the preview mode leave stored preferences untouched.
 
 At the top of **Settings → Share your configuration**, **Open the link in full screen** is checked for new configurations. Uncheck it to create a link that opens in the normal layout. Existing configuration links retain their opening mode; visiting the base address still opens the normal layout. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
 
-The checkbox adds `?fullscreen=1`. A compact `#config=JP8.…` fragment specifies the settings, even when sharing defaults, so the recipient's local preferences cannot override them. Values and exact RGB colors are packed into URL-safe characters, omitting defaults where useful. Everything is encoded and restored in the browser, without a shortening service, server storage, or a network request for the settings. The editor checks a corruption checksum. Existing links containing JP1 through JP7 codes remain supported; newly copied links use JP8 through JP14 depending on the selected settings. JP12 supports a radius of 0 or 1 px; JP13 retains disabled depth adjustments without changing older link formats. An invalid code displays a message and loads the defaults without overwriting saved preferences.
+The compact fragment `#cfg=A` selects the defaults. Custom settings extend the code. Older JP1 through JP14 links remain readable and their checksums are ignored. If decoding fails, the app displays a message and uses the defaults for this visit.
 
-The link preserves the selected preview mode (**Graphic**, **Colored**, or **Raw**). Older links without a mode open in **Graphic**.
+Language (`lang=fr` or `lang=en`), full screen (`fs=1`) and preview mode (`view=c` for Colored or `view=r` for Raw) are independent of the code. Links without a mode open in **Graphic**.
 
-The link includes visual settings, maximum depth, source-panel visibility, and manual folds. Folds refer to positions in the tree and share common path prefixes in the compact code. More custom colors or manual folds still make the link longer. Opening the link leaves the source accessible, and the first valid document restores folds at matching positions.
+The code includes visual settings and automatic panel hiding. The document, search, displayed depth, folds and panel position stay in the current tab. Each new document opens fully expanded with an empty search.
 
 ## Full screen
 
@@ -139,7 +139,7 @@ PNG and HTML use the active mode (**Graphic**, **Colored**, or **Raw**), theme, 
 | --- | --- |
 | PNG at 2× | All branches expanded. Metadata lists JSON Pastel in `Software` and the site URL in `Comment`. Images can be up to 16,384 px per dimension and 32 million pixels in total. For larger documents, use HTML. |
 | Standalone HTML | Manual folds are restored when the file opens. Select text and expand or collapse branches with the chevrons, even offline. The file includes its own styles and script. |
-| Rich text | HTML and plain JSON on the clipboard. Requires browser support and HTTPS or localhost. The receiving app may strip styles. Use the HTML file when exact appearance matters. |
 | JSON | Complete formatted text, without colors. |
+| Copy formatted JSON | Copies the entire indented document to the clipboard. Requires HTTPS or localhost. |
 
-BBCode has no universal standard for background colors. JSON pastel uses HTML for rich text. Strict JSON is limited to 1 million characters, 100 levels, and 20,000 values or output lines. Numbers (including integers beyond JavaScript’s safe precision), duplicate keys, and escape sequences retain their original spelling. JSON stays in browser memory.
+Strict JSON is limited to 1 million characters, 100 levels, and 20,000 values or output lines. Numbers (including integers beyond JavaScript’s safe precision), duplicate keys, and escape sequences retain their original spelling. JSON stays in browser memory.

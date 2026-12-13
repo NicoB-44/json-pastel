@@ -21,7 +21,6 @@ test("disabled depth adjustments use 100% independently and retain their saved e
     assert.deepEqual(config, snapshot, "rendering never overwrites saved endpoint values");
     const restored = decodeConfig(encodeConfig(config));
     assert.deepEqual(restored, config);
-    if (mask) assert.match(encodeConfig(config), /^JP13\./);
     adjustments.forEach(key => { restored[`${key}Enabled`] = true; });
     assert.deepEqual(formatTree(tree, theme, { config: restored }), formatTree(tree, theme, {
       config: { ...config, saturationEnabled: true, brightnessEnabled: true, transparencyEnabled: true },
@@ -29,16 +28,15 @@ test("disabled depth adjustments use 100% independently and retain their saved e
   }
 });
 
-test("JP13 supports every radius, preserved folds and all toggle combinations without changing old links", () => {
+test("Compact encoding supports every radius and all toggle combinations without changing old links", () => {
   for (let mask = 1; mask < 8; mask++) for (const cornerRadius of [0, 1, 5, 12]) {
     const config = { ...freshConfig(), cornerRadius, saturationStart: 0, brightnessEnd: 250,
-      transparencyStart: 35, collapsed: [["0.0", true], ["0.0.0", false]] };
+      transparencyStart: 35 };
     adjustments.forEach((key, index) => { config[`${key}Enabled`] = !(mask & (1 << index)); });
     const code = encodeConfig(config);
-    assert.match(code, /^JP13\./);
     assert.deepEqual(decodeConfig(code), config);
     assert.equal(encodeConfig(decodeConfig(code)), code);
-    assert.throws(() => decodeConfig(code.slice(0, -8) + "00000000"));
+    assert.throws(() => decodeConfig(code + "A"));
   }
   for (const key of adjustments) {
     assert.equal(decodeConfig("JP8.gAAA.8a7531c3")[`${key}Enabled`], true);
@@ -46,7 +44,7 @@ test("JP13 supports every radius, preserved folds and all toggle combinations wi
       assert.throws(() => validateConfig({ ...freshConfig(), [`${key}Enabled`]: invalid }));
     }
   }
-  assert.equal(encodeConfig(decodeConfig("JP8.gAAA.8a7531c3")), "JP8.gAAA.8a7531c3");
+  assert.equal(decodeConfig("JP13.kAmIAABA.eecbdb92").brightnessEnabled, false);
 });
 
 test("shadow geometry, blur and intensity stay identical at every background opacity", () => {

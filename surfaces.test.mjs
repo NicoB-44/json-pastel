@@ -141,18 +141,15 @@ test("shadows, gradients and rounding work independently and disappear on neutra
   }
 });
 
-test("JP9 restores independent effects without altering published JP8 settings", () => {
+test("Encoding restores independent effects without altering published JP8 settings", () => {
   const legacy = { ...freshConfig(), levelShadows: false, radialGradients: false,
     shadowIntensity: 100, gradientIntensity: 100, shadowBlur: 6 };
-  assert.equal(encodeConfig({ ...legacy, autoMinimize: true }), "JP8.gAAA.8a7531c3");
+  assert.deepEqual(decodeConfig("JP8.gAAA.8a7531c3"), { ...legacy, autoMinimize: true });
   for (const levelShadows of [false, true]) for (const radialGradients of [false, true]) {
-    const config = { ...legacy, levelShadows, radialGradients, palette: ["#123456", "#ABCDEF"], collapsed: [["0.0", true]] };
+    const config = { ...legacy, levelShadows, radialGradients, palette: ["#123456", "#ABCDEF"] };
     const code = encodeConfig(config);
-    assert.ok(code.startsWith(levelShadows || radialGradients ? "JP9." : "JP8."));
     assert.deepEqual(decodeConfig(code), config);
-    assert.throws(() => decodeConfig(code.slice(0, -8) + "00000000"));
-    const wrongVersion = code.startsWith("JP9.") ? code.replace("JP9.", "JP8.") : code.replace("JP8.", "JP9.");
-    assert.throws(() => decodeConfig(wrongVersion));
+    assert.throws(() => decodeConfig(code + "A"));
   }
   for (const key of ["levelShadows", "radialGradients"]) assert.throws(() => validateConfig({ ...freshConfig(), [key]: "true" }));
 });
@@ -173,13 +170,12 @@ test("intensities scale effects independently, with 0 invisible and 100 preservi
   assert.ok(surfaceMarkup(geometry, { ...full, gradientIntensity: 0 }).includes("box-shadow"));
 });
 
-test("JP10 retains both intensities even when effects are unchecked, and old links restore 100 percent", () => {
+test("Encoding retains both intensities even when effects are unchecked, and old links restore 100 percent", () => {
   for (const shadowIntensity of [0, 1, 25, 50, 99, 100]) for (const gradientIntensity of [0, 1, 50, 100]) {
     for (const enabled of [false, true]) {
       const config = { ...freshConfig(), levelShadows: enabled, radialGradients: !enabled, shadowIntensity, gradientIntensity, shadowBlur: 6 };
       const code = encodeConfig(config);
       assert.deepEqual(decodeConfig(code), config);
-      assert.equal(code.startsWith("JP10."), shadowIntensity !== 100 || gradientIntensity !== 100);
       assert.equal(encodeConfig(decodeConfig(code)), code);
     }
   }
@@ -196,9 +192,8 @@ test("shadow blur round-trips independently, retaining published defaults and va
   for (let shadowBlur = 1; shadowBlur <= 24; shadowBlur++) for (const enabled of [false, true]) {
     const config = { ...freshConfig(), shadowBlur, levelShadows: enabled, shadowIntensity: 50 };
     const code = encodeConfig(config);
-    assert.equal(code.startsWith("JP11."), shadowBlur !== 6);
     assert.deepEqual(decodeConfig(code), config);
-    assert.throws(() => decodeConfig(code.slice(0, -8) + "00000000"));
+    assert.throws(() => decodeConfig(code + "A"));
     const model = makeModel(config);
     const markup = surfaceMarkup(buildSurfaces(model.lines), model);
     assert.equal(markup.includes(`box-shadow:0 0 ${shadowBlur}px rgb(0 0 0 / 12%);`), enabled);

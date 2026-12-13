@@ -17,14 +17,14 @@ Par défaut, l’interface s’ouvre en français si la langue principale du nav
 - **Lire la structure** : couleurs hiérarchiques, indentation et repli des objets et tableaux.
 - **Explorer un document** : recherche, profondeur d’affichage réglable et mode plein écran.
 - **Personnaliser le rendu** : palettes, nuances, typographie et thèmes sombre, clair ou automatique.
-- **Partager le résultat** : export PNG 2×, HTML autonome, JSON formaté ou copie enrichie.
+- **Partager le résultat** : export PNG 2×, HTML autonome, JSON formaté ou copie du JSON indenté.
 - **Retrouver vos réglages** sur un autre appareil avec le lien de **Votre configuration**. Une case permet de choisir le plein écran à l’ouverture.
 
 Collez votre JSON, déposez un fichier ou cliquez sur **Essayer un exemple** : une expédition fictive mêlant objets, tableaux et sept niveaux de profondeur. Les grands nombres, les clés répétées et les échappements conservent leur écriture d’origine.
 
 ## Votre JSON reste chez vous
 
-Le navigateur traite le document JSON en mémoire. Le lien de configuration contient uniquement vos réglages. L’adresse d’accueil ouvre l’éditeur avec ses valeurs par défaut.
+Le navigateur traite le document JSON en mémoire. Le lien de configuration contient uniquement vos réglages. L’adresse d’accueil restaure vos préférences locales. Ouvrir un lien partagé les conserve jusqu’à ce que vous modifiiez un réglage.
 
 Le contenu du JSON n’est pas envoyé à Cloudflare Web Analytics. Le site public officiel utilise ce service pour mesurer la fréquentation et les performances. Il charge un script Cloudflare et transmet à Cloudflare les adresses des pages, des informations sur la provenance des visites et des mesures de performance. Selon Cloudflare, ce service n’utilise ni cookies ni stockage dans le navigateur et ne suit pas les visiteurs individuellement dans le temps. Voir la [documentation de Cloudflare sur les données collectées](https://developers.cloudflare.com/speed/observatory/rum-beacon/).
 
@@ -68,7 +68,7 @@ Une idée ou un problème ? [Ouvrez une issue](https://github.com/NicoB-44/json-
 - JSON strict : jusqu’à 1 million de caractères, 100 niveaux et 20 000 valeurs/lignes.
 - Fichiers déposés : 3 Mo maximum avant lecture, puis contrôle de la limite de caractères.
 - Export PNG : jusqu’à 16 384 pixels par dimension et 32 millions de pixels au total.
-- La copie enrichie dépend du navigateur et nécessite HTTPS ou localhost.
+- La copie dans le presse-papiers dépend du navigateur et nécessite HTTPS ou localhost.
 - Le document JSON n’est pas restauré au rechargement : pensez à l’exporter.
 
 Voir le [guide détaillé](docs/GUIDE.fr.md) pour le fonctionnement complet.

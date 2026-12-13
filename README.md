@@ -15,14 +15,14 @@ Explore JSON with pastel backgrounds that show how objects and arrays fit togeth
 - Read the structure with colored indentation, fold individual branches, or set a maximum expansion depth.
 - Search the entire document, including folded branches, and switch to full screen.
 - Customize the palette, shading, typography, syntax colors, and theme.
-- Export a 2× PNG, a standalone HTML file, or formatted JSON. You can also copy rich text.
+- Export a 2× PNG, a standalone HTML file, or formatted JSON. You can also copy the formatted JSON.
 - Bookmark **Your configuration** to use your settings on another device. Its checkbox controls whether the link opens in full screen.
 
 The interface defaults to French if your browser’s primary language is French and to English otherwise. Use **EN / FR** in the header to switch languages. An explicit language choice is included in your configuration link.
 
 ## Privacy and document limits
 
-The editor processes JSON in memory. Reloading clears the document, so export it if you want to keep it. Configuration links contain settings only. JSON content is not sent to Cloudflare Web Analytics.
+The editor processes JSON in memory. Reloading clears the document, so export it if you want to keep it. Configuration links contain settings only. Opening a link leaves your local preferences intact until you edit a setting. JSON content is not sent to Cloudflare Web Analytics.
 
 The official public site uses Cloudflare Web Analytics to measure visits and performance. It loads a Cloudflare script and sends page addresses, referral information and performance metrics to Cloudflare. According to Cloudflare, this service uses no cookies or browser storage and does not track individual visitors over time. [Cloudflare data collection documentation](https://developers.cloudflare.com/speed/observatory/rum-beacon/)
 
@@ -35,7 +35,7 @@ GitHub Pages handles the requests that load the public site. [GitHub Privacy Sta
 | Read JSON | Strict JSON, up to 1 million characters, 100 levels, and 20,000 values or output lines |
 | Drop a file | Up to 3 MB before reading, followed by the character limit after decoding |
 | Export PNG | Up to 16,384 pixels per dimension and 32 million pixels in total |
-| Copy rich text | Requires clipboard support and HTTPS or localhost |
+| Copy formatted JSON | Requires clipboard support and HTTPS or localhost |
 
 Large numbers, duplicate keys, and escape sequences retain their original spelling. See the [user guide](docs/GUIDE.md) for details.
 

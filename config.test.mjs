@@ -86,7 +86,7 @@ test("random palettes preserve any supported size from one to twenty-four colors
   for (const count of [0, 25, 1.5]) assert.throws(() => randomPalette(Math.random, count), /1 to 24/);
 });
 
-test("configuration codes round-trip all settings and manual overrides without JSON document content", () => {
+test("configuration codes round-trip preferences and ignore session state without JSON document content", () => {
   const config = freshConfig();
   Object.assign(config, {
     palette: ["#123456", "#ABCDEF"],
@@ -101,8 +101,8 @@ test("configuration codes round-trip all settings and manual overrides without J
   });
   config.syntax.light.string = "#123123";
   const code = encodeConfig(config);
-  assert.match(code, /^JP11\.[\w-]+\.[\da-f]{8}$/);
-  assert.deepEqual(decodeConfig(code), config);
+  assert.match(code, /^[A-H][\w-]*$/);
+  assert.deepEqual(decodeConfig(code), { ...config, maxLevel: null, collapsed: [], sourceHidden: false, hierarchicalColors: true });
   assert.equal(encodeConfig(decodeConfig(code)), code);
   assert.ok(!Object.hasOwn(decodeConfig(code), "json"));
   const reordered = Object.fromEntries(Object.entries(config).reverse());
@@ -180,7 +180,7 @@ test("invalid or corrupted configurations fail without mutating the active confi
   const config = freshConfig();
   const original = structuredClone(config);
   const code = encodeConfig(config);
-  for (const token of ["", code.slice(0, -1), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12].map(version => code.replace(/^JP\d+\./, `JP${version}.`)), code.slice(0, -8) + "00000000", "JP1.%%%%.00000000"]) {
+  for (const token of ["", code.slice(0, -1), "AA", "Z", "E", "A#", "JP15.gAAA", "JP1.%%%%.00000000"]) {
     assert.throws(() => decodeConfig(token));
   }
   for (const patch of [
@@ -209,30 +209,25 @@ test("compact codes restore defaults and individual syntax colors, including in 
   }
 });
 
-test("configuration codes restore large sets of deeply nested manual overrides", () => {
+test("configuration codes discard deeply nested overrides from current and legacy sessions", () => {
   const config = freshConfig();
   const prefix = "0" + ".0".repeat(99);
   config.collapsed = Array.from({ length: 4000 }, (_, index) => [`${prefix}.${index}`, index % 2 === 0]);
   const code = encodeConfig(config);
-  assert.ok(code.length < 25_000, "shared fold prefixes should not be repeated in every entry");
-  const restored = decodeConfig(code);
-  assert.equal(restored.collapsed.length, config.collapsed.length);
-  assert.deepEqual(new Map(restored.collapsed), new Map(config.collapsed));
-  const legacy = legacyCode(7, { collapsed: config.collapsed });
-  assert.ok(legacy.length > 1_000_000);
-  assert.deepEqual(new Map(decodeConfig(legacy).collapsed), new Map(config.collapsed));
+  assert.equal(code, "A");
+  assert.deepEqual(decodeConfig(legacyCode(7, { collapsed: config.collapsed })).collapsed, []);
 });
 
-test("published JP8 fixtures keep the same schema and checksum", () => {
+test("published JP8 fixtures accept missing and incorrect checksums", () => {
   const publishedDefaults = { ...legacyConfig(), autoMinimize: true };
-  assert.equal(encodeConfig(publishedDefaults), "JP8.gAAA.8a7531c3");
+  assert.deepEqual(decodeConfig("JP8.gAAA"), publishedDefaults);
   assert.deepEqual(decodeConfig("JP8.gAAA.8a7531c3"), publishedDefaults);
   const config = { ...publishedDefaults, fontSize: 16, themeMode: "light", indent: 4 };
   assert.deepEqual(decodeConfig("JP8.gAuygA.f056ba5b"), config);
-  assert.equal(encodeConfig(config), "JP8.gAuygA.f056ba5b");
+  assert.deepEqual(decodeConfig("JP8.gAuygA.00000000"), config);
 });
 
-test("JP7 sparse links retain colors, settings and folds when re-encoded as JP8", () => {
+test("JP7 sparse links retain colors and discard document state when re-encoded", () => {
   const changes = {
     palette: ["#000000", "#FFFFFF", "#012345"], paletteMode: "alternating", neutralSingleLevels: true,
     transparencyStart: 0, transparencyEnd: 37, fontSize: 24, lineHeight: 44,
@@ -240,7 +235,7 @@ test("JP7 sparse links retain colors, settings and folds when re-encoded as JP8"
     maxLevel: 0, sourceHidden: true, collapsed: [["0", false], ["0.99999", true]],
   };
   const expected = legacyConfig();
-  Object.assign(expected, { autoMinimize: true, ...changes, syntax: expected.syntax });
+  Object.assign(expected, { autoMinimize: true, ...changes, syntax: expected.syntax, maxLevel: null, sourceHidden: false, collapsed: [] });
   expected.syntax.dark.key = "#010203";
   expected.syntax.light.null = "#ABCDEF";
   const oldLink = legacyCode(7, changes);
@@ -254,17 +249,17 @@ function personalizedConfig(count) {
   Object.assign(config, {
     palette: Array.from({ length: count }, (_, i) => color(i)),
     saturationStart: 123, saturationEnd: 76, brightnessStart: 111, brightnessEnd: 177,
-    transparencyStart: 92, transparencyEnd: 81, hierarchicalColors: false,
+    transparencyStart: 92, transparencyEnd: 81,
     paletteMode: "alternating", neutralSingleLevels: true, roundedLines: false,
     cornerRadius: 7, indent: 4, fontSize: 16, lineHeight: 28, themeMode: "light",
-    maxLevel: 8, autoMinimize: false, sourceHidden: true,
+    autoMinimize: false,
   });
   let i = count;
   for (const theme of ["dark", "light"]) for (const type of Object.keys(config.syntax[theme])) config.syntax[theme][type] = color(i++);
   return config;
 }
 
-test("JP8 keeps fully personalized configurations compact without losing color precision", () => {
+test("compact encoding keeps fully personalized configurations compact without losing color precision", () => {
   for (const count of [1, 5, 24]) {
     const config = personalizedConfig(count);
     const original = structuredClone(config);
@@ -272,15 +267,15 @@ test("JP8 keeps fully personalized configurations compact without losing color p
     assert.ok(code.length <= 78 + count * 4, `${count} colors: ${code.length} characters`);
     assert.deepEqual(decodeConfig(code), config);
     assert.deepEqual(config, original);
-    const url = new URL("https://example.test/json-pastel/?lang=fr&fullscreen=1");
-    url.hash = "config=" + code;
-    assert.deepEqual(decodeConfig(new URLSearchParams(new URL(url.href).hash.slice(1)).get("config")), config);
+    const url = new URL("https://example.test/json-pastel/?lang=fr&fs=1");
+    url.hash = "cfg=" + code;
+    assert.deepEqual(decodeConfig(new URLSearchParams(new URL(url.href).hash.slice(1)).get("cfg")), config);
     assert.equal(url.searchParams.get("lang"), "fr");
-    assert.equal(url.searchParams.get("fullscreen"), "1");
+    assert.equal(url.searchParams.get("fs"), "1");
   }
 });
 
-test("JP8 restores randomized settings, all palette sizes and boundary values", () => {
+test("compact encoding restores randomized settings, all palette sizes and boundary values", () => {
   let seed = 984651;
   const random = max => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -305,24 +300,24 @@ test("JP8 restores randomized settings, all palette sizes and boundary values", 
     expected.brightnessStart = Math.max(50, expected.brightnessStart);
     expected.brightnessEnd = Math.max(50, expected.brightnessEnd);
     expected.neutralSingleLevels = true;
-    expected.collapsed.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    Object.assign(expected, { maxLevel: null, sourceHidden: false, collapsed: [], hierarchicalColors: true });
     assert.deepEqual(decodeConfig(code), expected);
     assert.deepEqual(config, original, "encoding must not reorder the caller's folds");
     assert.equal(encodeConfig(decodeConfig(code)), code);
   }
-  const bounds = { cornerRadius: [2, 12], indent: [1, 8], fontSize: [10, 24], lineHeight: [14, 44], maxLevel: [null, 0, 100] };
+  const bounds = { cornerRadius: [2, 12], indent: [1, 8], fontSize: [10, 24], lineHeight: [14, 44] };
   for (const [field, values] of Object.entries(bounds)) for (const value of values) {
     const config = { ...freshConfig(), [field]: value };
     assert.deepEqual(decodeConfig(encodeConfig(config)), config);
   }
 });
 
-test("JP8 preserves the maximum supported fold count and path depth", () => {
+test("even the maximum fold count and path depth leave settings unchanged", () => {
   const config = freshConfig();
   config.collapsed = Array.from({ length: 20_000 }, (_, i) => [`0.${i}`, i % 2 === 0]);
   config.collapsed[0][0] = "0" + ".99999".repeat(100);
   const restored = decodeConfig(encodeConfig(config));
-  assert.deepEqual(new Map(restored.collapsed), new Map(config.collapsed));
+  assert.deepEqual(restored, freshConfig());
 });
 
 test("JP8 rejects malformed payloads even with a recomputed checksum", () => {
@@ -342,12 +337,13 @@ test("JP8 rejects malformed payloads even with a recomputed checksum", () => {
     defaults + "001" + "000000000000010" + "0".repeat(30), // duplicate root folds
   ];
   for (const bits of invalidBits) assert.throws(() => decodeConfig(fromBits(bits)));
-  const payload = encodeConfig(personalizedConfig(5)).split(".")[1];
+  const payload = "gAuygA";
   for (let length = 1; length < payload.length; length++) assert.throws(() => decodeConfig(signedCode(8, payload.slice(0, length))));
   assert.throws(() => decodeConfig(signedCode(8, payload + "A")), /padding/);
   assert.throws(() => decodeConfig(fromBits(defaults + "000" + "01")), /padding/);
-  const altered = (payload[0] === "A" ? "B" : "A") + payload.slice(1);
-  assert.throws(() => decodeConfig(encodeConfig(personalizedConfig(5)).replace(payload, altered)), /Invalid/);
+  const compact = encodeConfig(personalizedConfig(5));
+  for (let i = 0; i < compact.length; i++) assert.throws(() => decodeConfig(compact.slice(0, i)));
+  assert.throws(() => decodeConfig(compact + "A"));
 });
 
 test("custom palettes including a single color render without NaN and preserve JSON", () => {
@@ -518,19 +514,16 @@ test("new configurations keep the source open while existing shared links retain
   assert.equal(decodeConfig(legacyCode(7, {})).autoMinimize, true);
 });
 
-test("JP12 retains zero and one-pixel corners alongside effects, colors and folds", () => {
+test("compact encoding retains zero and one-pixel corners alongside effects and colors", () => {
   for (const cornerRadius of [0, 1]) for (const autoMinimize of [false, true]) {
     const config = personalizedConfig(7);
     Object.assign(config, { cornerRadius, roundedLines: cornerRadius > 0, autoMinimize,
-      levelShadows: true, radialGradients: true, shadowIntensity: 43, gradientIntensity: 67, shadowBlur: 14,
-      collapsed: [["0.1", true], ["0.2", false]] });
+      levelShadows: true, radialGradients: true, shadowIntensity: 43, gradientIntensity: 67, shadowBlur: 14 });
     const code = encodeConfig(config);
-    assert.match(code, /^JP12\./);
     assert.deepEqual(decodeConfig(code), config);
   }
   for (const cornerRadius of [2, 5, 12]) {
     const config = { ...legacyConfig(), cornerRadius };
-    assert.match(encodeConfig(config), /^JP8\./);
     assert.deepEqual(decodeConfig(encodeConfig(config)), config);
   }
 });
@@ -545,4 +538,19 @@ test("legacy neutral-level opt-outs normalize to the always-enabled behavior", (
     assert.equal(decodeConfig(encodeConfig(restored)).neutralSingleLevels, true);
   }
   assert.equal(legacy.neutralSingleLevels, false, "validation does not mutate its input");
+});
+
+test("short preference codes have no view state, separators or checksum", () => {
+  const config = freshConfig();
+  assert.equal(encodeConfig(config), "A");
+  assert.equal(encodeConfig({ ...config, hierarchicalColors: false, maxLevel: 0,
+    collapsed: [["0.0", true]], sourceHidden: true }), "A");
+  assert.equal(encodeConfig({ ...config, themeMode: "light" }), "ELE");
+  assert.equal(encodeConfig({ ...config, fontSize: 17 }), "EKn");
+  config.palette[2] = "#ABCDEF";
+  const code = encodeConfig(config);
+  assert.equal(code.length, 7);
+  assert.deepEqual(decodeConfig(code), config);
+  assert.throws(() => decodeConfig(code + "A"));
+  for (let i = 0; i < code.length; i++) assert.throws(() => decodeConfig(code.slice(0, i)));
 });

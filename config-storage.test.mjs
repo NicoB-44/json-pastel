@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { freshConfig } from "./config.mjs";
-import { createConfigStorage } from "./config-storage.mjs";
+import { freshConfig, encodeConfig } from "./config.mjs";
+import { createConfigStorage, resolveConfigLink, configurationUrl } from "./config-storage.mjs";
 
 function memoryStorage() {
   const entries = new Map();
@@ -13,7 +13,7 @@ test("preferences survive a new session, including disabled settings and the sha
   const config = { ...freshConfig(), paletteMode: "hybrid", themeMode: "light", fontSize: 17,
     saturationEnabled: false, saturationStart: 35, sourceHidden: true, collapsed: [["0.0", true]] };
   createConfigStorage(() => storage).write(config, false);
-  assert.deepEqual(createConfigStorage(() => storage).read(), { config, linkFullscreen: false });
+  assert.deepEqual(createConfigStorage(() => storage).read(), { config: { ...config, sourceHidden: false, collapsed: [] }, linkFullscreen: false });
   assert.equal(storage.entries.size, 1);
   assert.deepEqual(Object.keys(JSON.parse([...storage.entries.values()][0])), ["version", "code", "linkFullscreen"]);
 });
@@ -56,10 +56,54 @@ test("blocked storage and full quotas do not prevent use; failed writes can be r
 
 test("repeated renders do not rewrite unchanged preferences", () => {
   let writes = 0;
-  const preferences = createConfigStorage(() => ({ setItem() { writes++; } }));
+  let value;
+  const preferences = createConfigStorage(() => ({ getItem: () => value, setItem(key, next) { writes++; value = next; } }));
   preferences.write(freshConfig(), true);
   preferences.write(freshConfig(), true);
   assert.equal(writes, 1);
   preferences.write(freshConfig(), false);
   assert.equal(writes, 2);
+});
+
+test("links keep language, full screen and view independent of the preference code", () => {
+  const base = "https://example.test/json-pastel/";
+  for (const [graphic, colored, view] of [[true, true, ""], [false, true, "&view=c"], [false, false, "&view=r"]]) {
+    const code = encodeConfig({ ...freshConfig(), hierarchicalColors: colored });
+    const href = configurationUrl(new URL(base + "?lang=fr"), code, graphic, colored, true);
+    assert.equal(href, base + "?lang=fr&fs=1" + view + "#cfg=A");
+    const result = resolveConfigLink(new URL(href), null);
+    assert.equal(result.invalid, false);
+    assert.equal(result.graphic, graphic);
+    assert.equal(result.config.hierarchicalColors, colored);
+    assert.equal(result.fullscreen, true);
+  }
+  assert.equal(configurationUrl(new URL(base), "A", true, true, false), base + "#cfg=A");
+});
+
+test("shared and malformed links bypass storage, local preferences survive both", () => {
+  const storage = memoryStorage();
+  const preferences = createConfigStorage(() => storage);
+  const local = { ...freshConfig(), fontSize: 18, themeMode: "light" };
+  preferences.write(local, false);
+  const open = suffix => resolveConfigLink(new URL("https://example.test/" + suffix), preferences);
+  assert.deepEqual(open("#cfg=A").config, freshConfig());
+  for (const code of ["", "AA", "JP11.gAB", "ZZZ"]) {
+    const result = open("?fs=1&view=r#cfg=" + code);
+    assert.ok(result.invalid && result.fullscreen && !result.graphic);
+    assert.deepEqual(result.config, { ...freshConfig(), hierarchicalColors: false });
+  }
+  assert.deepEqual(open("").config, local);
+  assert.deepEqual(open("?view=c").config, local);
+  assert.equal(open("?view=c").graphic, false);
+  assert.equal(open("").linkFullscreen, false);
+  assert.equal(open("").graphic, true);
+});
+
+test("legacy links use the old text flag only with an explicit text view", () => {
+  const open = suffix => resolveConfigLink(new URL("https://example.test/?fullscreen=1#config=" + suffix), null);
+  const raw = open("JP11.gQAv7LQvA.00000000&view=text");
+  assert.ok(raw.fullscreen && !raw.invalid && !raw.graphic && !raw.config.hierarchicalColors);
+  assert.equal(open("JP11.gABf2WheA&view=text").config.hierarchicalColors, true);
+  assert.ok(open("JP11.gQAv7LQvA.ba6ac79d").graphic);
+  assert.deepEqual(open("JP11.gABf2WheQACAAgAAg.17b4bfc6").config, freshConfig());
 });

@@ -301,6 +301,7 @@ textarea:focus { color: var(--text); }
 #depth-status { flex-shrink: 0; }
 .json-breadcrumb { min-width: 0; overflow: hidden; display: flex; justify-content: center; align-items: baseline; white-space: nowrap; color: var(--muted); font-size: 12px; opacity: 0; transition: opacity 120ms ease-out; }
 .json-breadcrumb.is-active { opacity: 1; }
+.breadcrumb-line { flex: none; white-space: pre; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--faint); }
 .breadcrumb-trail { min-width: 0; flex: 0 1 auto; display: flex; align-items: baseline; overflow: hidden; }
 .breadcrumb-ancestors { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .breadcrumb-leaf { min-width: 0; flex-shrink: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -802,6 +803,19 @@ html:has(.guided-tour[open]) { overflow: hidden; }
 .tour-sample #preview, .tour-sample .graphic-root { height: 100%; }
 [data-tour="display"] .graphic .graphic-root { height: auto; }
 .tour-sample .graphic .graphic-row { padding-block: 1px; }
+.tour-sample .number-field { transition: border-color 180ms ease-in-out, background-color 180ms ease-in-out; }
+.tour-sample .number-field.tour-focus { border-color: var(--accent-ui); background-color: var(--hover); }
+[data-tour="depth"] .preview-panel { container-type: inline-size; }
+/* Keep the seven nested labels and the final coordinates together. */
+@container (max-width: 680px) {
+  [data-tour="depth"] .graphic-label .branch-copy { display: none; }
+  [data-tour="depth"] .graphic .graphic-row { padding-inline: 2px; }
+  [data-tour="depth"] .graphic-grid { column-gap: .35ch; }
+}
+@container (max-width: 485px) {
+  [data-tour="depth"] .graphic .fold-toggle { display: none; }
+  [data-tour="depth"] .json-preview.graphic { font-size: 11px; }
+}
 /* Keep the palette stable when a swatch is removed. */
 [data-tour="palette"] {
   & .palette-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 26px; gap: 6px; }
@@ -886,11 +900,9 @@ html:has(.guided-tour[open]) { overflow: hidden; }
   .tour-active .export-menu button { padding-block: 3px; }
   .tour-active .effect-setting { row-gap: 6px; margin-top: 6px; }
   .tour-active .effect-range { margin: 3px 0 5px; }
-  [data-tour="effects"] .shadow-blur-setting .effect-range { display: none; }
 }
 @media (max-height: 610px) {
-  .tour-sample .dual-range:not([data-intensity-range="brightness"]),
-  .tour-sample #effects-card .effect-range { display: none; }
+  .tour-sample .effect-range { margin: 4px 0 8px; }
   .tour-sample .syntax-editor { gap: 6px; margin-top: 6px; }
   .tour-sample .effect-setting { margin-top: 4px; }
   .tour-sample #effects-card .setting-heading { display: none; }
@@ -900,7 +912,7 @@ html:has(.guided-tour[open]) { overflow: hidden; }
 }
 @media (max-height: 520px) {
   .tour-sample .settings-card-title, .tour-sample .setting-heading,
-  .tour-sample .shadow-blur-setting, .tour-sample .palette-preview { display: none; }
+  .tour-sample .palette-preview { display: none; }
   .tour-sample .range-table { margin-top: 0; row-gap: 3px; }
   .tour-sample .range-table .number-field { padding-block: 0; }
   .tour-sample .range-table .dual-range { margin-top: -3px; }

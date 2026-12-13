@@ -137,14 +137,18 @@ export function paintGraphicBlock(block, line, model) {
   }
 }
 
+export function graphicShadow(model) {
+  return model.levelShadows && model.shadowIntensity > 0
+    ? `0 0 ${model.shadowBlur}px rgb(0 0 0 / ${model.shadowIntensity * .24}%)` : "none";
+}
+
 // Exports use the same tree and layout, without the editor's transient UI.
 export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
   controlsFor, hits, highlightText, searchMarker, copyButton }) {
   const fragment = document.createDocumentFragment();
   const root = graphicTree(tree, lines);
   if (!root) return fragment;
-  const shadow = model.levelShadows && model.shadowIntensity > 0
-    ? `0 0 ${model.shadowBlur}px rgb(0 0 0 / ${model.shadowIntensity * .24}%)` : "none";
+  const shadow = graphicShadow(model);
 
   function centeredSlot(content) {
     const slot = element("div", "graphic-slot");
@@ -194,7 +198,7 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
         const slot = keySlot(child, childControls?.toggle);
         searchMarker?.(row, slot.firstElementChild, child.line);
         row.append(slot, draw(child, childControls));
-        breadcrumb?.registerRow(child.line.path, row, child.line.kind);
+        breadcrumb?.registerRow(child.line, row);
         block.append(row);
       });
     } else if (controls?.count) {
@@ -221,6 +225,7 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
   const content = draw(root);
   content.classList.add("graphic-root");
   content.dataset.jsonPath = root.line.path;
+  breadcrumb?.registerRow(root.line, content);
   if (!tree.children) searchMarker?.(content, content, root.line);
   fragment.append(content);
   return fragment;

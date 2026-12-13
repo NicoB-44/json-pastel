@@ -82,21 +82,16 @@ test("hybrid branch colors survive folding and appending a first-level sibling",
   }
 });
 
-test("JP14 round-trips hybrid with all depth toggles and previous display settings", () => {
+test("Compact encoding round-trips hybrid with all depth toggles and previous display settings", () => {
   for (let mask = 0; mask < 8; mask++) {
     const settings = { ...freshConfig(), paletteMode: "hybrid", palette: ["#123456", "#ABCDEF"],
       cornerRadius: 0, shadowBlur: 24, gradientIntensity: 17, shadowIntensity: 0,
       saturationEnabled: Boolean(mask & 1), brightnessEnabled: Boolean(mask & 2), transparencyEnabled: Boolean(mask & 4),
-      brightnessStart: 50, brightnessEnd: 250, transparencyStart: 80, transparencyEnd: 20,
-      maxLevel: 3, collapsed: [["0.0", true], ["0.1.0", false]], sourceHidden: true };
+      brightnessStart: 50, brightnessEnd: 250, transparencyStart: 80, transparencyEnd: 20 };
     const code = encodeConfig(settings);
-    assert.match(code, /^JP14\./);
     assert.deepEqual(decodeConfig(code), settings);
     assert.equal(encodeConfig(decodeConfig(code)), code);
-    assert.throws(() => decodeConfig(code.replace("JP14.", "JP13.")));
-    assert.throws(() => decodeConfig(code.slice(0, -8) + "00000000"));
+    assert.throws(() => decodeConfig(code.slice(0, -1)));
   }
-  for (const paletteMode of ["interpolated", "alternating"]) {
-    assert.ok(!encodeConfig({ ...freshConfig(), paletteMode }).startsWith("JP14."));
-  }
+  assert.equal(decodeConfig("JP14.gMAP7LQvA.98542c80").paletteMode, "hybrid");
 });

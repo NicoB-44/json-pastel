@@ -4,12 +4,12 @@ import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
 import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, hasVisibleFoldOverrides, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
-import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
-import { createConfigStorage } from "./config-storage.mjs";
+import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig } from "./config.mjs";
+import { createConfigStorage, resolveConfigLink, configurationUrl } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
 import { bindFoldActions, createFoldMotion, linkFoldSpace } from "./fold-motion.mjs";
-import { blockCount, createGraphicLabels, paintGraphicBlock, renderGraphic } from "./graphic.mjs";
+import { blockCount, createGraphicLabels, graphicShadow, paintGraphicBlock, renderGraphic } from "./graphic.mjs";
 import { graphicHtml } from "./graphic-export.mjs";
 import { createColorPicker } from "./color-picker.mjs";
 import { bindScrollbars } from "./scrollbars.mjs";
@@ -64,8 +64,7 @@ const copyFeedbackTimers = new WeakMap();
 let toastTimer;
 let formatTimer;
 const configStorage = createConfigStorage();
-let configurationReady = false;
-let pendingView = null;
+let activeSettingsCode;
 let sourceHidden = true;
 let sidebarMode = "source";
 const sidebarScroll = { source: 0, settings: 0 };
@@ -366,7 +365,7 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
       row.classList.add("has-branch-copy");
       row.prepend(copyButton(line, node));
     }
-    breadcrumb.registerRow(line.path, row, line.kind);
+    breadcrumb.registerRow(line, row);
     fragment.append(row);
   });
   replacePreview(fragment, lines, { ...model, gutterWidth }, motion);
@@ -471,6 +470,7 @@ function update({ loadedDocument = false } = {}) {
   const source = input.value;
   emptySource = source.trim().length === 0;
   if (emptySource || loadedDocument) {
+    maxLevel = null;
     lineSearch.value = "";
     updateSearchControl();
   }
@@ -493,16 +493,6 @@ function update({ loadedDocument = false } = {}) {
   if (emptySource) return;
   try {
     tree = parseJson(source);
-    if (pendingView) {
-      for (const [path, folded] of pendingView.collapsed) collapsed.set(path, folded);
-      // Restore the saved setting too: in full screen, setSourceHidden only
-      // updates the temporary presentation state used until leaving full screen.
-      if (loadedDocument && pendingView.sourceHidden !== undefined) {
-        sourceHidden = pendingView.sourceHidden;
-        setSourceHidden(sourceHidden);
-      }
-      pendingView = null;
-    }
     render();
     if (loadedDocument && config.autoMinimize) showDocumentPreview();
   } catch (error) {
@@ -544,25 +534,28 @@ function applyTheme() {
 }
 
 function currentConfig() {
-  return { ...config, themeMode, maxLevel, collapsed: [...collapsed], sourceHidden };
+  return { ...config, themeMode };
 }
 
 function updateConfigLink() {
-  const settings = { ...currentConfig(), ...pendingView };
-  const code = encodeConfig(settings);
   const url = localizedUrl(new URL(location.pathname, location.origin));
-  if ($("link-fullscreen").checked) url.searchParams.set("fullscreen", "1");
-  // Even defaults must override the recipient's saved preferences.
-  // The compact code already distinguishes Colored from Raw, but cannot
-  // distinguish either text mode from the default Graphic view.
-  url.hash = "config=" + code + (graphic ? "" : "&view=text");
+  const code = encodeConfig(currentConfig());
+  const href = configurationUrl(url, code, graphic, config.hierarchicalColors, $("link-fullscreen").checked);
   const link = $("config-link");
-  link.href = url.href;
-  link.textContent = url.href;
-  $("config-footer-url").textContent = url.href;
-  if (configurationReady && !tourSnapshot) {
-    configStorage.write(settings, $("link-fullscreen").checked);
-  }
+  link.href = href;
+  link.textContent = href;
+  $("config-footer-url").textContent = href;
+  return code;
+}
+
+// Only explicit edits adopt a shared configuration. Rendering, browsing and
+// temporary settings used by the tour never write preferences.
+function saveSettings(reset = false) {
+  if (tourSnapshot) return;
+  const code = updateConfigLink();
+  if (!reset && code === activeSettingsCode) return;
+  activeSettingsCode = code;
+  configStorage.write(currentConfig(), $("link-fullscreen").checked);
 }
 
 function fieldError(id, message = "") {
@@ -909,7 +902,7 @@ function settingsChanged({ palette = false } = {}) {
   updateIntensityRanges();
   updateEffectControls();
   render();
-  updateConfigLink();
+  saveSettings();
 }
 
 // Each panel has its own transition. A quick reversal resumes from the
@@ -1020,7 +1013,6 @@ function setSourceHidden(hidden, focusInput = false) {
   }
   sourceHidden = hidden;
   applySourcePanelVisibility(hidden, focusInput);
-  updateConfigLink();
 }
 
 function showDocumentPreview() {
@@ -1108,15 +1100,15 @@ async function performExport(kind) {
     } else if (kind === "json") {
       download(new Blob([snapshot.model.text + "\n"], { type: "application/json;charset=utf-8" }), "json-pastel.json");
       notify("Formatted JSON exported.");
-    } else if (kind === "rich") {
+    } else if (kind === "copy") {
       if (!navigator.clipboard?.write || !window.ClipboardItem) {
-        throw new Error("Rich text copying is unavailable. Export HTML to keep the colors.");
+        return copyPreview($("copy-json"), snapshot.model.text, "Formatted JSON copied.");
       }
       await navigator.clipboard.write([new ClipboardItem({
         "text/html": new Blob([richHtml(snapshot.model, snapshot.theme, false)], { type: "text/html" }),
         "text/plain": new Blob([snapshot.model.text], { type: "text/plain" }),
       })]);
-      notify("Rich text copied. The receiving app determines which styles are kept.");
+      notify("Formatted JSON copied.");
     }
   } catch (error) {
     console.error("JSON pastel export failed:", error);
@@ -1232,7 +1224,7 @@ document.addEventListener("drop", event => {
 });
 input.addEventListener("input", (event) => {
   fileLoader.cancel();
-  const loadedDocument = event.inputType === "insertFromPaste" && emptySource;
+  const loadedDocument = event.inputType === "insertFromPaste" && (emptySource || event.data === input.value);
   clearTimeout(formatTimer);
   // Small inputs update immediately; debounce larger documents without exposing a stale export.
   if (input.value.length < 30_000) update({ loadedDocument });
@@ -1563,6 +1555,7 @@ bindFoldActions(preview, (button, { fromAnotherLine }) => {
 themeToggle.addEventListener("click", () => {
   themeMode = themeMode === "dark" ? "light" : themeMode === "light" ? "system" : "dark";
   applyTheme();
+  saveSettings();
   notify(themeMode === "system" ? "Using your system theme." : themeMode === "dark" ? "Dark theme." : "Light theme.");
 });
 systemTheme.addEventListener("change", () => { if (themeMode === "system") applyTheme(); });
@@ -1870,10 +1863,11 @@ $("syntax-editor").addEventListener("click", (event) => {
 $("settings-theme").addEventListener("change", (event) => {
   themeMode = event.target.value;
   applyTheme();
+  saveSettings();
 });
 $("auto-minimize").addEventListener("change", (event) => {
   config.autoMinimize = event.target.checked;
-  updateConfigLink();
+  saveSettings();
 });
 for (const [id, key] of [["level-shadows", "levelShadows"], ["radial-gradients", "radialGradients"]]) {
   $(id).addEventListener("change", (event) => {
@@ -1885,15 +1879,14 @@ function loadConfiguration(value) {
   colorPicker.close();
   config = value;
   themeMode = config.themeMode;
-  maxLevel = config.maxLevel;
-  sourceHidden = config.sourceHidden;
-  collapsed.clear();
-  config.collapsed.forEach(([path, folded]) => collapsed.set(path, folded));
   renderSettings();
   applyTheme();
   applySourcePanelVisibility(workspaceFullscreen ? fullscreenSourceHidden : sourceHidden);
 }
-$("link-fullscreen").addEventListener("change", updateConfigLink);
+$("link-fullscreen").addEventListener("change", () => {
+  updateConfigLink();
+  if (!tourSnapshot) configStorage.write(configStorage.read()?.config ?? freshConfig(), $("link-fullscreen").checked);
+});
 let copyFeedbackTimer;
 function showCopyFeedback(copied) {
   for (const id of ["copy-config", "copy-config-footer"]) {
@@ -1912,47 +1905,23 @@ async function copyConfigurationLink() {
 $("copy-config").addEventListener("click", copyConfigurationLink);
 $("copy-config-footer").addEventListener("click", copyConfigurationLink);
 $("reset-settings").addEventListener("click", () => {
-  pendingView = null;
   $("link-fullscreen").checked = true;
   const reset = freshConfig();
-  reset.sourceHidden = sourceHidden;
+  reset.hierarchicalColors = config.hierarchicalColors;
   loadConfiguration(reset);
+  saveSettings(true);
   notify("Settings reset.");
 });
 
 function openConfigLink() {
   previewFade.cancel();
-  // Loading calls rendering helpers; do not save intermediate/default states.
-  configurationReady = false;
-  const url = new URL(location.href);
-  const fragment = new URLSearchParams(url.hash.slice(1));
-  const token = fragment.get("config");
-  const saved = token === null ? configStorage.read() : null;
-  let linked = saved?.config ?? freshConfig();
-  let invalid = false;
-  try {
-    if (token !== null) linked = decodeConfig(token);
-  } catch {
-    invalid = true;
-  }
-  const fullscreen = url.searchParams.get("fullscreen") === "1";
-  graphic = token === null || invalid || fragment.get("view") !== "text";
-  // New configurations default to full-screen links; existing links keep their choice.
-  $("link-fullscreen").checked = token === null && !url.searchParams.has("fullscreen")
-    ? saved?.linkFullscreen ?? true : fullscreen;
-  // Older links and saved views could fold the root, which no longer has a toggle.
-  linked.collapsed = linked.collapsed.filter(([path]) => path !== "0");
-  // Start on the welcome screen even when the previous session left Source open.
-  // Only an explicit link can request a particular panel state on import.
-  pendingView = !tree && (linked.collapsed.length || (token !== null && !invalid))
-    ? { collapsed: linked.collapsed, ...(token !== null && { sourceHidden: linked.sourceHidden }) } : null;
-  loadConfiguration(emptySource ? { ...linked, sourceHidden: true, collapsed: [] } : linked);
-  setWorkspaceFullscreen(fullscreen);
-  if (fullscreen && emptySource) setSourceHidden(true);
-  configurationReady = true;
-  // A broken shared link must not erase the last valid local preferences.
-  if (!invalid) updateConfigLink();
-  if (invalid) notify("Invalid configuration link. Default settings loaded.", true);
+  const linked = resolveConfigLink(new URL(location.href), configStorage);
+  graphic = linked.graphic;
+  $("link-fullscreen").checked = linked.linkFullscreen;
+  activeSettingsCode = encodeConfig(linked.config);
+  loadConfiguration(linked.config);
+  setWorkspaceFullscreen(linked.fullscreen);
+  if (linked.invalid) notify("Invalid configuration link. Default settings loaded.", true);
 }
 
 const tourDialog = $("guided-tour");
@@ -1973,7 +1942,6 @@ let guideFrame;
 const tourScroll = $("preview-scroll");
 const tourPreviewFrame = tourScroll.closest(".preview-frame");
 let tourRing;
-let tourFrame;
 let tourNoteAnimation;
 const tourSteps = [...tourNote.querySelectorAll("[data-tour-step]")];
 // The closing message follows the numbered steps.
@@ -2047,8 +2015,8 @@ function tourSampleTree(step, height) {
   const depth = step === "depth";
   const effects = step === "effects";
   const rows = effects || (!depth && available >= 300) ? 3 : 2;
-  const groupHeight = rows * (config.lineHeight + 2) + (effects ? 4 : 2);
-  const capacity = (available - 4) / groupHeight;
+  const groupHeight = rows * (config.lineHeight + 2) + (depth ? 6 : effects ? 4 : 2);
+  const capacity = (available - (depth ? 6 : 4)) / groupHeight;
   // Leave the text at its natural line height as the Display demo zooms in.
   let groups = Math.max(2, step === "display" ? Math.round(capacity) : Math.floor(capacity));
   // With three branches and four colors, Hybrid and Interpolated coincide.
@@ -2058,9 +2026,7 @@ function tourSampleTree(step, height) {
     const station = stations[i] ?? `S${i + 1}`;
     const point = { x: 12 + i * 7, y: 38 - i * 3 };
     if (depth) {
-      const first = fr ? "départ" : "start";
-      const last = fr ? "arrivée" : "end";
-      data[i === 0 ? first : i === groups - 1 ? last : station] = point;
+      data[station] = { GPS: { position: point } };
     } else if (effects) {
       data[station] = { point, [fr ? "durée" : "time"]: 25 + i * 5 };
     } else if (step === "palette") {
@@ -2074,7 +2040,7 @@ function tourSampleTree(step, height) {
       if (rows === 3) data[station][fr ? "canal" : "channel"] = `V${i + 1}`;
     }
   }
-  if (depth) return parseJson(JSON.stringify({ [fr ? "vol" : "flight"]: { route: data } }));
+  if (depth) return parseJson(JSON.stringify({ [fr ? "vol" : "flight"]: { plan: { [fr ? "étapes" : "stops"]: data } } }));
   if (effects) return parseJson(JSON.stringify({ [fr ? "vol" : "flight"]: { [fr ? "étapes" : "stops"]: data } }));
   return parseJson(JSON.stringify(data));
 }
@@ -2123,13 +2089,13 @@ function layoutTour() {
   if (card) {
     // On wide screens the note sits under the controls, leaving the full viewer free.
     if (sample) {
-      const minPreview = { palette: 104, depth: 112, effects: 142, display: 116, syntax: 116 }[step];
+      const minPreview = { palette: 104, depth: 122, effects: 142, display: 116, syntax: 116 }[step];
       const cardHeight = Math.min(card.offsetHeight, Math.max(76, stackedHeight - minPreview - 18));
       const paneHeight = mobile ? cardHeight + 56 + 18 : stackedHeight;
       $("workspace").style.setProperty("--tour-height", `${paneHeight}px`);
       if (mobile) tourPreview.style.height = `${Math.max(minPreview, stackedHeight - cardHeight - 18)}px`;
     }
-    const focus = { depth: $("brightnessStart"), display: $("fontSize"), effects: $("shadowBlur") }[step];
+    const focus = step === "display" ? $("fontSize") : card.querySelector(".number-field.tour-focus");
     const center = focus?.offsetHeight && card.offsetHeight > pane.clientHeight;
     const rect = (center ? focus : card).getBoundingClientRect();
     const offset = Math.max(sample && !mobile ? 0 : 8, (pane.clientHeight - rect.height) / 2);
@@ -2198,7 +2164,6 @@ function layoutTour() {
 function clearTourDemo() {
   for (const timer of tourTimers) clearTimeout(timer);
   tourTimers.clear();
-  cancelAnimationFrame(tourFrame);
   cancelAnimationFrame(guideFrame);
   guideStops.length = 0;
   clearPaletteDrag();
@@ -2218,8 +2183,8 @@ function clearTourDemo() {
 }
 
 // Resolve each target again as the panel slides, rows fold or a control is redrawn.
-function guideAt(time, target, action, gesture = "tap") {
-  guideStops.push({ time, target, action, gesture });
+function guideAt(time, target, action, gesture = "tap", onFrame) {
+  guideStops.push({ time, target, action, gesture, onFrame });
 }
 
 function playGuide() {
@@ -2230,19 +2195,35 @@ function playGuide() {
   let origin;
   let position;
 
-  function center(stop) {
+  function center(stop, approaching = false) {
     const element = typeof stop.target === "string" ? document.querySelector(stop.target) : stop.target();
     if (!element?.getClientRects().length) return null;
+    const control = approaching && element.closest(".effect-setting, .dual-range");
+    if (control) {
+      // Keep the label, value and thumb together on short screens.
+      const pane = $("settings");
+      const view = pane.getBoundingClientRect();
+      const box = control.getBoundingClientRect();
+      const top = control.matches(".dual-range") ? box.top - 36 : box.top;
+      const delta = Math.max(0, box.bottom + 12 - view.bottom) + Math.min(0, top - 8 - view.top);
+      if (delta) pane.scrollBy({ top: delta, behavior: "smooth" });
+    }
     const rect = element.getBoundingClientRect();
+    if (element.matches(".effect-range")) {
+      // The centre of the 14px native thumb stops short of the track edges.
+      const ratio = (element.valueAsNumber - Number(element.min)) / (element.max - element.min);
+      return { x: rect.left + 7 + (rect.width - 14) * ratio, y: rect.top + rect.height / 2 };
+    }
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
   }
 
   function tick(now) {
     const time = now - start;
+    previous?.onFrame?.(time - previous.time);
     const next = guideStops[index];
     const travel = next && Math.min(540, next.time - (previous?.time ?? 0) - 160);
     const moving = next && time >= next.time - travel;
-    const destination = moving && center(next);
+    const destination = moving && center(next, !origin);
     if (destination) {
       // Start close to the first target. Subsequent trips begin at the last
       // visible position, even when the previous element has been removed.
@@ -2409,6 +2390,100 @@ function demonstratePalette() {
   }, "hover");
 }
 
+function updateTourProgress(label = t(tourSteps[tourStep].dataset.chapter)) {
+  $("tour-progress").textContent = `${tourStep + 1} / ${tourEndIndex} · ${label}`;
+}
+
+function demonstrateSliders(step) {
+  // Only repaint the sample. Rebuilding the viewer would interrupt the drag.
+  let rendered;
+  let rows;
+  let grids;
+  function repaint(key) {
+    if (rendered !== model) {
+      // Resizing the tour can replace the sample and all its rows.
+      rendered = model;
+      grids = preview.querySelectorAll(".graphic-grid");
+      rows = [...preview.querySelectorAll(".graphic-block[data-json-path]")].map(block => ({
+        block, index: model.lines.findIndex(line => line.path === block.dataset.jsonPath),
+      }));
+    }
+    if (key === "shadowIntensity" || key === "shadowBlur") {
+      const shadow = graphicShadow(config);
+      for (const grid of grids) grid.style.boxShadow = shadow;
+    } else {
+      const frame = formatTree(tree, theme, { config, graphic: true });
+      for (const { block, index } of rows) paintGraphicBlock(block, frame.lines[index], frame);
+    }
+  }
+
+  function sweep(time, name, extreme, endpoint) {
+    const key = name + (endpoint ?? "");
+    const initial = config[key];
+    const field = $(key).closest(".number-field");
+    const handle = endpoint
+      ? document.querySelector(`[data-intensity-range="${name}"] .${endpoint.toLowerCase()}`)
+      : document.querySelector(`[data-effect-range="${name}"]`);
+    function drag(at, from, to) {
+      let finished = false;
+      guideAt(at, () => handle, () => {
+        if (from !== initial) return;
+        field.classList.add("tour-focus");
+        if (endpoint) {
+          const level = endpoint === "Start" ? t("root") : `${t("level")} ${tree.height}`;
+          updateTourProgress(`${t(endpoint)} (${level})`);
+        }
+      }, "drag", elapsed => {
+        if (finished) return;
+        const progress = Math.min(1, elapsed / 800);
+        finished = progress === 1;
+        if (finished && to === initial) {
+          field.classList.remove("tour-focus");
+          if (key === "transparencyEnd") updateTourProgress();
+        }
+        const amount = (1 - Math.cos(progress * Math.PI)) / 2;
+        const value = Math.round(from + (to - from) * amount);
+        if (value === config[key]) return;
+        config[key] = value;
+        if (endpoint) {
+          $(key).value = value;
+          updateIntensityRanges();
+        } else updateEffectControls();
+        repaint(key);
+      });
+    }
+    drag(time, initial, extreme);
+    drag(time + 1400, extreme, initial);
+  }
+
+  if (step === "depth") {
+    // Compare the same gesture at opposite ends of the seven-level tree.
+    for (const [i, name] of ["saturation", "brightness", "transparency"].entries()) {
+      const time = 950 + i * 6400;
+      const extreme = name === "brightness" ? 250 : 0;
+      sweep(time, name, extreme, "Start");
+      sweep(time + 3050, name, extreme, "End");
+    }
+    return;
+  }
+
+  function toggle(time, id, key, enabled) {
+    guideAt(time, `#${id}`, () => {
+      config[key] = enabled;
+      $(id).checked = enabled;
+      updateEffectControls();
+      render();
+    });
+  }
+  toggle(950, "level-shadows", "levelShadows", false);
+  toggle(2250, "level-shadows", "levelShadows", true);
+  sweep(3400, "shadowIntensity", 15);
+  sweep(6800, "shadowBlur", 1);
+  toggle(10200, "radial-gradients", "radialGradients", true);
+  sweep(11400, "gradientIntensity", 0);
+  toggle(14800, "radial-gradients", "radialGradients", false);
+}
+
 // Both ends of every comparison use the editor's renderer and the same branch.
 function demonstrateSetting(step) {
   const original = config;
@@ -2416,14 +2491,7 @@ function demonstrateSetting(step) {
   let control;
   let second;
   let intermediate;
-  if (step === "effects") {
-    // Compare each effect against the same shadow-only view.
-    guideAt(1300, "#level-shadows", () => compare({ ...original, levelShadows: false }));
-    guideAt(2800, "#level-shadows", () => compare(original));
-    guideAt(4400, "#radial-gradients", () => compare({ ...original, radialGradients: true }));
-    guideAt(6000, "#radial-gradients", () => compare(original));
-    return;
-  } else if (step === "display") {
+  if (step === "display") {
     sample.fontSize = 19;
     control = "#fontSize";
     intermediate = structuredClone(sample);
@@ -2435,35 +2503,6 @@ function demonstrateSetting(step) {
     intermediate = structuredClone(sample);
     sample.syntax[theme].number = theme === "dark" ? "#FF99E4" : "#A31364";
     second = '[data-syntax-type="number"]';
-  } else if (step === "depth") {
-    const handle = document.querySelector('[data-intensity-range="brightness"] .start');
-    function slide(from, to) {
-      // Repaint just the visible rows while dragging, with no DOM rebuild.
-      let rendered;
-      let rows;
-      const start = performance.now();
-      function tick(now) {
-        // A resize can change the number of stops and replace every row.
-        if (rendered !== model) {
-          rendered = model;
-          rows = [...preview.querySelectorAll(".graphic-block[data-json-path]")].map(block => ({
-            block, index: model.lines.findIndex(line => line.path === block.dataset.jsonPath),
-          }));
-        }
-        const progress = Math.min(1, (now - start) / 1000);
-        const amount = (1 - Math.cos(progress * Math.PI)) / 2;
-        config.brightnessStart = Math.round(from + (to - from) * amount);
-        $("brightnessStart").value = config.brightnessStart;
-        updateIntensityRanges();
-        const frame = formatTree(tree, theme, { config, graphic: true });
-        for (const { block, index } of rows) paintGraphicBlock(block, frame.lines[index], frame);
-        if (progress < 1) tourFrame = requestAnimationFrame(tick);
-      }
-      tourFrame = requestAnimationFrame(tick);
-    }
-    guideAt(1000, () => handle, () => slide(50, 250), "drag");
-    guideAt(3500, () => handle, () => slide(250, 50), "drag");
-    return;
   }
   function compare(next) {
     config = next;
@@ -2517,6 +2556,7 @@ function demonstrateStep(step) {
   } else if (step === "levels") demonstrateDepth();
   else if (step === "search") demonstrateSearch();
   else if (step === "palette") demonstratePalette();
+  else if (step === "depth" || step === "effects") demonstrateSliders(step);
   else if (document.body.classList.contains("tour-sample")) demonstrateSetting(step);
   else if (step === "export") {
     menu.hidden = false;
@@ -2531,6 +2571,7 @@ function demonstrateStep(step) {
 }
 
 function prepareTourStep(step) {
+  updateTourProgress();
   const card = tourCards[step];
   const sample = Boolean(card && step !== "share");
   document.body.classList.toggle("tour-sample", sample);
@@ -2554,11 +2595,10 @@ function prepareTourStep(step) {
       config.syntax[theme].number = theme === "dark" ? "#83FFE4" : "#036452";
     }
     if (step === "depth") {
-      // Keep hue and saturation constant to isolate the effect of brightness.
-      config.palette = ["#8ABFF4"];
-      config.saturationEnd = config.saturationStart;
-      config.brightnessStart = 50;
-      config.brightnessEnd = 150;
+      // Start both ends alike, so only the moving handle alters the hierarchy.
+      config.palette = ["#78B8FA"];
+      config.saturationStart = config.saturationEnd = theme === "dark" ? 150 : 100;
+      config.brightnessStart = config.brightnessEnd = theme === "dark" ? 145 : 100;
       config.fontSize = 12;
       config.lineHeight = 19;
     }
@@ -2606,7 +2646,7 @@ function showTourStep(index) {
   const copy = tourSteps[index].querySelector("p");
   tourDialog.setAttribute("aria-labelledby", title.id);
   tourDialog.setAttribute("aria-describedby", copy.id);
-  const { tourStep: step, chapter } = tourSteps[index].dataset;
+  const { tourStep: step } = tourSteps[index].dataset;
   $("tour-previous").hidden = index === 0;
   document.body.dataset.tour = step;
   if (step === "end") {
@@ -2616,7 +2656,6 @@ function showTourStep(index) {
     $("tour-next").textContent = t(tourSnapshot.emptySource ? "Get started" : "Back to my JSON");
     $("tour-repeat").hidden = true;
   } else {
-    $("tour-progress").textContent = `${index + 1} / ${tourEndIndex} · ${t(chapter)}`;
     $("tour-next").textContent = t("Next");
     prepareTourStep(step);
   }
@@ -2647,7 +2686,7 @@ function finishTour() {
   tourPreview.style.maxHeight = "";
   delete document.body.dataset.tour;
   tourDialog.close();
-  ({ config, graphic, maxLevel, collapsed, tree, emptySource, pendingView,
+  ({ config, graphic, maxLevel, collapsed, tree, emptySource,
     previousQuery, searchFolds, searchDepth, searchMatches, searchIndex } = snapshot);
   lineSearch.value = snapshot.query;
   updateSearchControl();
@@ -2689,7 +2728,7 @@ function startTour() {
   updateSize(example);
   tourSnapshot = {
     example: parseJson(example),
-    config, graphic, maxLevel, collapsed, tree, emptySource, pendingView,
+    config, graphic, maxLevel, collapsed, tree, emptySource,
     previousQuery, searchFolds, searchDepth, searchMatches, searchIndex,
     query: lineSearch.value,
     scrollX: window.scrollX,
@@ -2702,7 +2741,6 @@ function startTour() {
     previewScroll: $("preview-scroll").scrollTop,
     previewScrollLeft: $("preview-scroll").scrollLeft,
   };
-  pendingView = null;
   collapsed = new Map();
   searchFolds = new Map();
   searchDepth = null;

@@ -179,12 +179,6 @@ export function validateConfig(value) {
   return config;
 }
 
-function checksum(text) {
-  let hash = 2166136261;
-  for (const byte of new TextEncoder().encode(text)) hash = Math.imul(hash ^ byte, 16777619) >>> 0;
-  return hash.toString(16).padStart(8, "0");
-}
-
 // JP8 is a frozen wire format: field order, widths, enums and defaults must not
 // change. Introduce a new code version when adding settings to this schema.
 const JP8_DEFAULTS = structuredClone(JP7_DEFAULTS);
@@ -258,47 +252,6 @@ class ConfigBitsReader {
   }
 }
 
-function encodeCompact(config, fields = JP8_FIELDS, defaults = JP8_DEFAULTS) {
-  const bits = new ConfigBitsWriter();
-  const changed = fields.map(([key]) => config[key] !== defaults[key]);
-  const sparseCost = fields.length + fields.reduce((sum, [, width], i) => sum + (changed[i] ? width : 0), 0);
-  const sparse = sparseCost < fields.reduce((sum, [, width]) => sum + width, 0);
-  bits.write(Number(sparse), 1);
-  fields.forEach(([key, width, values], i) => {
-    if (sparse) bits.write(Number(changed[i]), 1);
-    if (!sparse || changed[i]) bits.write(Array.isArray(values) ? values.indexOf(config[key]) : config[key] - values, width);
-  });
-  const customPalette = JSON.stringify(config.palette) !== JSON.stringify(JP8_DEFAULTS.palette);
-  bits.write(Number(customPalette), 1);
-  if (customPalette) {
-    bits.write(config.palette.length - 1, 5);
-    for (const hex of config.palette) bits.write(parseInt(hex.slice(1), 16), 24);
-  }
-  const customSyntax = JP8_SYNTAX.some(([theme, type]) => config.syntax[theme][type] !== JP8_DEFAULTS.syntax[theme][type]);
-  bits.write(Number(customSyntax), 1);
-  if (customSyntax) for (const [theme, type] of JP8_SYNTAX) {
-    const changed = config.syntax[theme][type] !== JP8_DEFAULTS.syntax[theme][type];
-    bits.write(Number(changed), 1);
-    if (changed) bits.write(parseInt(config.syntax[theme][type].slice(1), 16), 24);
-  }
-  bits.write(Number(config.collapsed.length > 0), 1);
-  if (config.collapsed.length) {
-    bits.write(config.collapsed.length, 15);
-    let previous = [];
-    for (const [path, folded] of config.collapsed) {
-      const parts = path.split(".").slice(1).map(Number);
-      let shared = 0;
-      while (shared < parts.length && shared < previous.length && parts[shared] === previous[shared]) shared++;
-      bits.write(shared, 7);
-      bits.write(parts.length - shared, 7);
-      for (const part of parts.slice(shared)) bits.write(part, 17);
-      bits.write(Number(folded), 1);
-      previous = parts;
-    }
-  }
-  return bits.finish();
-}
-
 function decodeCompact(payload, fields = JP8_FIELDS, defaults = JP8_DEFAULTS) {
   const bits = new ConfigBitsReader(payload);
   const config = structuredClone(defaults);
@@ -349,29 +302,108 @@ function restoreOverrides(defaults, changes) {
   return defaults;
 }
 
+// Compact format A. Freeze the baseline independently of future editor defaults.
+// The first character holds the version (3 high bits) and three presence flags.
+// A alone explicitly selects defaults even if the recipient has saved settings.
+const A_DEFAULTS = { ...structuredClone(JP14_DEFAULTS), levelShadows: true, radialGradients: true,
+  shadowIntensity: 50, gradientIntensity: 80, shadowBlur: 16 };
+const A_FIELDS = JP14_FIELDS.filter(([key]) =>
+  !["hierarchicalColors", "neutralSingleLevels", "sourceHidden", "maxLevel"].includes(key));
+
 export function encodeConfig(value) {
   const config = validateConfig(value);
-  config.collapsed.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-  const effects = config.levelShadows || config.radialGradients;
-  const intensities = config.shadowIntensity !== 100 || config.gradientIntensity !== 100;
-  const blur = config.shadowBlur !== 6;
-  const smallRadius = config.cornerRadius < 2;
-  const disabledDepth = !config.saturationEnabled || !config.brightnessEnabled || !config.transparencyEnabled;
-  const hybrid = config.paletteMode === "hybrid";
-  const version = hybrid ? "JP14" : disabledDepth ? "JP13" : smallRadius ? "JP12" : blur ? "JP11" : intensities ? "JP10" : effects ? "JP9" : "JP8";
-  const payload = hybrid ? encodeCompact(config, JP14_FIELDS, JP14_DEFAULTS)
-    : disabledDepth ? encodeCompact(config, JP13_FIELDS, JP13_DEFAULTS)
-    : smallRadius ? encodeCompact(config, JP12_FIELDS, JP12_DEFAULTS)
-    : blur ? encodeCompact(config, JP11_FIELDS, JP11_DEFAULTS)
-    : intensities ? encodeCompact(config, JP10_FIELDS, JP10_DEFAULTS)
-    : effects ? encodeCompact(config, JP9_FIELDS, JP9_DEFAULTS) : encodeCompact(config);
-  return `${version}.${payload}.${checksum(version + "." + payload)}`;
+  const bits = new ConfigBitsWriter();
+  const changed = A_FIELDS.filter(([key]) => config[key] !== A_DEFAULTS[key]);
+  const palette = config.palette;
+  const customPalette = palette.length !== A_DEFAULTS.palette.length ||
+    palette.some((hex, i) => hex !== A_DEFAULTS.palette[i]);
+  const customSyntax = JP8_SYNTAX.some(([theme, key]) => config.syntax[theme][key] !== A_DEFAULTS.syntax[theme][key]);
+  bits.write(0, 3);
+  bits.write(Number(changed.length > 0), 1);
+  bits.write(Number(customPalette), 1);
+  bits.write(Number(customSyntax), 1);
+  if (changed.length) {
+    // Up to four field indices cost less than a bit per setting.
+    const indexed = changed.length <= 4;
+    bits.write(indexed ? changed.length : 0, 3);
+    if (indexed) {
+      for (const field of changed) bits.write(A_FIELDS.indexOf(field), 5);
+    } else {
+      for (const field of A_FIELDS) bits.write(Number(changed.includes(field)), 1);
+    }
+    for (const [key, width, values] of changed) {
+      // Changed booleans can only have one possible value.
+      if (width > 1) bits.write(Array.isArray(values) ? values.indexOf(config[key]) : config[key] - values, width);
+    }
+  }
+  if (customPalette) {
+    bits.write(palette.length - 1, 5);
+    palette.forEach((hex, i) => {
+      if (i < A_DEFAULTS.palette.length) bits.write(Number(hex !== A_DEFAULTS.palette[i]), 1);
+      if (hex !== A_DEFAULTS.palette[i]) bits.write(parseInt(hex.slice(1), 16), 24);
+    });
+  }
+  if (customSyntax) for (const [theme, key] of JP8_SYNTAX) {
+    const hex = config.syntax[theme][key];
+    const different = hex !== A_DEFAULTS.syntax[theme][key];
+    bits.write(Number(different), 1);
+    if (different) bits.write(parseInt(hex.slice(1), 16), 24);
+  }
+  return bits.finish();
 }
 
-export function decodeConfig(token) {
-  if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Configuration code is too long or invalid.");
-  const match = /^JP(14|13|12|11|10|[1-9])\.([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/.exec(token.trim());
-  if (!match || checksum((Number(match[1]) >= 8 ? `JP${match[1]}.` : "") + match[2]) !== match[3]) throw new Error("Invalid or incomplete configuration code.");
+function decodePreferences(token) {
+  if (token.length > 180 || !/^[A-H][A-Za-z0-9_-]*$/.test(token)) throw new Error("Invalid configuration code.");
+  const bits = new ConfigBitsReader(token);
+  const config = structuredClone(A_DEFAULTS);
+  bits.read(3);
+  const fields = bits.read(1), palette = bits.read(1), syntax = bits.read(1);
+  if (fields) {
+    const count = bits.read(3);
+    const changed = count ? Array.from({ length: count }, () => A_FIELDS[bits.read(5)])
+      : A_FIELDS.filter(() => bits.read(1));
+    for (const field of changed) {
+      if (!field) throw new Error("Invalid setting index.");
+      const [key, width, values] = field;
+      if (width === 1) config[key] = !A_DEFAULTS[key];
+      else {
+        const value = bits.read(width);
+        config[key] = Array.isArray(values) ? values[value] : value + values;
+      }
+    }
+  }
+  const color = () => "#" + bits.read(24).toString(16).padStart(6, "0").toUpperCase();
+  if (palette) {
+    const length = bits.read(5) + 1;
+    if (length > 24) throw new Error("Invalid palette size.");
+    config.palette = Array.from({ length }, (_, i) =>
+      i >= A_DEFAULTS.palette.length || bits.read(1) ? color() : A_DEFAULTS.palette[i]);
+  }
+  if (syntax) for (const [theme, key] of JP8_SYNTAX) {
+    if (bits.read(1)) config.syntax[theme][key] = color();
+  }
+  bits.finish();
+  // Reject duplicate fields, noncanonical values and silent legacy migrations.
+  if (encodeConfig(config) !== token) throw new Error("Invalid configuration code.");
+  return config;
+}
+
+export function decodeConfig(token, { legacyText = false } = {}) {
+  if (typeof token !== "string" || token.length > 20_000_000) throw new Error("Invalid configuration code.");
+  if (!token.startsWith("JP")) return decodePreferences(token);
+  const config = decodeLegacy(token);
+  // Only an explicit old &view=text needs the old colored/raw flag.
+  if (!legacyText) config.hierarchicalColors = true;
+  config.maxLevel = null;
+  config.collapsed = [];
+  config.sourceHidden = false;
+  return config;
+}
+
+function decodeLegacy(token) {
+  // Published links may contain a trailing checksum. Only the payload matters.
+  const match = /^JP(14|13|12|11|10|[1-9])\.([A-Za-z0-9_-]+)(?:\.[^.\s]*)?$/.exec(token);
+  if (!match) throw new Error("Invalid or incomplete configuration code.");
   if (match[1] === "14") return decodeCompact(match[2], JP14_FIELDS, JP14_DEFAULTS);
   if (match[1] === "13") return decodeCompact(match[2], JP13_FIELDS, JP13_DEFAULTS);
   if (match[1] === "12") return decodeCompact(match[2], JP12_FIELDS, JP12_DEFAULTS);
