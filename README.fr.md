@@ -6,7 +6,7 @@
 
 Un outil web pour lire, explorer et partager du JSON avec des couleurs pastel qui révèlent sa structure. Sans installation ni compte : le traitement du JSON se fait dans votre navigateur.
 
-**[Essayer JSON pastel](https://jsonpastel.net/?lang=fr)** · [Guide détaillé](docs/GUIDE.fr.md) · [Contribuer](CONTRIBUTING.fr.md) · [À propos](https://jsonpastel.net/about.html?lang=fr)
+**[Essayer JSON pastel](https://jsonpastel.net/fr/)** · [Guide détaillé](docs/GUIDE.fr.md) · [Contribuer](CONTRIBUTING.fr.md) · [À propos](https://jsonpastel.net/fr/about.html)
 
 Par défaut, l’interface s’ouvre en français si la langue principale du navigateur est le français, et en anglais dans tous les autres cas. Le sélecteur **EN / FR** de l’en-tête permet de changer de langue. Le lien de configuration reprend la langue choisie explicitement.
 
@@ -75,7 +75,13 @@ Voir le [guide détaillé](docs/GUIDE.fr.md) pour le fonctionnement complet.
 
 ## Publication sur GitHub Pages
 
+Après une modification de `index.html`, `about.html` ou `language.mjs`, lancez `node build-seo.mjs` puis `node --test`. Le script met à jour les blocs SEO, génère les pages statiques de `fr/`, le plan du site et `robots.txt`. Incluez les fichiers générés dans la publication. Les deux images de partage `social.png` et `social.fr.png` sont des fichiers statiques de 1 200 × 630 pixels.
+
 Le fichier `CNAME` définit le domaine de production `jsonpastel.net`. Dans Cloudflare Web Analytics → Manage site, le nom d’hôte doit correspondre à ce domaine.
+
+Le destinataire de « Contact et suggestions » se configure dans Formspree. Laissez le champ e-mail facultatif dans les règles du service. Si vous changez de formulaire, mettez à jour l’identifiant public `formId` dans [contact.mjs](contact.mjs) et l’URL autorisée par `connect-src` dans `index.html` et `about.html`. Seul le site officiel en HTTPS peut envoyer un message. En local, le formulaire vérifie la saisie sans aucun envoi.
+
+Lors de l’envoi, Formspree reçoit le sujet, le message et les coordonnées éventuellement saisies. Le formulaire comprend un champ antispam invisible. Il ne joint ni le document JSON ni les paramètres de l’éditeur.
 
 Le site est publié depuis **Settings → Pages → Deploy from a branch → main → / (root)**. Le fichier `.nojekyll` permet de servir directement les fichiers statiques, sans compilation. Le serveur Node.js est réservé à l’usage local.
 

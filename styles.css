@@ -778,6 +778,43 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
 .site-footer .coffee-link > span { margin: 0; }
 .site-footer nav { align-items: center; }
 .workspace-fullscreen .site-footer { display: none; }
+.contact-link { padding: 0; border: 0; background: none; font: inherit; text-underline-offset: 4px; }
+.contact-link:hover { color: var(--text); text-decoration: underline; }
+.about-links .contact-link { color: var(--accent-ink); text-decoration: underline; }
+body:has(.contact-dialog[open]) { overflow: hidden; }
+.contact-dialog {
+  width: min(506px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 32px);
+  padding: clamp(18px, 4vw, 28px); overscroll-behavior: contain;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+  color: var(--text); box-shadow: var(--shadow);
+}
+.contact-dialog::backdrop { background: #08091099; }
+.contact-header { display: flex; align-items: center; gap: 14px; }
+.contact-header h2 { margin: 0; font-size: clamp(17px, 4vw, 21px); font-weight: 600; letter-spacing: -.5px; }
+.contact-header button { margin-left: auto; flex-shrink: 0; }
+.contact-dialog fieldset { display: grid; min-width: 0; gap: 18px; padding: 0; border: 0; margin: 22px 0 0; }
+.contact-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.contact-dialog label { display: grid; min-width: 0; gap: 7px; font-size: 13px; font-weight: 500; }
+.contact-dialog label [aria-hidden] { color: var(--accent-ink); }
+.contact-dialog :is(input, select, textarea) {
+  width: 100%; min-width: 0; min-height: 42px; padding: 10px 12px; color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--source);
+  font: inherit; font-size: 14px; line-height: 1.45; font-weight: 400;
+}
+.contact-dialog textarea { height: auto; min-height: 95px; resize: vertical; }
+.contact-dialog textarea::placeholder, .contact-dialog select:invalid { color: var(--muted); opacity: 1; }
+.contact-dialog option { color: var(--text); }
+.contact-dialog p { margin: 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.contact-dialog .primary { justify-self: end; min-width: 118px; min-height: 42px; }
+.contact-dialog fieldset:disabled .primary { cursor: progress; opacity: .6; }
+.contact-dialog .contact-status:not(:empty) { margin-top: 16px; color: var(--green); font-size: 14px; }
+.contact-dialog .contact-status.failed { color: var(--error); }
+@media (max-width: 520px) {
+  .contact-dialog fieldset { gap: 14px; margin-top: 14px; }
+  .contact-details { grid-template-columns: 1fr; }
+  .contact-dialog :is(input, select, textarea) { font-size: 16px; }
+  .contact-dialog .primary { justify-self: stretch; }
+}
 #tour-replay { flex-shrink: 0; font-size: 16px; }
 html:has(.guided-tour[open]) { overflow: hidden; }
 .tour-active { padding-bottom: 75vh; }

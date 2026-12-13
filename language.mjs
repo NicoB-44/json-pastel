@@ -1,5 +1,5 @@
 // English source strings map to their French translations.
-const french = {
+export const french = {
   "Copy this object": "Copier cet objet",
   "Copy this array": "Copier ce tableau",
   "Copy this property": "Copier cette propriété",
@@ -46,8 +46,9 @@ const french = {
   "Shadows follow continuous levels. Gradients blend toward the next color at the bottom right of each element.": "Les ombres suivent les niveaux continus. Les dégradés tendent vers la couleur suivante en bas à droite de chaque élément.",
   "Outer shadows by level": "Ombres extérieures par niveau",
   "Radial color gradients": "Dégradés radiaux de couleur",
-  "A local tool for reading JSON with pastel colors that reveal its structure. Export as PNG or rich HTML.": "Un outil local pour rendre votre JSON lisible avec des nuances pastel hiérarchiques. Exportez en PNG ou en HTML enrichi.",
-  "JSON pastel — See the structure in color.": "JSON pastel — La structure prend couleur.",
+  "JSON Pastel — Free JSON Viewer & Formatter": "JSON Pastel — Visualiseur et formateur JSON gratuit",
+  "Format JSON, explore color-coded branches and search nested data in your browser. Export PNG, HTML or JSON. Your document stays on your device.": "Formatez et explorez vos données JSON en couleur dans votre navigateur. Exportez en PNG, HTML ou JSON. Votre document reste sur votre appareil.",
+  "JSON Pastel showing a JSON document with color-coded branches": "JSON Pastel affiche les branches d’un document JSON en couleur",
   "JSON pastel home": "JSON pastel, accueil",
   "Your JSON stays in your browser": "Votre JSON reste dans votre navigateur",
   "Exit tour": "Quitter le tour",
@@ -100,7 +101,7 @@ const french = {
   "PNG and HTML use the active preview mode and include the entire document.": "Les exports PNG et HTML reprennent le mode d’affichage actif et incluent tout le document.",
   "Your JSON.": "Votre JSON.",
   "A little clearer.": "Un peu plus clair.",
-  "Paste your JSON. See it formatted, with a shade for every branch.": "Collez. C’est formaté. Chaque branche trouve sa nuance.",
+  "Format and explore JSON in your browser. Each branch has its own color.": "Formatez et explorez votre JSON. Chaque branche a sa couleur.",
   "Endless shades.": "Une infinité de nuances.",
   "JSON editor": "Éditeur JSON",
   "Hide JSON source": "Masquer Votre JSON",
@@ -242,20 +243,40 @@ const french = {
   "By": "Par",
   "Project links": "Liens du projet",
   "Source code": "Code source",
-  "Report an issue": "Signaler un problème",
+  "Contact & feedback": "Contact et suggestions",
+  "Name": "Nom",
+  "Email": "E-mail",
+  "Topic": "Sujet",
+  "Choose a topic": "Choisir un sujet",
+  "Report a bug": "Signaler un bug",
+  "Suggest an improvement": "Proposer une amélioration",
+  "Other": "Autre",
+  "Message": "Message",
+  "How can we help?": "Que souhaitez-vous nous dire ?",
+  "What did you do, what did you expect and what happened?": "Qu’avez-vous fait ? Quel résultat attendiez-vous et qu’avez-vous obtenu ?",
+  "Send message": "Envoyer",
+  "Close": "Fermer",
+  "Your JSON stays in the editor. Please leave sensitive data out of your message.": "Votre JSON reste dans l’éditeur. Évitez les données sensibles dans votre message.",
+  "Formspree processes your message and contact details so we can reply.": "Formspree traite votre message et vos coordonnées pour nous permettre de vous répondre.",
+  "Local preview. No message will be sent.": "Aperçu local. Aucun message ne sera envoyé.",
+  "Check message": "Vérifier le message",
+  "Message ready. Nothing was sent.": "Message prêt. Aucun envoi effectué.",
+  "Please enter a message.": "Veuillez saisir un message.",
+  "Message sent. Thank you!": "Message envoyé. Merci !",
+  "Delivery unconfirmed. Your message is still here. Please try again later.": "Envoi non confirmé. Votre message est conservé ici. Réessayez plus tard.",
   "About (new tab)": "À propos (nouvel onglet)",
   "About": "À propos",
   "Buy me a coffee": "M’offrir un café",
   "Buy me a coffee on Buy Me a Coffee (new tab)": "M’offrir un café sur Buy Me a Coffee (nouvel onglet)",
   "A little help, a little coffee.": "Un petit coup de pouce, un petit café.",
   "If JSON pastel makes your day a little easier, you can buy me a coffee. Thank you!": "Si JSON pastel vous simplifie un peu la vie, vous pouvez m’offrir un café. Merci !",
-  "JSON pastel by NicoB-44 makes JSON easier to read. Learn about the project, privacy and licensing.": "JSON pastel, par NicoB-44 : un outil pour rendre le JSON plus lisible. Découvrez le projet, sa confidentialité et sa licence.",
-  "About — JSON pastel": "À propos — JSON pastel",
+  "About JSON Pastel — Privacy, contributions and license": "À propos de JSON Pastel — Confidentialité, contributions et licence",
+  "Learn how JSON Pastel processes JSON locally, what analytics collects, how to contribute and when you need permission to use the software.": "Découvrez comment JSON Pastel traite vos fichiers en local, quelles données d’audience sont collectées et comment contribuer au projet ou utiliser le logiciel.",
   "Open the editor": "Ouvrir l’outil",
   "About the project": "À propos du projet",
   "A little color.": "Un peu de couleur.",
   "A lot more clarity.": "Beaucoup plus de clarté.",
-  "JSON pastel gives each branch of your JSON its own color so you can read the structure, explore the details and share a readable result.": "JSON pastel donne une couleur à chaque branche de votre JSON pour vous aider à lire sa structure, explorer ses détails et partager un résultat lisible.",
+  "JSON Pastel is a free JSON viewer and formatter. Follow nested objects and arrays by color, then export the result as a PNG image or a standalone HTML file.": "JSON Pastel permet de visualiser et de formater gratuitement du JSON. Suivez les objets et les tableaux imbriqués grâce aux couleurs, puis exportez le résultat en image PNG ou en fichier HTML autonome.",
   "Created by": "Un outil créé par",
   "Open it and get started. JSON processing runs in your browser.": "Simple à ouvrir. Le JSON est traité dans votre navigateur.",
   "01 / Your data": "01 / Vos données",
@@ -269,7 +290,7 @@ const french = {
   "GitHub Privacy Statement": "politique de confidentialité de GitHub",
   "02 / The project": "02 / Le projet",
   "Have an idea?": "Une idée pour l’améliorer ?",
-  "Found a bug or have a suggestion? Share your feedback on GitHub.": "Un problème, une suggestion ou une amélioration à proposer : le projet accueille vos retours sur GitHub.",
+  "Found a bug, have a suggestion or want to collaborate? Send a private message.": "Un bug, une suggestion ou une envie de collaborer ? Envoyez un message privé.",
   "Propose changes through a pull request. The maintainer decides which changes go into the official version.": "Les modifications se proposent par pull request. Leur intégration à la version officielle reste à la décision du mainteneur.",
   "Browse the code": "Explorer le code",
   "How to contribute": "Comment contribuer",
@@ -281,7 +302,7 @@ const french = {
   "Some integrations into a larger product with independent value are permitted. Refer to the license for the full terms.": "Certaines intégrations dans un produit plus large doté de sa propre valeur restent permises. Ce résumé ne remplace pas le texte de la licence.",
   "Read the full license": "Lire la licence complète",
   "Request permission": "Demander une autorisation",
-  "Requests on GitHub are public. Describe your intended use without sharing confidential information. Submitting a request does not grant permission.": "Les demandes sur GitHub sont publiques. Décrivez votre besoin sans partager d’informations confidentielles. Une demande ne vaut pas autorisation.",
+  "Describe your intended use without sharing confidential information. Submitting a request does not grant permission.": "Décrivez votre besoin sans partager d’informations confidentielles. Une demande ne vaut pas autorisation.",
   "Language": "Langue",
   "Clear search": "Effacer la recherche",
   "Previous result": "Résultat précédent",
@@ -413,8 +434,13 @@ export function t(source, values) {
   return values ? message.replace(/\{(\w+)\}/g, (_, key) => String(values[key])) : message;
 }
 
-export function localizedUrl(url) {
-  if (explicitLanguage) url.searchParams.set("lang", language);
+export function localizedUrl(url, choice = explicitLanguage ? language : null) {
+  // Keep the query convention for older installations hosted in a project folder.
+  const page = url.pathname.match(/^\/(?:fr\/)?(index\.html|about\.html)?$/);
+  if (page && choice) {
+    url.pathname = (choice === "fr" ? "/fr/" : "/") + (page[1] === "about.html" ? page[1] : "");
+  }
+  if (choice && !(page && choice === "fr")) url.searchParams.set("lang", choice);
   else url.searchParams.delete("lang");
   return url;
 }
@@ -426,39 +452,60 @@ export function resolveLanguage(requested, preferred, browserLanguage) {
 }
 
 export function setupLanguage(onChange = () => {}) {
+  const frenchPage = document.documentElement.lang === "fr";
+  // French pages already contain translated HTML. Recover the source keys once
+  // so changing language never needs to reload the user's document.
+  const english = frenchPage ? new Map(Object.entries(french).map(([en, fr]) => [fr, en])) : null;
   // Capture static copy once, before the editor inserts any document content.
   const bindings = [];
   function bind(source, write) {
-    const key = source.trim();
-    if (Object.hasOwn(french, key)) bindings.push(() => write(source.replace(key, () => t(key))));
+    const text = source.trim();
+    const key = english?.get(text) ?? text;
+    if (Object.hasOwn(french, key)) bindings.push(() => write(source.replace(text, () => t(key))));
   }
   const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
     bind(node.data, value => { node.data = value; });
   }
-  for (const el of document.querySelectorAll("[aria-label], [title], [placeholder], [aria-valuetext], meta[name=description]")) {
+  for (const el of document.querySelectorAll("[aria-label], [title], [placeholder], [aria-valuetext], meta[name=description], meta[property^='og:']")) {
     for (const attr of ["aria-label", "title", "placeholder", "aria-valuetext", "content"]) {
       if (el.hasAttribute(attr)) bind(el.getAttribute(attr), value => el.setAttribute(attr, value));
     }
   }
   const select = document.getElementById("language");
   for (const link of document.querySelectorAll("a[data-fr-href]")) {
-    const englishUrl = link.href;
+    const englishUrl = link.dataset.enHref ?? link.href;
     bindings.push(() => { link.href = language === "fr" ? link.dataset.frHref : englishUrl; });
   }
   const homeLinks = Array.from(document.querySelectorAll('a[href="./"]')).filter(link => link.id !== "config-link");
+  // Keep the license link valid when replaceState moves between / and /fr/.
+  for (const link of document.querySelectorAll('a[href$="/LICENSE"]')) link.href = link.href;
   function apply(value) {
     language = value === "fr" ? "fr" : "en";
     document.documentElement.lang = language;
     select.value = language;
     for (const write of bindings) write();
     for (const link of homeLinks) link.href = localizedUrl(new URL("./", location.href)).href;
+    const canonical = document.querySelector(`link[hreflang="${language}"]`)?.href;
+    if (!canonical) return; // A cached copy of the previous HTML has no SEO block.
+    document.querySelector('link[rel="canonical"]').href = canonical;
+    document.querySelector('meta[property="og:url"]').content = canonical;
+    document.querySelector('meta[property="og:locale"]').content = language === "fr" ? "fr_FR" : "en_US";
+    const image = new URL(language === "fr" ? "/social.fr.png" : "/social.png", canonical).href;
+    document.querySelector('meta[property="og:image"]').content = image;
+    const schema = document.querySelector('script[type="application/ld+json"]');
+    const page = JSON.parse(schema.textContent);
+    page.url = canonical;
+    page.inLanguage = language;
+    page.image = image;
+    page.description = document.querySelector('meta[name="description"]').content;
+    schema.textContent = JSON.stringify(page);
   }
   const requested = new URL(location.href).searchParams.get("lang");
   let preferred;
   try { preferred = localStorage.getItem("json-pastel-language"); } catch { /* Storage is optional. */ }
-  const initial = resolveLanguage(requested, preferred, navigator.language);
+  const initial = resolveLanguage(requested, frenchPage ? "fr" : preferred, navigator.language);
   explicitLanguage = initial.explicit;
   apply(initial.language);
   select.addEventListener("change", () => {

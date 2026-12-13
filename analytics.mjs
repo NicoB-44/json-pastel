@@ -1,5 +1,5 @@
 // Only the editor and About page on the official HTTPS origin load the beacon.
-if (location.origin === "https://jsonpastel.net" && ["/", "/index.html", "/about.html"].includes(location.pathname)) {
+if (location.origin === "https://jsonpastel.net" && /^\/(?:fr\/)?(?:index\.html|about\.html)?$/.test(location.pathname)) {
   const beacon = document.createElement("script");
   beacon.type = "module";
   beacon.src = "https://static.cloudflareinsights.com/beacon.min.js";

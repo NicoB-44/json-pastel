@@ -1,5 +1,7 @@
 import { setupLanguage } from "./language.mjs";
+import { setupContact } from "./contact.mjs";
 
+setupContact();
 setupLanguage();
 const mode = new URLSearchParams(location.hash.slice(1)).get("theme");
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");

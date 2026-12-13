@@ -57,10 +57,23 @@ test("the preview server serves only public assets and survives malformed reques
       assert.equal((await request(asset)).status, 200, asset);
     }
     const analytics = await request("/analytics.mjs");
+    const french = await request("/fr?view=r");
+    assert.equal(french.status, 301);
+    assert.equal(french.headers.location, "/fr/?view=r");
+    for (const path of ["/fr/", "/fr/index.html", "/fr/about.html"]) {
+      assert.match((await request(path)).body, /<html lang="fr"/);
+    }
+    for (const [path, type] of [["/sitemap.xml", "application/xml"], ["/robots.txt", "text/plain"],
+      ["/social.png", "image/png"], ["/social.fr.png", "image/png"]]) {
+      const { headers, status } = await request(path, "HEAD");
+      assert.equal(status, 200);
+      assert.ok(headers["content-type"].startsWith(type));
+    }
+    assert.equal((await request("/build-seo.mjs")).status, 404);
     assert.equal(analytics.status, 200);
     assert.match(analytics.headers["content-type"], /text\/javascript/);
     assert.match((await request("/graphic.css")).headers["content-type"], /text\/css/);
-    for (const asset of ["/graphic.mjs", "/graphic-export.mjs", "/scrollbars.mjs"]) {
+    for (const asset of ["/graphic.mjs", "/graphic-export.mjs", "/scrollbars.mjs", "/contact.mjs"]) {
       const module = await request(asset);
       assert.equal(module.status, 200, asset);
       assert.match(module.headers["content-type"], /text\/javascript/);

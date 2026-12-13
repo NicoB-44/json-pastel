@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "seo": "node build-seo.mjs",
     "test": "node --test"
   },
   "engines": {

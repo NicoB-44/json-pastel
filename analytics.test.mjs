@@ -19,7 +19,7 @@ test("analytics never accesses the document on previews, local files or other ho
 });
 
 test("both public pages load the supplied beacon without passing settings or document content", () => {
-  for (const page of ["", "index.html", "about.html"]) {
+  for (const page of ["", "index.html", "about.html", "fr/", "fr/index.html", "fr/about.html"]) {
     const scripts = [];
     const location = new URL(`https://${hostname}/${page}?lang=fr&view=c#cfg=private-settings`);
     vm.runInNewContext(source, {

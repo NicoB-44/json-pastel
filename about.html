@@ -2,11 +2,29 @@
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://cloudflareinsights.com https://formspree.io/f/xbgyokba; object-src 'none'; base-uri 'none'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark light">
-    <meta name="description" content="JSON pastel by NicoB-44 makes JSON easier to read. Learn about the project, privacy and licensing.">
-    <title>About — JSON pastel</title>
+    <title>About JSON Pastel — Privacy, contributions and license</title>
+    <meta name="description" content="Learn how JSON Pastel processes JSON locally, what analytics collects, how to contribute and when you need permission to use the software.">
+    <!-- SEO -->
+    <link rel="canonical" href="https://jsonpastel.net/about.html">
+    <link rel="alternate" hreflang="en" href="https://jsonpastel.net/about.html">
+    <link rel="alternate" hreflang="fr" href="https://jsonpastel.net/fr/about.html">
+    <link rel="alternate" hreflang="x-default" href="https://jsonpastel.net/about.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="JSON Pastel">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://jsonpastel.net/about.html">
+    <meta property="og:title" content="About JSON Pastel — Privacy, contributions and license">
+    <meta property="og:description" content="Learn how JSON Pastel processes JSON locally, what analytics collects, how to contribute and when you need permission to use the software.">
+    <meta property="og:image" content="https://jsonpastel.net/social.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="JSON Pastel showing a JSON document with color-coded branches">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"AboutPage","about":{"@type":"WebApplication","name":"JSON Pastel","url":"https://jsonpastel.net/"},"url":"https://jsonpastel.net/about.html","inLanguage":"en","description":"Learn how JSON Pastel processes JSON locally, what analytics collects, how to contribute and when you need permission to use the software.","image":"https://jsonpastel.net/social.png"}</script>
+    <!-- /SEO -->
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23CFE6FF'/%3E%3Ctext x='5' y='28' font-size='25' font-family='monospace' fill='%23253042'%3E%7B%7D%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./about.mjs"></script>
@@ -28,7 +46,7 @@
         <section class="about-intro" aria-labelledby="about-title">
           <p class="eyebrow">About the project</p>
           <h1 id="about-title">A little color.<br><span>A lot more clarity.</span></h1>
-          <p class="about-lead">JSON pastel gives each branch of your JSON its own color so you can read the structure, explore the details and share a readable result.</p>
+          <p class="about-lead">JSON Pastel is a free JSON viewer and formatter. Follow nested objects and arrays by color, then export the result as a PNG image or a standalone HTML file.</p>
           <div class="about-author"><span class="author-avatar" aria-hidden="true">NB</span><div>Created by <a href="https://github.com/NicoB-44" target="_blank" rel="noopener noreferrer">NicoB-44 <span aria-hidden="true">↗</span></a><span class="about-author-note">Open it and get started. JSON processing runs in your browser.</span></div></div>
           <section class="about-support" aria-labelledby="support-title">
             <div>
@@ -54,12 +72,13 @@
           <section class="about-card" aria-labelledby="contribute-title">
             <span class="about-card-number" aria-hidden="true">02 / The project</span>
             <h2 id="contribute-title">Have an idea?</h2>
-            <p>Found a bug or have a suggestion? Share your feedback on GitHub.</p>
+            <p>Found a bug, have a suggestion or want to collaborate? Send a private message.</p>
             <p>Propose changes through a pull request. The maintainer decides which changes go into the official version.</p>
             <div class="about-links">
+              <button type="button" class="contact-link" aria-haspopup="dialog">Contact &amp; feedback</button>
               <a href="https://github.com/NicoB-44/json-pastel" target="_blank" rel="noopener noreferrer">Browse the code <span aria-hidden="true">↗</span></a>
               <a href="https://github.com/NicoB-44/json-pastel/blob/main/CONTRIBUTING.md" data-fr-href="https://github.com/NicoB-44/json-pastel/blob/main/CONTRIBUTING.fr.md" target="_blank" rel="noopener noreferrer">How to contribute <span aria-hidden="true">↗</span></a>
-              <a href="https://github.com/NicoB-44/json-pastel/issues" target="_blank" rel="noopener noreferrer">Report an issue <span aria-hidden="true">↗</span></a>
+              <a href="https://github.com/NicoB-44/json-pastel/issues" target="_blank" rel="noopener noreferrer">GitHub Issues <span aria-hidden="true">↗</span></a>
             </div>
           </section>
 
@@ -75,9 +94,9 @@
               <p>Some integrations into a larger product with independent value are permitted. Refer to the license for the full terms.</p>
               <div class="about-links">
                 <a href="./LICENSE" target="_blank" rel="noopener noreferrer">Read the full license <span aria-hidden="true">↗</span></a>
-                <a href="https://github.com/NicoB-44/json-pastel/issues/new?template=commercial-permission.md" data-fr-href="https://github.com/NicoB-44/json-pastel/issues/new?template=autorisation-commerciale.md" target="_blank" rel="noopener noreferrer">Request permission <span aria-hidden="true">↗</span></a>
+                <button type="button" class="contact-link" data-topic="collaboration" aria-haspopup="dialog">Request permission</button>
               </div>
-              <p class="about-detail">Requests on GitHub are public. Describe your intended use without sharing confidential information. Submitting a request does not grant permission.</p>
+              <p class="about-detail">Describe your intended use without sharing confidential information. Submitting a request does not grant permission.</p>
             </div>
           </section>
         </div>

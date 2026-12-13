@@ -1,4 +1,5 @@
 import { language, t, localizedUrl, setupLanguage } from "./language.mjs";
+import { setupContact } from "./contact.mjs";
 import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
@@ -2782,6 +2783,7 @@ tourDialog.addEventListener("cancel", (event) => {
   finishTour();
 });
 
+setupContact();
 setupLanguage(() => {
   $("toast").hidden = true;
   showCopyFeedback(false);

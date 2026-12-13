@@ -2,7 +2,7 @@
 
 [English](GUIDE.md)
 
-[Retour à la présentation](../README.fr.md) · [Ouvrir l’outil](https://jsonpastel.net/?lang=fr)
+[Retour à la présentation](../README.fr.md) · [Ouvrir l’outil](https://jsonpastel.net/fr/)
 
 Les réglages, les nuances et les exports en détail.
 

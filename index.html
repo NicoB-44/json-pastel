@@ -2,11 +2,29 @@
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://cloudflareinsights.com https://formspree.io/f/xbgyokba; object-src 'none'; base-uri 'none'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="dark light">
-    <meta name="description" content="A local tool for reading JSON with pastel colors that reveal its structure. Export as PNG or rich HTML.">
-    <title>JSON pastel — See the structure in color.</title>
+    <title>JSON Pastel — Free JSON Viewer &amp; Formatter</title>
+    <meta name="description" content="Format JSON, explore color-coded branches and search nested data in your browser. Export PNG, HTML or JSON. Your document stays on your device.">
+    <!-- SEO -->
+    <link rel="canonical" href="https://jsonpastel.net/">
+    <link rel="alternate" hreflang="en" href="https://jsonpastel.net/">
+    <link rel="alternate" hreflang="fr" href="https://jsonpastel.net/fr/">
+    <link rel="alternate" hreflang="x-default" href="https://jsonpastel.net/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="JSON Pastel">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="https://jsonpastel.net/">
+    <meta property="og:title" content="JSON Pastel — Free JSON Viewer &amp; Formatter">
+    <meta property="og:description" content="Format JSON, explore color-coded branches and search nested data in your browser. Export PNG, HTML or JSON. Your document stays on your device.">
+    <meta property="og:image" content="https://jsonpastel.net/social.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="JSON Pastel showing a JSON document with color-coded branches">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"JSON Pastel","applicationCategory":"DeveloperApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"},"url":"https://jsonpastel.net/","inLanguage":"en","description":"Format JSON, explore color-coded branches and search nested data in your browser. Export PNG, HTML or JSON. Your document stays on your device.","image":"https://jsonpastel.net/social.png"}</script>
+    <!-- /SEO -->
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23CFE6FF'/%3E%3Ctext x='5' y='28' font-size='25' font-family='monospace' fill='%23253042'%3E%7B%7D%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="./graphic.css" id="graphic-styles">
     <link rel="stylesheet" href="./styles.css">
@@ -56,7 +74,7 @@
         <section class="intro" aria-labelledby="page-title">
           <div>
             <h1 id="page-title">Your JSON.<br><span>A little clearer.</span></h1>
-            <p>Paste your JSON. See it formatted, with a shade for every branch.</p>
+            <p>Format and explore JSON in your browser. Each branch has its own color.</p>
           </div>
           <button id="palette-card" class="palette-card" type="button" aria-controls="settings-view" aria-label="Open palette settings" title="Open palette settings">
             <span id="hero-palette" class="palette-swatches" aria-hidden="true"></span>
@@ -436,7 +454,7 @@
         <p>JSON pastel <span aria-hidden="true">·</span> By <a href="https://github.com/NicoB-44" target="_blank" rel="noopener noreferrer">NicoB-44</a></p>
         <nav aria-label="Project links">
           <a href="https://github.com/NicoB-44/json-pastel" target="_blank" rel="noopener noreferrer">Source code <span aria-hidden="true">↗</span></a>
-          <a href="https://github.com/NicoB-44/json-pastel/issues" target="_blank" rel="noopener noreferrer">Report an issue <span aria-hidden="true">↗</span></a>
+          <button type="button" class="contact-link" aria-haspopup="dialog">Contact &amp; feedback</button>
           <a id="about-link" href="./about.html" target="_blank" rel="noopener noreferrer" aria-label="About (new tab)">About <span aria-hidden="true">↗</span></a>
           <a class="coffee-link" href="https://www.buymeacoffee.com/cohuRTXFE" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee on Buy Me a Coffee (new tab)"><span aria-hidden="true">☕</span> Buy me a coffee <span aria-hidden="true">↗</span></a>
         </nav>

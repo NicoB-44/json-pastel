@@ -70,7 +70,13 @@ Report bugs or suggestions in [GitHub Issues](https://github.com/NicoB-44/json-p
 
 ## GitHub Pages
 
+After changing `index.html`, `about.html` or `language.mjs`, run `node build-seo.mjs` and `node --test`. The script updates the SEO blocks and generates the static pages in `fr/`, the sitemap and `robots.txt`. Commit the generated files with the sources. The social cards `social.png` and `social.fr.png` are static 1200 × 630 images.
+
 The `CNAME` file sets the production domain to `jsonpastel.net`. Keep the hostname in Cloudflare Web Analytics → Manage site in sync with this domain.
+
+Configure the Contact & feedback recipient in Formspree. Keep email optional in the service's validation rules. If you switch forms, update the public `formId` in [contact.mjs](contact.mjs) and the URL allowed by `connect-src` in `index.html` and `about.html`. Only the official HTTPS site can submit messages. Local previews validate input without sending anything.
+
+On submission, Formspree receives the subject, message and any contact details provided. The form includes a hidden spam trap. It never attaches the JSON document or editor settings.
 
 The site deploys from **Settings → Pages → Deploy from a branch → main → / (root)**. The `.nojekyll` file lets Pages serve static files directly. The Node.js server is for local use. Each push to `main` triggers deployment. The test workflow runs separately and does not itself block deployment.
 

@@ -11,6 +11,13 @@ const host = "127.0.0.1";
 const files = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
+  ["/fr/", ["fr/index.html", "text/html; charset=utf-8"]],
+  ["/fr/index.html", ["fr/index.html", "text/html; charset=utf-8"]],
+  ["/fr/about.html", ["fr/about.html", "text/html; charset=utf-8"]],
+  ["/sitemap.xml", ["sitemap.xml", "application/xml; charset=utf-8"]],
+  ["/robots.txt", ["robots.txt", "text/plain; charset=utf-8"]],
+  ["/social.png", ["social.png", "image/png"]],
+  ["/social.fr.png", ["social.fr.png", "image/png"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
   ["/graphic.css", ["graphic.css", "text/css; charset=utf-8"]],
   ["/graphic-export.mjs", ["graphic-export.mjs", "text/javascript; charset=utf-8"]],
@@ -32,6 +39,7 @@ const files = new Map([
   ["/png-export.mjs", ["png-export.mjs", "text/javascript; charset=utf-8"]],
   ["/about.html", ["about.html", "text/html; charset=utf-8"]],
   ["/about.mjs", ["about.mjs", "text/javascript; charset=utf-8"]],
+  ["/contact.mjs", ["contact.mjs", "text/javascript; charset=utf-8"]],
   ["/analytics.mjs", ["analytics.mjs", "text/javascript; charset=utf-8"]],
   ["/LICENSE", ["LICENSE", "text/plain; charset=utf-8"]],
   ["/docs/images/json-pastel.fr.png", ["docs/images/json-pastel.fr.png", "image/png"]],
@@ -52,6 +60,11 @@ export function createPreviewServer() {
     catch {
       response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
       response.end("Bad request");
+      return;
+    }
+    if (url.pathname === "/fr") {
+      response.writeHead(301, { Location: "/fr/" + url.search });
+      response.end();
       return;
     }
     const file = files.get(url.pathname);
