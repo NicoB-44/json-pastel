@@ -10,6 +10,31 @@ const foldTiming = (global, opening) => ({
 const lightTiming = { duration: 140, easing: "cubic-bezier(.16, 1, .3, 1)" };
 const motionLimit = 1200;
 
+// Capture the rendered grid before cancelling any interrupted animations.
+function graphicLayout(preview) {
+  const layout = new Map();
+  for (const row of preview.querySelectorAll(".graphic-root, .graphic-row")) {
+    if (row.closest(".graphic-outgoing")) continue;
+    const root = row.classList.contains("graphic-root");
+    const body = root ? row : row.lastElementChild;
+    const grid = body.classList.contains("graphic-grid") ? body : null;
+    const style = getComputedStyle(row);
+    layout.set(row.dataset.jsonPath, {
+      row, grid,
+      column: grid && getComputedStyle(grid).gridTemplateColumns.split(" ")[0],
+      size: {
+        height: `${row.getBoundingClientRect().height}px`,
+        paddingBlock: style.paddingBlockStart,
+        marginTop: style.marginTop,
+        opacity: style.opacity,
+      },
+    });
+  }
+  return layout;
+}
+
+const hiddenSize = { height: "0px", paddingBlock: "0px", marginTop: "0px", opacity: "0" };
+
 // Graphic rows nest in the DOM. Formatted lines are siblings, so associate
 // their empty spaces with the opening row as we walk the visible document.
 const textOwners = new WeakMap();
@@ -95,13 +120,21 @@ export function createFoldMotion(preview) {
   }
 
   function lightFold(opening) {
+    const style = getComputedStyle(preview);
+    const from = lightAnimation
+      ? { opacity: style.opacity, transform: style.transform }
+      : { opacity: .75, transform: `translateY(${opening ? -5 : 5}px)` };
+    lightAnimation?.cancel();
     lightAnimation = preview.animate([
-      { opacity: .75, transform: `translateY(${opening ? -5 : 5}px)` },
+      from,
       { opacity: 1, transform: "translateY(0)" },
     ], lightTiming);
     // Include the first large layout in the budget rather than waiting for
     // the compositor to acknowledge the new document before starting.
     lightAnimation.startTime = document.timeline.currentTime;
+    lightAnimation.onfinish = event => {
+      if (lightAnimation === event.target) lightAnimation = null;
+    };
   }
 
   function settle() {
@@ -118,6 +151,68 @@ export function createFoldMotion(preview) {
   reducedMotion.addEventListener("change", () => {
     if (reducedMotion.matches) settle();
   });
+
+  function replaceGraphicSearch(fragment, order) {
+    if (order.length > motionLimit) {
+      const opening = fragment.querySelectorAll(".graphic-row").length >= preview.querySelectorAll(".graphic-row").length;
+      stopTurns();
+      preview.replaceChildren(fragment);
+      lightFold(opening);
+      return;
+    }
+
+    const before = graphicLayout(preview);
+    settle();
+    preview.replaceChildren(fragment);
+    const after = graphicLayout(preview);
+    const timing = { ...foldTiming(true), fill: "both" };
+    const animations = [];
+    const outgoing = [];
+    const moving = [];
+    // Work backwards through the source so an exiting row can be inserted
+    // before its next sibling, even if that sibling is itself entering.
+    const siblings = new Map();
+    for (let i = order.length - 1; i >= 0; i--) {
+      const { path, kind } = order[i];
+      if (kind === "close") continue;
+      const old = before.get(path);
+      const next = after.get(path);
+      if (!old && !next) continue;
+      const { row, grid } = next ?? old;
+      const parent = path.slice(0, path.lastIndexOf("."));
+      if (!next) {
+        const host = path === "0" ? preview : (after.get(parent) ?? before.get(parent)).grid;
+        if (!host) continue; // The parent now shows a folded count.
+        host.insertBefore(row, siblings.get(parent) ?? null);
+        row.inert = true;
+        outgoing.push(row);
+      }
+      siblings.set(parent, row);
+      const from = old?.size ?? hiddenSize;
+      const to = next?.size ?? hiddenSize;
+      if (!next || Object.keys(from).some(key => from[key] !== to[key])) {
+        row.classList.add("graphic-moving");
+        moving.push(row);
+        animations.push(row.animate([from, to], timing));
+      }
+      // An exiting subtree keeps its current column, including a partial resize.
+      if (grid && old?.grid && old.column !== next?.column) {
+        animations.push(grid.animate([old, next ?? old].map(({ column }) => ({
+          gridTemplateColumns: `${column} 1fr`,
+        })), timing));
+      }
+    }
+    if (!animations.length) return;
+    preview.classList.add("fold-animating", "graphic-filtering");
+    const cleanup = () => {
+      for (const animation of animations) animation.cancel();
+      for (const row of outgoing) row.remove();
+      for (const row of moving) row.classList.remove("graphic-moving");
+      preview.classList.remove("graphic-filtering");
+    };
+    finish = cleanup;
+    animations[0].onfinish = () => { if (finish === cleanup) settle(); };
+  }
 
   // The graphic layout has variable-height nested rows. Clip only the rows
   // whose own state changed. Their parents resize naturally with the grid.
@@ -147,7 +242,6 @@ export function createFoldMotion(preview) {
     cancelAnimationFrame(frame);
     finish?.();
     finish = null;
-    lightAnimation?.cancel();
     preview.replaceChildren(fragment);
     if (!changes.length) { settle(); return; }
     const opening = changes.some(change => change.expanded);
@@ -201,8 +295,11 @@ export function createFoldMotion(preview) {
     animations[0].onfinish = () => { if (finish === cleanup) settle(); };
   }
 
-  return function replace(fragment, lines, settings, { animate = false, order = lines, global = false, graphic = false } = {}) {
+  return function replace(fragment, lines, settings, {
+    animate = false, order = lines, global = false, graphic = false, search = false,
+  } = {}) {
     if (graphic && animate && !reducedMotion.matches) {
+      if (search) return replaceGraphicSearch(fragment, order);
       replaceGraphic(fragment, global, order.length > motionLimit);
       return;
     }
@@ -215,24 +312,22 @@ export function createFoldMotion(preview) {
     const changing = next.some((entry) => !previous.has(entry.key))
       || current.some((entry) => !nextKeys.has(entry.key)) || Boolean(finish);
 
-    if (!animate || reducedMotion.matches || !current.length || !changing) {
+    if (!animate || reducedMotion.matches || !changing) {
       settle();
       preview.replaceChildren(fragment);
       current = next;
       return;
     }
 
-    // Keep the last displayed heights when another click interrupts the movement.
+    // Keep the last displayed heights when another click or keystroke interrupts the movement.
     cancelAnimationFrame(frame);
     finish = null;
-    lightAnimation?.cancel();
-    lightAnimation = null;
-    const rank = new Map(order.map((line, index) => [rowKey(line), index]));
     const chevrons = [];
     for (const { key, line, row } of next) {
       const before = previous.get(key)?.line.container;
       if (!before || !line.container || (before.expanded === line.container.expanded && !turns.has(key))) continue;
-      chevrons.push({ key, icon: row.querySelector(".fold-toggle svg"), before: before.expanded, expanded: line.container.expanded });
+      const icon = row.querySelector(".fold-toggle svg");
+      if (icon) chevrons.push({ key, icon, before: before.expanded, expanded: line.container.expanded });
     }
     const entries = next.map((entry) => ({ ...entry,
       height: previous.get(entry.key)?.height ?? 0, target: settings.lineHeight,
@@ -240,11 +335,9 @@ export function createFoldMotion(preview) {
     for (const entry of current) {
       if (!nextKeys.has(entry.key)) entries.push({ ...entry, target: 0 });
     }
-    entries.sort((a, b) => rank.get(a.key) - rank.get(b.key));
-
     // Large documents still acknowledge the action without thousands of layout
-    // writes per frame. The final document is immediately usable in this mode.
-    if (entries.length > motionLimit) {
+    // writes per frame. Keep the same motion as the search narrows the results.
+    if (entries.length > motionLimit || (search && order.length > motionLimit)) {
       const opening = next.length >= current.filter((entry) => entry.height > 0).length;
       preview.classList.remove("fold-animating");
       preview.replaceChildren(fragment);
@@ -254,6 +347,10 @@ export function createFoldMotion(preview) {
       return;
     }
 
+    lightAnimation?.cancel();
+    lightAnimation = null;
+    const rank = new Map(order.map((line, index) => [rowKey(line), index]));
+    entries.sort((a, b) => rank.get(a.key) - rank.get(b.key));
     const finalBackground = fragment.querySelector(".surface-layer");
     const surfaces = buildSurfaces(entries.map((entry) => entry.line));
     const background = document.createElement("div");
@@ -348,7 +445,7 @@ export function createFoldMotion(preview) {
     const start = performance.now();
     function tick(now) {
       if (reducedMotion.matches) { settle(); return; }
-      const progress = Math.min(1, (now - start) / timing.duration);
+      const progress = Math.max(0, Math.min(1, (now - start) / timing.duration));
       paint(progress);
       if (progress < 1) frame = requestAnimationFrame(tick);
       else settle();

@@ -4,7 +4,11 @@
 
 ## Enter JSON or open a file
 
-On the welcome screen, paste with **Ctrl+V** or **⌘+V**, drop a file, or select **Open a file**. **Write JSON** places the cursor in **Source**. **Try an example** loads a sample expedition with seven levels of nesting. Select **?** to start the guided tour.
+On the welcome screen, paste with **Ctrl+V** or **⌘+V**, drop a file, or select **Open a file**. **Write JSON** places the cursor in **Source**. **Try an example** loads a sample expedition with seven levels of nesting.
+
+Select **?** to start a 14-step guided tour using the example document. Explore the collapsible side panel, all three preview modes, folding, search and the breadcrumb. The tour then opens Settings and demonstrates changes on selected branches before covering sharing and exports.
+
+Use **Next** and **Previous** at your own pace. On animated steps, **Replay** restarts the current demonstration. Automatic animations respect your device’s reduced motion preference. Press **Esc** or select **Exit tour** to return to your document with your settings and scroll position intact.
 
 Once a document is loaded, pasting in the preview never replaces it. In **Source**, paste at the cursor or over the selection. Use **Open** to choose another file. **Clear** keeps the editor open and ready for typing.
 

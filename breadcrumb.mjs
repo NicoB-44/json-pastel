@@ -251,6 +251,7 @@ export function createBreadcrumb(preview, footer, getTree, rootLabel) {
     if (event.key === "Escape") clear();
   });
   return {
+    show,
     reset() {
       cancelAnimationFrame(scrollFrame); pointer = null; clear(true);
       pathLabels.clear(); values.clear(); keyNames.clear(); matchingKeys.clear(); headers.clear(); rows.length = 0;

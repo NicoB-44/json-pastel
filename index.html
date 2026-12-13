@@ -95,6 +95,7 @@
                 <div class="scroll-frame">
                   <textarea id="json-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="local-privacy input-hint keyboard-hint error-message"></textarea>
                 </div>
+                <textarea id="tour-source" readonly hidden tabindex="-1" aria-hidden="true"></textarea>
                 <span id="keyboard-hint" class="sr-only">Tab indents. Shift+Tab moves to the previous control. Press Esc then Tab to move to the next control.</span>
                 <div id="file-drop" role="status" hidden>
                   <svg viewBox="0 0 64 72" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -447,31 +448,77 @@
         <path id="tour-target-outline" class="tour-target-outline"></path>
         <path id="tour-arrow" class="tour-arrow"></path>
       </svg>
+      <div id="tour-glow" aria-hidden="true"></div>
       <div id="tour-note" class="tour-note">
-        <div class="tour-topline"><span id="tour-progress" aria-live="polite">1 / 5</span><button id="tour-skip" class="text-button" type="button">Skip tour</button></div>
-        <div class="tour-step" data-tour-step="0">
+        <div class="tour-topline"><span id="tour-progress" aria-live="polite"></span><button id="tour-skip" class="text-button" type="button">Exit tour</button></div>
+        <div class="tour-step" data-tour-step="welcome" data-chapter="Discovery">
           <h2 id="tour-title-1" tabindex="-1">Start here</h2>
-          <p id="tour-copy-1">Paste your JSON, drop a file here, or try the example. Your JSON stays in your browser.</p>
+          <p id="tour-copy-1">Paste, drop, open or write JSON. It stays in your browser. We’ll use an example for this tour.</p>
         </div>
-        <div class="tour-step" data-tour-step="1" hidden>
-          <h2 id="tour-title-2" tabindex="-1">Explore the blocks</h2>
-          <p id="tour-copy-2">In Graphic mode, each value sits to the right of its key. Use the chevron to expand or collapse a block. Click the icon before its key to copy the block.</p>
+        <div class="tour-step" data-tour-step="workspace" data-chapter="Discovery" hidden>
+          <h2 id="tour-title-2" tabindex="-1">Your workspace</h2>
+          <p id="tour-copy-2">Edit JSON in Source and see the result alongside it. Use the panel button to hide the editor or bring it back.</p>
         </div>
-        <div class="tour-step" data-tour-step="2" hidden>
-          <h2 id="tour-title-3" tabindex="-1">Find what you need</h2>
-          <p id="tour-copy-3">Search for a key or value in Graphic, Colored, or Raw mode. Hold + to expand all blocks or − to collapse them.</p>
+        <div class="tour-step" data-tour-step="modes" data-chapter="Discovery" hidden>
+          <h2 id="tour-title-3" tabindex="-1">Three ways to read JSON</h2>
+          <p id="tour-copy-3">Graphic puts values beside their keys. Colored adds shaded backgrounds to formatted JSON. Raw keeps just the syntax colors.</p>
         </div>
-        <div class="tour-step" data-tour-step="3" hidden>
-          <h2 id="tour-title-4" tabindex="-1">Customize the preview</h2>
-          <p id="tour-copy-4">Change the palette or text size in Settings. The preview updates as you go. Switch back to Source to edit your JSON.</p>
+        <div class="tour-step" data-tour-step="blocks" data-chapter="Discovery" hidden>
+          <h2 id="tour-title-4" tabindex="-1">Explore the blocks</h2>
+          <p id="tour-copy-4">Use the chevron to fold “signal” while keeping “monitoring” open. The icon before “signal” copies the whole block, even when folded.</p>
         </div>
-        <div class="tour-step" data-tour-step="4" hidden>
-          <h2 id="tour-title-5" tabindex="-1">Share your settings</h2>
-          <p id="tour-copy-5">Copy this link to share your settings or bookmark it for later. The link never includes your JSON.</p>
+        <div class="tour-step" data-tour-step="levels" data-chapter="Navigation" hidden>
+          <h2 id="tour-title-5" tabindex="-1">Choose how much to see</h2>
+          <p id="tour-copy-5">Use − or + to hide or reveal one level at a time. Hold − to collapse everything or + to expand it all.</p>
+        </div>
+        <div class="tour-step" data-tour-step="search" data-chapter="Navigation" hidden>
+          <h2 id="tour-title-6" tabindex="-1">Find your way around</h2>
+          <p id="tour-copy-6">Search for a key to reveal its contents. Use the arrows to move between results. Hover over a value to see its path and type below.</p>
+        </div>
+        <div class="tour-step" data-tour-step="settings" data-chapter="Settings" hidden>
+          <h2 id="tour-title-7" tabindex="-1">Make the preview yours</h2>
+          <p id="tour-copy-7">Open Settings to adjust the preview. Each section has a help icon. Switch back to Source to edit your JSON.</p>
+        </div>
+        <div class="tour-step" data-tour-step="palette" data-chapter="Settings" hidden>
+          <h2 id="tour-title-8" tabindex="-1">Palette</h2>
+          <p id="tour-copy-8">Interpolated blends your colors to give each branch its own shade. Remove, edit or drag a color to see the shades change.</p>
+        </div>
+        <div class="tour-step" data-tour-step="depth" data-chapter="Settings" hidden>
+          <h2 id="tour-title-9" tabindex="-1">Depth and color</h2>
+          <p id="tour-copy-9">Adjust saturation, brightness and transparency separately for the root and the deepest branches.</p>
+        </div>
+        <div class="tour-step" data-tour-step="effects" data-chapter="Settings" hidden>
+          <h2 id="tour-title-10" tabindex="-1">Shadows and gradients</h2>
+          <p id="tour-copy-10">Shadows help separate nested blocks. Gradients blend each background into the next color. Adjust either effect or turn it off.</p>
+        </div>
+        <div class="tour-step" data-tour-step="display" data-chapter="Settings" hidden>
+          <h2 id="tour-title-11" tabindex="-1">Display</h2>
+          <p id="tour-copy-11">Choose a theme, text size, line height, indentation and corner radius. You can also hide Source automatically when a document opens.</p>
+        </div>
+        <div class="tour-step" data-tour-step="syntax" data-chapter="Settings" hidden>
+          <h2 id="tour-title-12" tabindex="-1">Syntax highlighting</h2>
+          <p id="tour-copy-12">Set the colors of keys, values and punctuation without changing the backgrounds. Light and dark themes each have their own colors.</p>
+        </div>
+        <div class="tour-step" data-tour-step="share" data-chapter="Sharing" hidden>
+          <h2 id="tour-title-13" tabindex="-1">Share your settings</h2>
+          <p id="tour-copy-13">This browser remembers your preferences. Copy the link to share your settings and preview mode. Your JSON stays out of the link.</p>
+        </div>
+        <div class="tour-step" data-tour-step="export" data-chapter="Sharing" hidden>
+          <h2 id="tour-title-14" tabindex="-1">Export your work</h2>
+          <p id="tour-copy-14">Choose PNG for a fully expanded image or HTML for an interactive offline document. You can also copy rich text or save formatted JSON.</p>
+        </div>
+        <div class="tour-step" data-tour-step="end" hidden>
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <h2 id="tour-title-end" tabindex="-1">Your turn!</h2>
+          <p id="tour-copy-end"></p>
         </div>
         <div class="tour-controls">
           <button id="tour-previous" class="button secondary" type="button" hidden>Previous</button>
           <button id="tour-next" class="button primary" type="button" autofocus>Next</button>
+          <button id="tour-repeat" class="text-button" type="button" hidden>
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2v4h4M2 6a6 6 0 1 1 .6 5"/></svg>
+            Replay
+          </button>
         </div>
       </div>
     </dialog>

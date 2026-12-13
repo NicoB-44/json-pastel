@@ -9,7 +9,7 @@ import { createConfigStorage } from "./config-storage.mjs";
 import { deriveAccent } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
 import { bindFoldActions, createFoldMotion, linkFoldSpace } from "./fold-motion.mjs";
-import { blockCount, createGraphicLabels, renderGraphic } from "./graphic.mjs";
+import { blockCount, createGraphicLabels, paintGraphicBlock, renderGraphic } from "./graphic.mjs";
 import { graphicHtml } from "./graphic-export.mjs";
 import { createColorPicker } from "./color-picker.mjs";
 import { bindScrollbars } from "./scrollbars.mjs";
@@ -53,8 +53,8 @@ const breadcrumb = createBreadcrumb(preview, $("json-breadcrumb"), () => tree, (
 let model = null;
 let fullModel = null;
 let maxLevel = null;
-const collapsed = new Map();
-const searchFolds = new Map();
+let collapsed = new Map();
+let searchFolds = new Map();
 const searchRows = new Map();
 let searchMatches = [];
 let searchIndex = -1;
@@ -201,7 +201,7 @@ function renderPreviewLines(options) {
   drawPreview({ tree, model, fullModel }, options);
 }
 
-function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds = false, globalFold = false } = {}) {
+function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds = false, globalFold = false, animateSearch = false } = {}) {
   const previousMatches = new Set([...preview.querySelectorAll(".search-match")].map(row => row.dataset.lineId));
   searchRows.clear();
   breadcrumb.reset();
@@ -210,6 +210,8 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
     replacePreview(document.createDocumentFragment(), [], config);
     searchMatches = [];
     searchIndex = -1;
+    $("search-count").firstElementChild.textContent = "";
+    delete $("search-count").dataset.total;
     $("search-navigation").hidden = true;
     $("search-empty").hidden = true;
     return;
@@ -269,14 +271,16 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
   $("search-count").dataset.total = `${matchCount.toLocaleString(language)} ${t(matchCount === 1 ? "result" : "results")}`;
   preview.style.setProperty("--surface-radius", `${model.roundedLines ? Math.min(model.cornerRadius, model.lineHeight / 2) : 0}px`);
   preview.closest(".preview-panel").style.setProperty("--system-color", config.syntax[theme].null);
+  const motion = {
+    graphic, order: fullModel.lines, search: animateSearch,
+    animate: animateFolds || animateSearch, global: globalFold || animateSearch,
+  };
   if (graphic) {
     const fragment = renderGraphic({
       tree, lines, model, syntax: config.syntax[theme], breadcrumb, labels: graphicLabels,
       controlsFor, hits, highlightText, searchMarker, copyButton: sample ? null : copyButton,
     });
-    replacePreview(fragment, [], model, {
-      graphic: true, animate: animateFolds, order: fullModel.lines, global: globalFold,
-    });
+    replacePreview(fragment, [], model, motion);
     updateSearchPosition();
     return;
   }
@@ -365,9 +369,7 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
     breadcrumb.registerRow(line.path, row, line.kind);
     fragment.append(row);
   });
-  replacePreview(fragment, lines, { ...model, gutterWidth }, {
-    animate: animateFolds, order: fullModel.lines, global: globalFold,
-  });
+  replacePreview(fragment, lines, { ...model, gutterWidth }, motion);
   updateSearchPosition();
 }
 
@@ -1287,20 +1289,20 @@ $("source-toggle").addEventListener("click", () => {
   setSourceHidden(!hidden, hidden);
 });
 fullscreenToggle.addEventListener("click", () => setWorkspaceFullscreen(!workspaceFullscreen));
+
+function applySearch() {
+  updateSearchControl();
+  if (lineSearch.value.trim() === previousQuery) return;
+  renderPreviewLines({ animateSearch: true });
+  $("preview-scroll").scrollTop = 0;
+}
+
 $("search-toggle").addEventListener("click", () => {
-  if (lineSearch.value.length) {
-    lineSearch.value = "";
-    updateSearchControl();
-    renderPreviewLines();
-    $("preview-scroll").scrollTop = 0;
-  }
+  lineSearch.value = "";
+  applySearch();
   lineSearch.focus({ preventScroll: true });
 });
-lineSearch.addEventListener("input", () => {
-  updateSearchControl();
-  renderPreviewLines();
-  $("preview-scroll").scrollTop = 0;
-});
+lineSearch.addEventListener("input", applySearch);
 
 function updateSearchPosition() {
   const count = $("search-count");
@@ -1392,11 +1394,12 @@ function applyPreviewMode(mode) {
 }
 
 const previewFade = createViewFade(() => $("preview-scroll"));
-modes.addEventListener("change", (event) => {
-  const mode = event.target.value;
+function changePreviewMode(mode) {
   // Raw and colored already transition via the background layer.
   previewFade.change(() => applyPreviewMode(mode), { animate: Boolean(tree), replace: (mode === "graphic") !== graphic });
-});
+}
+modes.addEventListener("change", event => changePreviewMode(event.target.value));
+
 async function copyPreview(button, text, message) {
   try {
     if (!navigator.clipboard?.writeText) throw new Error("The clipboard is unavailable. Use the JSON export.");
@@ -1458,8 +1461,14 @@ function cancelDepthPress() {
   depthPress = null;
 }
 
+function animateDepthPress(button) {
+  return button.querySelector("rect").animate(
+    { strokeDashoffset: [1, 0], opacity: [1, 1] },
+    { delay: 150, duration: 500, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
+  );
+}
+
 function bindDepthButton(button, step) {
-  const ring = button.querySelector("rect");
   function applyDepth(held) {
     if (!tree || button.disabled) return;
     const limit = step < 0 ? 0 : tree.height;
@@ -1470,10 +1479,7 @@ function bindDepthButton(button, step) {
   function start(source) {
     if (button.disabled || depthPress) return;
     // The animation is also the hold timer. A quick tap never flashes the ring.
-    const animation = ring.animate(
-      { strokeDashoffset: [1, 0], opacity: [1, 1] },
-      { delay: 150, duration: 500, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
-    );
+    const animation = animateDepthPress(button);
     const press = { button, source, animation, applied: false };
     depthPress = press;
     animation.onfinish = () => {
@@ -1569,9 +1575,9 @@ menu.addEventListener("click", (event) => {
   const button = event.target.closest("[data-export]");
   if (button) performExport(button.dataset.export);
 });
-document.addEventListener("click", (event) => { if (!event.target.closest(".export-control")) closeMenu(); });
+document.addEventListener("click", (event) => { if (!tourSnapshot && !event.target.closest(".export-control")) closeMenu(); });
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") return;
+  if (tourSnapshot || event.key !== "Escape") return;
   if (fileDrag) {
     finishFileDrag();
     event.preventDefault();
@@ -1590,9 +1596,7 @@ document.addEventListener("keydown", (event) => {
   if (document.activeElement === lineSearch && lineSearch.value.length) {
     event.preventDefault();
     lineSearch.value = "";
-    updateSearchControl();
-    renderPreviewLines();
-    $("preview-scroll").scrollTop = 0;
+    applySearch();
     return;
   }
   if (!menu.hidden) {
@@ -1953,18 +1957,31 @@ function openConfigLink() {
 
 const tourDialog = $("guided-tour");
 const tourNote = $("tour-note");
-const tourTargets = [
-  sourceArea,
-  $("preview-scroll"),
-  document.querySelector(".preview-panel .panel-toolbar"),
-  $("sidebar-tabs"),
-  document.querySelector(".config-link-row"),
-];
+const tourPreview = preview.closest(".preview-panel");
+const tourCards = {
+  palette: document.querySelector(".palette-settings"),
+  depth: $("saturationStart").closest(".settings-card"),
+  effects: $("effects-card"),
+  display: $("settings-theme").closest(".settings-card"),
+  syntax: $("syntax-theme-label").closest(".settings-card"),
+  share: document.querySelector(".config-card"),
+};
+const tourTimers = new Set();
+const tourGlow = $("tour-glow");
+const guideStops = [];
+let guideFrame;
+const tourScroll = $("preview-scroll");
+const tourPreviewFrame = tourScroll.closest(".preview-frame");
+let tourRing;
+let tourFrame;
+let tourNoteAnimation;
 const tourSteps = [...tourNote.querySelectorAll("[data-tour-step]")];
+// The closing message follows the numbered steps.
+const tourEndIndex = tourSteps.length - 1;
 let tourStep = 0;
 let tourSnapshot = null;
 
-function drawTourSpotlight(width, height, target, note, side) {
+function drawTourSpotlight(width, height, target, note, side, sample) {
   const { left, top, right, bottom } = target;
   const outline = `M ${left + 8} ${top + 1}
     Q ${(left + right) / 2} ${top - 2} ${right - 9} ${top}
@@ -1974,22 +1991,23 @@ function drawTourSpotlight(width, height, target, note, side) {
     Q ${left - 1} ${bottom} ${left} ${bottom - 9}
     L ${left - 1} ${top + 10} Q ${left} ${top} ${left + 8} ${top + 1} Z`;
   $("tour-spotlight").setAttribute("viewBox", `0 0 ${width} ${height}`);
-  $("tour-dimmer").setAttribute("d", `M 0 0 H ${width} V ${height} H 0 Z ${outline}`);
+  $("tour-dimmer").setAttribute("d", `M 0 0 H ${width} V ${height} H 0 Z ${outline} ${sample}`);
   $("tour-target-outline").setAttribute("d", outline);
 
   // Draw the loop in the arrow's own coordinates, then rotate it toward the target.
   let startX, startY, endX, endY;
-  if (side === "below") {
+  if (side === "below" || side === "above") {
+    const above = side === "above";
     endX = (left + right) / 2;
-    endY = bottom + 3;
+    endY = above ? top - 3 : bottom + 3;
     startX = endX + 12;
-    startY = note.top - 5;
+    startY = above ? note.top + tourNote.offsetHeight + 5 : note.top - 5;
   } else {
     const direction = side === "right" ? 1 : -1;
     endX = direction === 1 ? right + 3 : left - 3;
     endY = (top + bottom) / 2;
     startX = direction === 1 ? note.left - 5 : note.right + 5;
-    startY = endY - 10;
+    startY = Math.max(note.top + 16, Math.min(endY - 10, note.top + tourNote.offsetHeight - 16));
   }
   const dx = endX - startX;
   const dy = endY - startY;
@@ -2006,132 +2024,709 @@ function drawTourSpotlight(width, height, target, note, side) {
     M ${length - 11} -4 Q ${length - 5} -3 ${length} 0 Q ${length - 4} 4 ${length - 9} 8`);
 }
 
+function welcomeBounds() {
+  // Frame the actual prompt, leaving its flex layout and the editor untouched.
+  const rects = [...welcome.children].filter(el => el.getClientRects().length).map(el => el.getBoundingClientRect());
+  const top = Math.min(...rects.map(rect => rect.top));
+  return {
+    top: top - 8, height: Math.max(...rects.map(rect => rect.bottom)) - top + 16,
+    left: Math.min(...rects.map(rect => rect.left)) - 10,
+    right: Math.max(...rects.map(rect => rect.right)) + 10,
+  };
+}
+
+function tourBranchPath(key) {
+  return model.lines.find(line => line.container?.label === key)?.path;
+}
+
+// Keep the full color range and complete branches in view, even on a phone.
+function tourSampleTree(step, height) {
+  const fr = language === "fr";
+  const available = height - 16; // Viewer padding.
+  const stations = ["Aurore", "Brume", "Corail", "Delta", "Écho", "Flore", "Glace", "Halo", "Iris", "Jade", "Lune", "Mistral"];
+  const depth = step === "depth";
+  const effects = step === "effects";
+  const rows = effects || (!depth && available >= 300) ? 3 : 2;
+  const groupHeight = rows * (config.lineHeight + 2) + (effects ? 4 : 2);
+  const capacity = (available - 4) / groupHeight;
+  // Leave the text at its natural line height as the Display demo zooms in.
+  let groups = Math.max(2, step === "display" ? Math.round(capacity) : Math.floor(capacity));
+  // With three branches and four colors, Hybrid and Interpolated coincide.
+  if (step === "palette" && groups === 3) groups = 2;
+  const data = {};
+  for (let i = 0; i < groups; i++) {
+    const station = stations[i] ?? `S${i + 1}`;
+    const point = { x: 12 + i * 7, y: 38 - i * 3 };
+    if (depth) {
+      const first = fr ? "départ" : "start";
+      const last = fr ? "arrivée" : "end";
+      data[i === 0 ? first : i === groups - 1 ? last : station] = point;
+    } else if (effects) {
+      data[station] = { point, [fr ? "durée" : "time"]: 25 + i * 5 };
+    } else if (step === "palette") {
+      data[station] = {
+        [fr ? "température" : "temperature"]: `${12 + i * 7 % 17} °C`,
+        [fr ? "vent" : "wind"]: `${5 + i * 11 % 29} km/h`,
+      };
+      if (rows === 3) data[station][fr ? "humidité" : "humidity"] = `${42 + i * 13 % 47} %`;
+    } else {
+      data[station] = { signal: 94 - i * 3 % 45, stable: i % 3 !== 1 };
+      if (rows === 3) data[station][fr ? "canal" : "channel"] = `V${i + 1}`;
+    }
+  }
+  if (depth) return parseJson(JSON.stringify({ [fr ? "vol" : "flight"]: { route: data } }));
+  if (effects) return parseJson(JSON.stringify({ [fr ? "vol" : "flight"]: { [fr ? "étapes" : "stops"]: data } }));
+  return parseJson(JSON.stringify(data));
+}
+
 function layoutTour() {
   if (!tourDialog.open || !tourSnapshot) return;
   const margin = 14;
-  const gap = 62;
   const padding = 6;
   const width = tourDialog.clientWidth;
   const height = tourDialog.clientHeight;
+  const step = tourSteps[tourStep].dataset.tourStep;
+  if (step === "end") {
+    tourNote.style.left = "";
+    tourNote.style.top = "";
+    tourNote.style.maxWidth = "";
+    return;
+  }
+  const card = tourCards[step];
+  const sample = card && step !== "share";
+  const panel = $("source-panel");
+  const workspace = $("workspace").getBoundingClientRect();
+  const panelWidth = panel.offsetWidth;
+  // A landscape phone can fit the settings and example side by side.
+  const mobile = mobileLayout.matches && (!sample || panelWidth >= workspace.width - 2);
+  const intro = step === "workspace" || step === "settings";
+  const viewer = !intro && !card && step !== "welcome" && step !== "export";
+  const gap = sample && height <= 600 ? 26 : height < 700 || width < 1150 ? 34 : 54;
+  const room = viewer ? workspace.left + panelWidth : width - workspace.left - panelWidth;
+  tourNote.style.maxWidth = !mobile && (viewer || intro || card)
+    ? `${sample ? panelWidth - 12 : Math.max(260, room - gap - margin - padding - 4)}px` : "";
   const noteWidth = tourNote.offsetWidth;
   const noteHeight = tourNote.offsetHeight;
-  const bounds = tourTargets[tourStep].getBoundingClientRect();
+  const stackedHeight = height - 2 * margin - noteHeight - gap - 2 * padding;
+  const beside = !mobile && room >= noteWidth + gap + margin + padding;
+  const previewHeight = beside ? height - 2 * (margin + padding) : stackedHeight;
+  tourPreview.style.height = "";
+  tourPreview.style.maxHeight = viewer ? `${Math.max(160, previewHeight)}px` : "";
+  if (step === "blocks") {
+    const signal = preview.querySelector(`[data-json-path="${tourBranchPath("signal")}"]`);
+    const row = signal.getBoundingClientRect();
+    const view = tourScroll.getBoundingClientRect();
+    tourScroll.scrollTop += row.top - view.top + (row.height - tourScroll.clientHeight) / 2;
+  }
+
+  const pane = $("settings");
+  if (card) {
+    // On wide screens the note sits under the controls, leaving the full viewer free.
+    if (sample) {
+      const minPreview = { palette: 104, depth: 112, effects: 142, display: 116, syntax: 116 }[step];
+      const cardHeight = Math.min(card.offsetHeight, Math.max(76, stackedHeight - minPreview - 18));
+      const paneHeight = mobile ? cardHeight + 56 + 18 : stackedHeight;
+      $("workspace").style.setProperty("--tour-height", `${paneHeight}px`);
+      if (mobile) tourPreview.style.height = `${Math.max(minPreview, stackedHeight - cardHeight - 18)}px`;
+    }
+    const focus = { depth: $("brightnessStart"), display: $("fontSize"), effects: $("shadowBlur") }[step];
+    const center = focus?.offsetHeight && card.offsetHeight > pane.clientHeight;
+    const rect = (center ? focus : card).getBoundingClientRect();
+    const offset = Math.max(sample && !mobile ? 0 : 8, (pane.clientHeight - rect.height) / 2);
+    pane.scrollTop += rect.top - pane.getBoundingClientRect().top - offset;
+    if (sample) {
+      tree = tourSampleTree(step, tourPreviewFrame.clientHeight);
+      render();
+    }
+  }
+
+  let bounds;
+  if (step === "welcome") bounds = welcomeBounds();
+  else if (step === "export") bounds = menu.getBoundingClientRect();
+  else if (intro) {
+    // The opening control starts at the left edge of the future sidebar.
+    bounds = { top: workspace.top, left: workspace.left, right: workspace.left + panelWidth,
+      height: Math.min(panel.offsetHeight, mobile ? stackedHeight : height - 2 * (margin + padding)) };
+  } else if (card) {
+    const rect = card.getBoundingClientRect();
+    const box = pane.getBoundingClientRect();
+    const top = Math.max(box.top, rect.top);
+    const bottom = mobile && sample ? tourPreviewFrame.getBoundingClientRect().bottom : Math.min(box.bottom, rect.bottom);
+    bounds = { top, left: rect.left, right: rect.right, height: bottom - top };
+  } else bounds = tourPreview.getBoundingClientRect();
+
   const left = Math.max(margin, bounds.left - padding);
   const right = Math.min(width - margin, bounds.right + padding);
   const roomLeft = left - margin;
   const roomRight = width - margin - right;
-  let side = "below";
-  if (Math.max(roomLeft, roomRight) >= noteWidth + gap) {
-    side = roomRight >= roomLeft ? "right" : "left";
-  }
-
-  // Show the start of tall panels when the entire panel cannot fit alongside the note.
-  const stacked = side === "below";
+  const stacked = sample || Math.max(roomLeft, roomRight) < noteWidth + gap;
+  const above = stacked && step === "welcome" && bounds.top - padding >= noteHeight + gap + margin &&
+    bounds.top + bounds.height + padding <= height - margin &&
+    bounds.top + bounds.height + padding + gap + noteHeight > height - margin;
+  const side = stacked ? (above ? "above" : "below") : roomRight >= roomLeft ? "right" : "left";
   const availableHeight = height - 2 * margin - (stacked ? noteHeight + gap : 0);
   const targetHeight = Math.min(bounds.height + 2 * padding, Math.max(12, availableHeight));
   const groupHeight = stacked ? targetHeight + gap + noteHeight : Math.max(targetHeight, noteHeight);
-  const desiredTop = Math.max(margin, (height - groupHeight) / 2);
-  const targetOffset = stacked ? 0 : (groupHeight - targetHeight) / 2;
   const targetPageTop = window.scrollY + bounds.top - padding;
-  window.scrollTo({ top: targetPageTop - desiredTop - targetOffset, behavior: "instant" });
+  const desiredTop = (height - groupHeight) / 2 + (stacked ? 0 : (groupHeight - targetHeight) / 2);
+  const fits = bounds.top - padding >= margin && bounds.top - padding + (stacked && !above ? groupHeight : targetHeight) <= height - margin;
+  if (!fits || step !== "welcome") {
+    const scroll = sample && !mobile ? window.scrollY + workspace.top - margin : targetPageTop - desiredTop;
+    window.scrollTo({ top: scroll, behavior: "instant" });
+  }
 
   const top = Math.max(margin, targetPageTop - window.scrollY);
   const bottom = top + targetHeight;
   const noteLeft = stacked
     ? Math.max(margin, Math.min((left + right - noteWidth) / 2, width - margin - noteWidth))
     : side === "right" ? right + gap : left - gap - noteWidth;
-  const noteTop = stacked
-    ? bottom + gap
-    : Math.max(margin, Math.min((top + bottom - noteHeight) / 2, height - margin - noteHeight));
+  const noteTop = Math.min(height - noteHeight - margin, stacked
+    ? (above ? top - gap - noteHeight : bottom + gap)
+    : Math.max(margin, (top + bottom - noteHeight) / 2));
+  let windowPath = "";
+  if (sample && !mobile) {
+    const view = tourPreviewFrame.getBoundingClientRect();
+    windowPath = `M ${view.left + 5} ${view.top} H ${view.right - 5} V ${view.bottom} H ${view.left + 5} Z`;
+  }
   tourNote.style.left = `${noteLeft}px`;
   tourNote.style.top = `${noteTop}px`;
   drawTourSpotlight(width, height, { left, top, right, bottom }, {
-    left: noteLeft,
-    right: noteLeft + noteWidth,
-    top: noteTop,
-  }, side);
+    left: noteLeft, right: noteLeft + noteWidth, top: noteTop,
+  }, side, windowPath);
 }
 
-function showTourExample(visible) {
-  const snapshot = tourSnapshot;
-  if (snapshot.input.trim() || visible === snapshot.showingExample) return;
-  snapshot.showingExample = visible;
-  input.value = visible ? language === "fr" ? EXAMPLE_JSON_FR : EXAMPLE_JSON : snapshot.input;
-  pendingView = visible ? null : snapshot.pendingView;
-  maxLevel = visible ? null : snapshot.maxLevel;
-  update();
-  updateConfigLink();
+function clearTourDemo() {
+  for (const timer of tourTimers) clearTimeout(timer);
+  tourTimers.clear();
+  cancelAnimationFrame(tourFrame);
+  cancelAnimationFrame(guideFrame);
+  guideStops.length = 0;
+  clearPaletteDrag();
+  tourGlow.style.removeProperty("--drag-color");
+  tourGlow.style.opacity = "0";
+  tourRing?.cancel();
+  tourRing = null;
+  tourNoteAnimation?.cancel();
+  tourGlow.getAnimations().forEach(animation => animation.cancel());
+  sidebarFade.cancel();
+  previewFade.cancel();
+  document.body.classList.remove("tour-opening", "tour-sample");
+  tourPreview.style.height = "";
+  $("workspace").style.removeProperty("--tour-height");
+  document.querySelectorAll(".tour-focus").forEach(el => el.classList.remove("tour-focus"));
+  closeMenu();
+}
+
+// Resolve each target again as the panel slides, rows fold or a control is redrawn.
+function guideAt(time, target, action, gesture = "tap") {
+  guideStops.push({ time, target, action, gesture });
+}
+
+function playGuide() {
+  if (reducedMotion.matches || !guideStops.length) return;
+  const start = performance.now();
+  let index = 0;
+  let previous;
+  let origin;
+  let position;
+
+  function center(stop) {
+    const element = typeof stop.target === "string" ? document.querySelector(stop.target) : stop.target();
+    if (!element?.getClientRects().length) return null;
+    const rect = element.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+
+  function tick(now) {
+    const time = now - start;
+    const next = guideStops[index];
+    const travel = next && Math.min(540, next.time - (previous?.time ?? 0) - 160);
+    const moving = next && time >= next.time - travel;
+    const destination = moving && center(next);
+    if (destination) {
+      // Start close to the first target. Subsequent trips begin at the last
+      // visible position, even when the previous element has been removed.
+      origin ??= position ?? { x: destination.x + (destination.x < innerWidth / 2 ? 48 : -48), y: destination.y + 24 };
+      const progress = Math.min(1, 1 + (time - next.time) / travel);
+      const ease = (1 - Math.cos(progress * Math.PI)) / 2;
+      position = {
+        x: origin.x + (destination.x - origin.x) * ease,
+        y: origin.y + (destination.y - origin.y) * ease,
+      };
+      if (!previous) tourGlow.style.opacity = String(ease * .42);
+    } else if (previous) {
+      position = center(previous) ?? position;
+    }
+    if (position) {
+      tourGlow.style.left = `${position.x}px`;
+      tourGlow.style.top = `${position.y}px`;
+      if (paletteDrag) showPaletteInsertion(position.x, position.y);
+    }
+    if (!next) {
+      const fade = Math.max(0, Math.min(1, (time - previous.time - 1050) / 480));
+      tourGlow.style.opacity = String(.42 * (1 + Math.cos(Math.PI * fade)) / 2);
+      if (fade === 1) return;
+    } else if (time >= next.time) {
+      const hold = next.gesture === "hold" || next.gesture === "drag";
+      if (next.gesture !== "hover") {
+        tourGlow.animate({
+          scale: hold ? [1, .77, 1.18, 1] : [1, .64, 1.2, 1],
+          opacity: [.42, .62, .5, .42],
+          offset: [0, hold ? .16 : .35, hold ? .82 : .72, 1],
+          easing: "ease-in-out",
+        }, { duration: hold ? (next.gesture === "drag" ? 1080 : 810) : 360 });
+      }
+      next.action?.();
+      previous = next;
+      origin = null;
+      index++;
+    }
+    guideFrame = requestAnimationFrame(tick);
+  }
+  guideFrame = requestAnimationFrame(tick);
+}
+
+function tourAfter(delay, action) {
+  if (!reducedMotion.matches) tourTimers.add(setTimeout(action, delay));
+}
+
+function demonstrateDepth() {
+  const minus = $("depth-minus");
+  const plus = $("depth-plus");
+  function hold(button, level) {
+    const ring = animateDepthPress(button);
+    tourRing = ring;
+    ring.onfinish = () => {
+      if (tourRing !== ring) return;
+      ring.cancel();
+      setMaxLevel(level);
+    };
+  }
+  guideAt(750, "#depth-minus", () => hold(minus, 0), "hold");
+  for (let level = 1; level <= 2; level++) {
+    guideAt(1600 + level * 750, "#depth-plus", () => setMaxLevel(level));
+  }
+  guideAt(3950, "#depth-plus", () => {
+    // The first branches are already fully open at level two.
+    const path = tourBranchPath(language === "fr" ? "mesures" : "measurements");
+    const row = preview.querySelector(`[data-json-path="${path}"]`).getBoundingClientRect();
+    const view = tourScroll.getBoundingClientRect();
+    tourScroll.scrollTo({
+      top: row.top - view.top - tourScroll.clientHeight / 4,
+      // Leave room for both readings when the branch opens on a phone.
+      left: row.left - view.left - Math.max(0, tourScroll.clientWidth - 310),
+      behavior: "smooth",
+    });
+    hold(plus, tree.height);
+  }, "hold");
+}
+
+function demonstrateSearch() {
+  const query = language === "fr" ? "mesures" : "measurements";
+  function search(text) {
+    lineSearch.value = text;
+    applySearch();
+  }
+  function showTemperature() {
+    const row = searchRows.get(searchMatches[searchIndex]?.lineNumber);
+    const child = row?.querySelector(".graphic-row");
+    if (!child) return;
+    breadcrumb.show(child.dataset.jsonPath);
+  }
+  function revealChildren() {
+    const value = preview.querySelector(".search-match .json-value");
+    if (!value) return;
+    const rect = value.getBoundingClientRect();
+    const view = tourScroll.getBoundingClientRect();
+    tourScroll.scrollLeft += Math.max(0, rect.right - view.right + 20);
+  }
+  if (reducedMotion.matches) {
+    search(query);
+    moveToResult(1);
+    revealChildren();
+    tourTimers.add(setTimeout(showTemperature, 100));
+    return;
+  }
+  guideAt(650, "#line-search");
+  for (let i = 1; i <= query.length; i++) {
+    tourAfter(800 + i * 1200 / query.length, () => search(query.slice(0, i)));
+  }
+  tourAfter(2500, revealChildren);
+  for (const delay of [2950, 4200]) {
+    guideAt(delay, "#search-next", () => moveToResult(1));
+  }
+  tourAfter(5050, () => {
+    const row = searchRows.get(searchMatches[searchIndex]?.lineNumber);
+    const value = row?.querySelector(".json-value");
+    if (!value) return;
+    const rect = value.getBoundingClientRect();
+    revealChildren();
+    tourScroll.scrollTop += rect.top - tourScroll.getBoundingClientRect().top - 18;
+  });
+  guideAt(5700, () => searchRows.get(searchMatches[searchIndex]?.lineNumber)?.querySelector(".json-value"), showTemperature, "hover");
+}
+
+function demonstratePalette() {
+  function repaint() {
+    const blocks = [...preview.querySelectorAll(".graphic-block")];
+    renderSettings();
+    render();
+    preview.querySelectorAll(".graphic-block").forEach((block, index) => {
+      block.animate({ backgroundColor: [blocks[index].style.backgroundColor, block.style.backgroundColor] },
+        { duration: 360, easing: "ease-in-out" });
+    });
+  }
+  for (const [index, mode] of ["hybrid", "alternating", "interpolated"].entries()) {
+    guideAt(1300 + index * 1550, `[name="palette-mode"][value="${mode}"]`, () => {
+      config.paletteMode = mode;
+      repaint();
+    });
+  }
+  guideAt(6100, '[data-remove-color="1"]', () => {
+    config.palette.splice(1, 1);
+    repaint();
+  });
+  guideAt(7650, '[data-palette-hex="1"]', () => {
+    const field = document.querySelector('[data-palette-hex="1"]');
+    const color = "#FFAA57";
+    field.classList.add("tour-focus");
+    for (let i = 1; i <= color.length; i++) {
+      tourAfter(i * 110, () => { field.value = color.slice(0, i); });
+    }
+    tourAfter(950, () => {
+      config.palette[1] = color;
+      repaint();
+    });
+  });
+  guideAt(10000, '[data-palette-drag="2"]', () => {
+    beginPaletteDrag(2);
+    tourGlow.style.setProperty("--drag-color", config.palette[2]);
+  }, "drag");
+  guideAt(11000, '[data-palette-drag="0"]', () => {
+    config.palette = movePaletteColor(config.palette, 2, 0).palette;
+    tourGlow.style.removeProperty("--drag-color");
+    repaint();
+  }, "hover");
+}
+
+// Both ends of every comparison use the editor's renderer and the same branch.
+function demonstrateSetting(step) {
+  const original = config;
+  const sample = structuredClone(config);
+  let control;
+  let second;
+  let intermediate;
+  if (step === "effects") {
+    // Compare each effect against the same shadow-only view.
+    guideAt(1300, "#level-shadows", () => compare({ ...original, levelShadows: false }));
+    guideAt(2800, "#level-shadows", () => compare(original));
+    guideAt(4400, "#radial-gradients", () => compare({ ...original, radialGradients: true }));
+    guideAt(6000, "#radial-gradients", () => compare(original));
+    return;
+  } else if (step === "display") {
+    sample.fontSize = 19;
+    control = "#fontSize";
+    intermediate = structuredClone(sample);
+    sample.lineHeight = 28;
+    second = "#lineHeight";
+  } else if (step === "syntax") {
+    sample.syntax[theme].key = theme === "dark" ? "#64F7FF" : "#0558BD";
+    control = '[data-syntax-type="key"]';
+    intermediate = structuredClone(sample);
+    sample.syntax[theme].number = theme === "dark" ? "#FF99E4" : "#A31364";
+    second = '[data-syntax-type="number"]';
+  } else if (step === "depth") {
+    const handle = document.querySelector('[data-intensity-range="brightness"] .start');
+    function slide(from, to) {
+      // Repaint just the visible rows while dragging, with no DOM rebuild.
+      let rendered;
+      let rows;
+      const start = performance.now();
+      function tick(now) {
+        // A resize can change the number of stops and replace every row.
+        if (rendered !== model) {
+          rendered = model;
+          rows = [...preview.querySelectorAll(".graphic-block[data-json-path]")].map(block => ({
+            block, index: model.lines.findIndex(line => line.path === block.dataset.jsonPath),
+          }));
+        }
+        const progress = Math.min(1, (now - start) / 1000);
+        const amount = (1 - Math.cos(progress * Math.PI)) / 2;
+        config.brightnessStart = Math.round(from + (to - from) * amount);
+        $("brightnessStart").value = config.brightnessStart;
+        updateIntensityRanges();
+        const frame = formatTree(tree, theme, { config, graphic: true });
+        for (const { block, index } of rows) paintGraphicBlock(block, frame.lines[index], frame);
+        if (progress < 1) tourFrame = requestAnimationFrame(tick);
+      }
+      tourFrame = requestAnimationFrame(tick);
+    }
+    guideAt(1000, () => handle, () => slide(50, 250), "drag");
+    guideAt(3500, () => handle, () => slide(250, 50), "drag");
+    return;
+  }
+  function compare(next) {
+    config = next;
+    renderSettings();
+    render();
+  }
+  guideAt(1100, control, () => compare(intermediate));
+  guideAt(1950, second, () => compare(sample));
+  guideAt(3350, second, () => compare(intermediate));
+  guideAt(4200, control, () => compare(original));
+}
+
+function demonstrateStep(step) {
+  if (step === "workspace") {
+    guideAt(880, "#source-toggle", () => {
+      document.body.classList.add("tour-opening");
+      applySourcePanelVisibility(false);
+    });
+    guideAt(2100, "#source-tab", null, "hover");
+  } else if (step === "settings") {
+    guideAt(900, "#settings-tab", () => setSidebarMode("settings", { resetScroll: true }));
+    guideAt(1850, ".config-card .help-trigger", null, "hover");
+  } else if (step === "modes") {
+    for (const [i, mode] of ["colored", "raw", "graphic"].entries()) {
+      const radio = modes.querySelector(`[value="${mode}"]`);
+      guideAt(1500 + 1700 * i, () => radio.parentElement, () => {
+        radio.checked = true;
+        changePreviewMode(mode);
+      });
+    }
+  } else if (step === "blocks") {
+    const path = tourBranchPath("signal");
+    const parent = path.slice(0, path.lastIndexOf("."));
+    function fold(folded) {
+      collapsed.set(path, folded);
+      render({ rebuildFullModel: false, animateFolds: true });
+    }
+    function copy() {
+      const button = preview.querySelector(`[data-copy-path="${path}"]`);
+      button.classList.add("tour-focus");
+      breadcrumb.show(path, "branch");
+    }
+    if (reducedMotion.matches) copy();
+    const toggle = `[data-collapse-path="${path}"]`;
+    const icon = `[data-copy-path="${path}"]`;
+    guideAt(760, `[data-collapse-path="${parent}"]`, () => breadcrumb.show(parent, "branch"), "hover");
+    guideAt(1850, toggle, () => fold(true));
+    guideAt(2820, icon, copy);
+    guideAt(4200, toggle, () => fold(false));
+    guideAt(5100, icon, copy);
+  } else if (step === "levels") demonstrateDepth();
+  else if (step === "search") demonstrateSearch();
+  else if (step === "palette") demonstratePalette();
+  else if (document.body.classList.contains("tour-sample")) demonstrateSetting(step);
+  else if (step === "export") {
+    menu.hidden = false;
+    exportToggle.setAttribute("aria-expanded", "true");
+    for (const [index, option] of menu.querySelectorAll("[data-export]").entries()) {
+      guideAt(850 + index * 1450, () => option.querySelector("strong"), () => {
+        option.classList.add("tour-focus");
+        tourAfter(1150, () => option.classList.remove("tour-focus"));
+      }, "hover");
+    }
+  }
+}
+
+function prepareTourStep(step) {
+  const card = tourCards[step];
+  const sample = Boolean(card && step !== "share");
+  document.body.classList.toggle("tour-sample", sample);
+  config = freshConfig();
+  if (sample) {
+    if (step === "palette") {
+      config.palette = ["#FF82B7", "#FFCA61", "#55E4BC", "#879DFF"];
+      config.saturationEnd = 110;
+      config.brightnessStart = theme === "dark" ? 155 : 110;
+      config.brightnessEnd = theme === "dark" ? 210 : 150;
+      config.fontSize = 12;
+      config.lineHeight = 18;
+    }
+    if (step === "display" || step === "syntax") {
+      config.lineHeight = 20;
+      config.palette = ["#F9CAD9", "#D0D9FF", "#BAF4DF"];
+    }
+    if (step === "syntax") {
+      config.fontSize = 15;
+      config.syntax[theme].key = theme === "dark" ? "#FFD383" : "#8A3702";
+      config.syntax[theme].number = theme === "dark" ? "#83FFE4" : "#036452";
+    }
+    if (step === "depth") {
+      // Keep hue and saturation constant to isolate the effect of brightness.
+      config.palette = ["#8ABFF4"];
+      config.saturationEnd = config.saturationStart;
+      config.brightnessStart = 50;
+      config.brightnessEnd = 150;
+      config.fontSize = 12;
+      config.lineHeight = 19;
+    }
+    if (step === "effects") {
+      config.paletteMode = "interpolated";
+      config.palette = ["#B3B7FA", "#87DEDC", "#F8CFA7"];
+      config.brightnessStart = config.brightnessEnd = theme === "dark" ? 205 : 125;
+      config.saturationStart = config.saturationEnd = 70;
+      config.levelShadows = true;
+      config.radialGradients = false;
+      config.shadowIntensity = config.gradientIntensity = 100;
+      config.shadowBlur = 10;
+      config.fontSize = 12;
+      config.lineHeight = 17;
+    }
+  }
+  graphic = true;
+  maxLevel = step === "search" ? 1 : null;
+  collapsed.clear();
+  lineSearch.value = "";
+  updateSearchControl();
+  emptySource = step === "welcome";
+  tree = emptySource ? null : tourSnapshot.example;
+  fullModel = model = null;
+  renderPreviewLines();
+  const hidden = emptySource || step === "workspace" && !reducedMotion.matches;
+  applySourcePanelVisibility(hidden);
+  const settings = card || step === "settings" && reducedMotion.matches;
+  setSidebarMode(settings ? "settings" : "source", { animate: false, resetScroll: true });
+  renderSettings();
+  // The settings examples are built once the viewer has its final size.
+  if (!sample) render();
+  tourScroll.scrollTo(0, 0);
+  $("tour-repeat").hidden = reducedMotion.matches || ["welcome", "share"].includes(step);
+  demonstrateStep(step);
+  playGuide();
 }
 
 function showTourStep(index) {
+  const previous = tourNote.getBoundingClientRect();
+  clearTourDemo();
   tourStep = index;
   tourSteps.forEach((step, position) => { step.hidden = position !== index; });
   const title = tourSteps[index].querySelector("h2");
   const copy = tourSteps[index].querySelector("p");
   tourDialog.setAttribute("aria-labelledby", title.id);
   tourDialog.setAttribute("aria-describedby", copy.id);
-  $("tour-progress").textContent = `${index + 1} / ${tourSteps.length}`;
+  const { tourStep: step, chapter } = tourSteps[index].dataset;
   $("tour-previous").hidden = index === 0;
-  $("tour-next").textContent = t(index === tourSteps.length - 1 ? "Finish" : "Next");
-
-  showTourExample(index > 0);
-  setSidebarMode(index >= 3 ? "settings" : "source", { animate: false, resetScroll: index >= 3 });
+  document.body.dataset.tour = step;
+  if (step === "end") {
+    copy.textContent = t(tourSnapshot.emptySource
+      ? "Paste your JSON or try the example to find a palette you like."
+      : "Pick up where you left off. Your JSON and settings are unchanged.");
+    $("tour-next").textContent = t(tourSnapshot.emptySource ? "Get started" : "Back to my JSON");
+    $("tour-repeat").hidden = true;
+  } else {
+    $("tour-progress").textContent = `${index + 1} / ${tourEndIndex} · ${t(chapter)}`;
+    $("tour-next").textContent = t("Next");
+    prepareTourStep(step);
+  }
   tourNote.scrollTop = 0;
   layoutTour();
+  const offset = previous.left - tourNote.getBoundingClientRect().left;
+  if (!reducedMotion.matches && step === "end") {
+    tourNoteAnimation = tourNote.animate([
+      { opacity: 0, transform: "translateY(10px)" },
+      { opacity: 1, transform: "translateY(0)" },
+    ], { duration: 360, easing: "ease-in-out" });
+  } else if (!reducedMotion.matches && previous.width && Math.abs(offset) > 120) {
+    tourNoteAnimation = tourNote.animate([
+      { opacity: 0, transform: `translateX(${Math.sign(offset) * 32}px)` },
+      { opacity: 1, transform: "translateX(0)" },
+    ], { duration: 240, easing: "ease-out" });
+  }
   title.focus({ preventScroll: true });
 }
 
 function finishTour() {
   if (!tourSnapshot) return;
   const snapshot = tourSnapshot;
-  showTourExample(false);
+  clearTourDemo();
+  window.removeEventListener("resize", layoutTour);
+  $("tour-source").hidden = true;
+  updateSize(input.value);
+  tourPreview.style.maxHeight = "";
+  delete document.body.dataset.tour;
+  tourDialog.close();
+  ({ config, graphic, maxLevel, collapsed, tree, emptySource, pendingView,
+    previousQuery, searchFolds, searchDepth, searchMatches, searchIndex } = snapshot);
+  lineSearch.value = snapshot.query;
+  updateSearchControl();
+  renderSettings();
+  applySourcePanelVisibility(sourceHidden);
   setSidebarMode(snapshot.sidebarMode, { animate: false });
+  if (!tree) {
+    model = fullModel = null;
+    renderPreviewLines();
+    $("depth-status").textContent = "";
+    updateAvailability();
+    if (!emptySource) setStatus("Invalid JSON", "invalid");
+  }
+  render();
+  updateConfigLink();
+  document.body.classList.remove("tour-active");
   input.scrollTop = snapshot.sourceScroll;
+  input.scrollLeft = snapshot.sourceScrollLeft;
   $("settings").scrollTop = snapshot.settingsScroll;
   sidebarScroll.source = snapshot.sourceScroll;
   sidebarScroll.settings = snapshot.settingsScroll;
   $("preview-scroll").scrollTop = snapshot.previewScroll;
   $("preview-scroll").scrollLeft = snapshot.previewScrollLeft;
   tourSnapshot = null;
-  applySourcePanelVisibility(sourceHidden);
-  tourDialog.close();
-  document.body.classList.remove("tour-active");
-  window.removeEventListener("resize", layoutTour);
   snapshot.focus?.focus({ preventScroll: true });
   window.scrollTo({ left: snapshot.scrollX, top: snapshot.scrollY, behavior: "instant" });
 }
 
 function startTour() {
   if (tourSnapshot || workspaceFullscreen || typeof tourDialog.showModal !== "function") return;
+  sidebarFade.commit();
+  previewFade.commit();
+  // Finish a debounced edit before borrowing the preview for the example.
+  if (!tree && !emptySource && $("error-message").hidden) update();
+  cancelDepthPress();
+  const example = language === "fr" ? EXAMPLE_JSON_FR : EXAMPLE_JSON;
+  $("tour-source").value = example;
+  $("tour-source").hidden = false;
+  updateSize(example);
   tourSnapshot = {
-    input: input.value,
-    maxLevel,
-    pendingView,
-    showingExample: false,
+    example: parseJson(example),
+    config, graphic, maxLevel, collapsed, tree, emptySource, pendingView,
+    previousQuery, searchFolds, searchDepth, searchMatches, searchIndex,
+    query: lineSearch.value,
     scrollX: window.scrollX,
     scrollY: window.scrollY,
     focus: document.activeElement,
     sidebarMode,
     sourceScroll: sidebarMode === "source" ? input.scrollTop : sidebarScroll.source,
+    sourceScrollLeft: input.scrollLeft,
     settingsScroll: sidebarMode === "settings" ? $("settings").scrollTop : sidebarScroll.settings,
     previewScroll: $("preview-scroll").scrollTop,
     previewScrollLeft: $("preview-scroll").scrollLeft,
   };
+  pendingView = null;
+  collapsed = new Map();
+  searchFolds = new Map();
+  searchDepth = null;
+  searchIndex = -1;
   closeMenu();
   closeHelp();
+  $("toast").hidden = true;
   document.body.classList.add("tour-active");
-  applySourcePanelVisibility(false);
   tourDialog.showModal();
   showTourStep(0);
   window.addEventListener("resize", layoutTour);
 }
 
 function advanceTour() {
-  if (tourStep === tourSteps.length - 1) finishTour();
+  if (tourStep === tourEndIndex) finishTour();
   else showTourStep(tourStep + 1);
 }
 
 $("tour-replay").addEventListener("click", startTour);
+$("tour-repeat").addEventListener("click", () => {
+  clearTourDemo();
+  prepareTourStep(tourSteps[tourStep].dataset.tourStep);
+  layoutTour();
+});
 $("tour-next").addEventListener("click", advanceTour);
 $("tour-previous").addEventListener("click", () => { if (tourStep > 0) showTourStep(tourStep - 1); });
 $("tour-skip").addEventListener("click", finishTour);

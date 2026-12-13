@@ -124,6 +124,19 @@ export function blockCount(type, count) {
   return `${count.toLocaleString(language)} ${t(unit)}`;
 }
 
+export function paintGraphicBlock(block, line, model) {
+  block.classList.add("graphic-block");
+  block.style.backgroundColor = line.background;
+  if (model.radialGradients && line.colored && model.gradientIntensity) {
+    block.style.setProperty("--graphic-gradient",
+      `radial-gradient(ellipse 85% 110% at 100% 100%, ${line.gradientEnd}, ${line.background} 100%)`);
+    block.style.setProperty("--graphic-opacity", model.gradientIntensity / 100);
+  } else {
+    block.style.removeProperty("--graphic-gradient");
+    block.style.removeProperty("--graphic-opacity");
+  }
+}
+
 // Exports use the same tree and layout, without the editor's transient UI.
 export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
   controlsFor, hits, highlightText, searchMarker, copyButton }) {
@@ -161,20 +174,10 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
     return centeredSlot(label);
   }
 
-  function paint(block, line) {
-    block.classList.add("graphic-block");
-    block.style.backgroundColor = line.background;
-    if (model.radialGradients && line.colored && model.gradientIntensity) {
-      block.style.setProperty("--graphic-gradient",
-        `radial-gradient(ellipse 85% 110% at 100% 100%, ${line.gradientEnd}, ${line.background} 100%)`);
-      block.style.setProperty("--graphic-opacity", model.gradientIntensity / 100);
-    }
-  }
-
   function draw(item, controls) {
     const { node, line, children } = item;
     const block = element("div", "graphic-value");
-    if (item === root) paint(block, line);
+    if (item === root) paintGraphicBlock(block, line, model);
     if (item === root || (children.length && node.type === "object")) {
       block.style.boxShadow = shadow;
     }
@@ -185,7 +188,7 @@ export function renderGraphic({ tree, lines, model, syntax, breadcrumb, labels,
         row.dataset.jsonPath = child.line.path;
         // A key and an array index occupy the same column inside their row.
         // Only array rows have individual contours and gaps.
-        paint(row, child.line);
+        paintGraphicBlock(row, child.line, model);
         if (child.indexed) row.style.boxShadow = shadow;
         const childControls = controlsFor?.(row, child.line, child.node);
         const slot = keySlot(child, childControls?.toggle);

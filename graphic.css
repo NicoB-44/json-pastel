@@ -2,7 +2,9 @@
 .graphic-block { --graphic-gradient: none; position: relative; isolation: isolate; border-radius: var(--surface-radius); }
 .graphic-block::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: var(--graphic-gradient, none); opacity: var(--graphic-opacity, 0); }
 .graphic-grid { display: grid; grid-template-columns: max-content 1fr; column-gap: 1.25ch; border-radius: var(--surface-radius); }
-.graphic-array { row-gap: 6px; padding: 2px 0; }
+.graphic-array { padding: 2px 0; }
+/* The spacing collapses with the individual row during a search. */
+.graphic-array > .graphic-row + .graphic-row { margin-top: 6px; }
 .graphic-array.graphic-block { padding: 8px; }
 .graphic-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 2px 8px; }
 .graphic-array > .graphic-row { padding-block: 5px; }
