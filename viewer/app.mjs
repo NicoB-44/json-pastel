@@ -568,13 +568,14 @@ function fieldError(id, message = "") {
 function updatePalettePreview() {
   applyInterfacePalette(document.documentElement.style, config.palette);
   onPaletteChange?.([...config.palette]);
+  // Keep the picker anchor mounted while its color changes.
   for (const id of ["hero-palette", "palette-preview"]) {
-    $(id).replaceChildren(...config.palette.map((color) => {
-      const swatch = document.createElement("i");
+    const swatches = $(id).children;
+    config.palette.forEach((color, index) => {
+      const swatch = swatches[index];
       swatch.style.backgroundColor = color;
       swatch.title = color;
-      return swatch;
-    }));
+    });
   }
   $("palette-card").setAttribute("aria-description", t("Palette: {colors}", { colors: config.palette.join(", ") }));
   $("palette-caption").textContent = t(config.palette.length === 1 ? "{n} color. Endless shades." : "{n} colors. Endless shades.", { n: config.palette.length });
@@ -583,10 +584,24 @@ function updatePalettePreview() {
   $("add-color").disabled = config.palette.length >= 24;
 }
 
+function paletteButton(index) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.paletteColor = String(index);
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-controls", "color-picker");
+  button.setAttribute("aria-label", t("Edit color {n}", { n: index + 1 }));
+  if (index === 0) button.setAttribute("aria-describedby", "palette-accent-help");
+  return button;
+}
+
 function renderPaletteEditor() {
   colorPicker.close();
   clearPaletteDrag();
   paletteTouch = null;
+  $("hero-palette").replaceChildren(...config.palette.map(() => document.createElement("i")));
+  $("palette-preview").replaceChildren(...config.palette.map((_, index) => paletteButton(index)));
   const items = config.palette.map((color, index) => {
     const item = document.createElement("div");
     item.className = "palette-item";
@@ -602,25 +617,16 @@ function renderPaletteEditor() {
     handle.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End");
     handle.title = t("Drag to move. Use the left and right arrow keys on the keyboard.");
     handle.innerHTML = '<svg viewBox="0 0 12 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1"/><circle cx="8" cy="4" r="1"/><circle cx="4" cy="9" r="1"/><circle cx="8" cy="9" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8" cy="14" r="1"/></svg>';
-    const picker = document.createElement("button");
-    picker.type = "button";
+    const picker = paletteButton(index);
     picker.className = "color-swatch";
     picker.style.setProperty("--swatch-color", color);
-    picker.setAttribute("aria-haspopup", "dialog");
-    picker.setAttribute("aria-expanded", "false");
-    picker.setAttribute("aria-controls", "color-picker");
-    picker.dataset.paletteColor = String(index);
-    picker.setAttribute("aria-label", t("Edit color {n}", { n: index + 1 }));
     const hex = document.createElement("input");
     hex.type = "text";
     hex.value = color;
     hex.className = "color-hex";
     hex.dataset.paletteHex = String(index);
     hex.setAttribute("aria-label", t("HEX value for color {n}", { n: index + 1 }));
-    if (index === 0) {
-      picker.setAttribute("aria-describedby", "palette-accent-help");
-      hex.setAttribute("aria-describedby", "palette-accent-help");
-    }
+    if (index === 0) hex.setAttribute("aria-describedby", "palette-accent-help");
     hex.spellcheck = false;
     const remove = document.createElement("button");
     remove.type = "button";
@@ -1778,32 +1784,31 @@ $("palette-editor").addEventListener("keydown", (event) => {
   event.preventDefault();
   if (slot >= 0 && slot <= config.palette.length) commitPaletteMove(from, slot);
 });
-$("palette-editor").addEventListener("click", (event) => {
+function setPaletteColor(index, color) {
+  config.palette[index] = color;
+  const editor = $("palette-editor");
+  editor.querySelector(`[data-palette-color="${index}"]`).style.setProperty("--swatch-color", color);
+  const hex = editor.querySelector(`[data-palette-hex="${index}"]`);
+  hex.value = color;
+  hex.removeAttribute("aria-invalid");
+  fieldError("palette-error");
+  settingsChanged({ palette: true });
+}
+
+function openPalettePicker(event) {
   const picker = event.target.closest("[data-palette-color]");
-  const index = picker?.dataset.paletteColor;
-  if (index === undefined) return;
+  if (!picker) return;
+  const index = Number(picker.dataset.paletteColor);
   closeHelp();
-  colorPicker.open(picker, config.palette[Number(index)], (color) => {
-    config.palette[Number(index)] = color;
-    picker.style.setProperty("--swatch-color", color);
-    const hex = $("palette-editor").querySelector(`[data-palette-hex="${index}"]`);
-    hex.value = color;
-    hex.removeAttribute("aria-invalid");
-    fieldError("palette-error");
-    settingsChanged({ palette: true });
-  });
-});
+  colorPicker.open(picker, config.palette[index], (color) => setPaletteColor(index, color));
+}
+$("palette-preview").addEventListener("click", openPalettePicker);
+$("palette-editor").addEventListener("click", openPalettePicker);
 $("palette-editor").addEventListener("change", (event) => {
   const index = event.target.dataset.paletteHex;
   if (index === undefined) return;
   try {
-    const color = normalizeHex(event.target.value);
-    config.palette[Number(index)] = color;
-    event.target.value = color;
-    event.target.removeAttribute("aria-invalid");
-    $("palette-editor").querySelector(`[data-palette-color="${index}"]`).style.setProperty("--swatch-color", color);
-    fieldError("palette-error");
-    settingsChanged({ palette: true });
+    setPaletteColor(Number(index), normalizeHex(event.target.value));
   } catch (error) {
     event.target.setAttribute("aria-invalid", "true");
     fieldError("palette-error", error.message);

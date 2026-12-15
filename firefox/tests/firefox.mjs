@@ -205,6 +205,20 @@ async function checkPaletteIcon() {
     return panel;
   }
   const first = await checkPaletteSurfaces();
+  await click('#palette-preview button:nth-child(2)');
+  assert.equal(await js("return document.querySelector('#color-picker-hex').value"), '#00FF00');
+  await js(`const field = document.querySelector('#color-picker-hex');
+    field.value = '#FF00FF';
+    field.dispatchEvent(new Event('change', {bubbles:true}));`);
+  assert.equal(await js("return document.querySelector('#palette-hex').value"), '#FF0000, #FF00FF, #0000FF');
+  assert.equal(await js("return document.querySelector('#palette-editor [data-palette-hex=\"1\"]').value"), '#FF00FF');
+  assert.equal(await js("return document.querySelector('#palette-preview [aria-expanded=true]').title"), '#FF00FF');
+  await click('#color-picker .color-picker-close');
+  assert.ok(await js("return document.activeElement.matches('#palette-preview button:nth-child(2)')"));
+  await click('#palette-editor [data-palette-color="1"]');
+  assert.equal(await js("return document.querySelector('#color-picker-hex').value"), '#FF00FF');
+  await click('#color-picker .color-picker-close');
+  console.log('OK sélection depuis le nuancier, synchronisation des pastilles et retour du focus');
   assert.deepEqual(await apply('#FF0000, #FF00FF, #0000FF'),gradient);
   const second = await checkPaletteSurfaces();
   assert.notEqual(first.backdrop,second.backdrop);
