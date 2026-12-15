@@ -25,11 +25,13 @@
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"JSON Pastel","applicationCategory":"DeveloperApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"},"url":"https://jsonpastel.net/","inLanguage":"en","description":"Pretty-print JSON and explore color-coded branches in a free JSON viewer. Search nested values and export as PNG, HTML or JSON. Your data stays in your browser.","image":"https://jsonpastel.net/social.png"}</script>
     <!-- /SEO -->
+    <!-- viewer:styles -->
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23CFE6FF'/%3E%3Ctext x='5' y='28' font-size='25' font-family='monospace' fill='%23253042'%3E%7B%7D%3C/text%3E%3C/svg%3E">
-    <link rel="stylesheet" href="./graphic.css" id="graphic-styles">
-    <link rel="stylesheet" href="./styles.css">
-    <link rel="stylesheet" href="./mode-icons.css">
-    <script type="module" src="./app.mjs"></script>
+    <link rel="stylesheet" href="./viewer/graphic.css" id="graphic-styles">
+    <link rel="stylesheet" href="./viewer/styles.css">
+    <link rel="stylesheet" href="./viewer/mode-icons.css">
+    <!-- /viewer:styles -->
+    <script type="module" src="./site.mjs"></script>
     <script type="module" src="./analytics.mjs"></script>
   </head>
   <body>
@@ -48,11 +50,13 @@
               <svg id="theme-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
             </button>
           </div>
+          <!-- site-only -->
           <button id="workspace-fullscreen" class="button fullscreen-toggle" type="button" title="Enter full screen" aria-label="Enter full screen" aria-pressed="false" aria-controls="workspace">
             <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 2.5h-4v4m9-4h4v4m-13 5v4h4m5 0h4v-4"/></svg>
             <svg hidden viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h4v-4m5 0v4h4m-9 9v-4h-4m13 0h-4v4"/></svg>
             <span>Full screen</span>
           </button>
+          <!-- /site-only -->
           <div class="export-control">
             <button id="export-toggle" class="button primary" type="button" aria-expanded="false" aria-controls="export-menu" aria-label="Export" title="Export">
               <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 2.5v9m-3-3 3 3 3-3M3.5 12.5v3h11v-3"/></svg>

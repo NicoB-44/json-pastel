@@ -53,6 +53,10 @@ $env:PORT = "4174"
 node server.mjs
 ```
 
+## Prototype Firefox
+
+Sous Windows, lancez [test-firefox.cmd](test-firefox.cmd) pour assembler l’extension et ouvrir les 26 scénarios dans un profil temporaire. Le site et l’extension utilisent le même [visualiseur](viewer/). Le [guide Firefox](firefox/README.md) détaille les autorisations, les résultats attendus et les essais automatisés.
+
 ## Tests et contributions
 
 ```sh
@@ -75,7 +79,7 @@ Voir le [guide détaillé](docs/GUIDE.fr.md) pour le fonctionnement complet.
 
 ## Publication sur GitHub Pages
 
-Après une modification de `index.html`, `about.html` ou `language.mjs`, lancez `node build-seo.mjs` puis `node --test`. Le script met à jour les blocs SEO, génère les pages statiques de `fr/`, le plan du site et `robots.txt`. Incluez les fichiers générés dans la publication. Les deux images de partage `social.png` et `social.fr.png` sont des fichiers statiques de 1 200 × 630 pixels.
+Après une modification de `index.html`, `about.html` ou `viewer/language.mjs`, lancez `node build-seo.mjs` puis `node --test`. Le script met à jour les blocs SEO, génère les pages statiques de `fr/`, le plan du site et `robots.txt`. Incluez les fichiers générés dans la publication. Les deux images de partage `social.png` et `social.fr.png` sont des fichiers statiques de 1 200 × 630 pixels.
 
 Le fichier `CNAME` définit le domaine de production `jsonpastel.net`. Dans Cloudflare Web Analytics → Manage site, le nom d’hôte doit correspondre à ce domaine.
 

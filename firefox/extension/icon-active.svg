@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+  <style>
+    svg { color:#292931 }
+    @media (prefers-color-scheme:dark) { svg { color:#f4f4fa } }
+  </style>
+  <path d="M5.5 1.5C1.8 1.5 5.3 8 1 8 5.3 8 1.8 14.5 5.5 14.5M10.5 1.5C14.2 1.5 10.7 8 15 8 10.7 8 14.2 14.5 10.5 14.5" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs><linearGradient id="t" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop stop-color="#E3608C"/><stop offset="1" stop-color="#E8C55F"/>
+  </linearGradient></defs>
+  <path d="M6 6h3M7 10h3" stroke-linecap="round" stroke="url(#t)" stroke-width="2"/>
+</svg>

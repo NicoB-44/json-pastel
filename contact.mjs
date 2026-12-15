@@ -1,4 +1,4 @@
-import { t } from "./language.mjs";
+import { t } from "./viewer/language.mjs";
 
 // Public Formspree form ID. Only enable delivery on the official site.
 const formId = "xbgyokba";

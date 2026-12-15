@@ -1,0 +1,497 @@
+import assert from 'node:assert/strict';
+import {setTimeout as delay} from 'node:timers/promises';
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {launch} from '../firefox.mjs';
+import {cases} from '../cases.mjs';
+import {serve} from '../server.mjs';
+import {httpsFixture} from './https.mjs';
+
+const tls = await httpsFixture();
+const server = await serve();
+const ff = await launch({headless:true,testTLS:!!tls}).catch(e => {server.close();tls?.close();throw e;});
+const {send} = ff;
+const context = value => send('Marionette:SetContext',{value});
+const js = async script => (await send('WebDriver:ExecuteScript',{script,args:[]})).value;
+const find = async value => (await send('WebDriver:FindElement',{using:'css selector',value})).value;
+const click = async selector => send('WebDriver:ElementClick',{id:Object.values(await find(selector))[0]});
+const popupActor = "const actor=document.querySelector('browser.webextension-popup-browser')?.browsingContext.currentWindowGlobal.getActor('MarionetteCommands');";
+const popup = script => js(popupActor+'return actor?.executeScript('+JSON.stringify(script)+',[],{})');
+const button = selector => js(popupActor+"return actor.findElements('css selector','"+selector+"',{all:true}).then(els=>actor.clickElement(els[0],new Map()))");
+const viewer = () => js("const f=document.querySelector('#json-pastel-viewer[data-ready]');return f && [f.dataset.state,f.dataset.mode,f.dataset.type]");
+const switchFrame = id => send('WebDriver:SwitchToFrame',{id});
+const escape = () => js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+async function until(check,label) {
+  for (let i=0;i<60;i++) {
+    const value = await check();
+    if (value) return value;
+    await delay(100);
+  }
+  throw Error('Délai dépassé · '+label);
+}
+async function navigate(path) {
+  const url = new URL(path,server.url);
+  if (path === 'autre-site') url.hostname = 'localhost';
+  await send('WebDriver:Navigate',{url:url.href});
+  await delay(200);
+}
+async function open() {
+  await context('chrome');
+  await click('#prototype_jsonpastel_net-BAP');
+  return until(async () => {
+    const status = await popup("return document.body?.dataset.state");
+    return status || false;
+  },'ouverture de la popup');
+}
+async function cycleTheme(expected) {
+  await button('#theme-toggle');
+  assert.equal(await popup("return document.documentElement.dataset.theme"),expected);
+  assert.deepEqual(await popup("return Array.from(document.querySelectorAll('#theme-icon g')).filter(g=>getComputedStyle(g).display!=='none').map(g=>g.dataset.mode)"),[expected]);
+  assert.ok(await popup("return document.getElementById('theme-toggle').title.length>0"));
+}
+async function close() {
+  await js("document.querySelector('#customizationui-widget-panel')?.hidePopup()");
+  await context('content');
+  await delay(300);
+}
+async function snapshotPopup(name) {
+  if (!process.env.PASTEL_SCREENSHOT) return;
+  await delay(350);
+  const {writeFile} = await import('node:fs/promises');
+  const value = await js(`
+    const b = document.querySelector('browser.webextension-popup-browser');
+    const target = b.browsingContext.currentWindowGlobal;
+    return target.drawSnapshot(null, 1, 'white').then(bitmap => {
+      const canvas = document.createElementNS('http://www.w3.org/1999/xhtml','canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      canvas.getContext('2d').drawImage(bitmap,0,0);
+      bitmap.close();
+      return canvas.toDataURL().split(',')[1];
+    });`);
+  await writeFile(process.env.PASTEL_SCREENSHOT.replace('.png','-'+name+'.png'),Buffer.from(value,'base64'));
+}
+async function permission(accept=true) {
+  const panel = "document.querySelector('#addon-webext-permissions-notification')";
+  await until(() => js('return '+panel+'?.getBoundingClientRect().width'),'demande d’autorisation');
+  await delay(800);
+  assert.ok(await js("return !document.querySelector('#customizationui-widget-panel')?.getBoundingClientRect().width"),'La popup doit laisser la demande Firefox visible');
+  await js(panel+(accept ? '.button' : '.secondaryButton')+'.click()');
+  await delay(650);
+}
+async function checkUI() {
+  const query = expression => js('return ' + expression);
+  const displayed = selector => query("!!document.querySelector('" + selector + "')?.getClientRects().length");
+  assert.equal(await query("document.querySelector('#max-level').value"),'7');
+  await click('#preview .fold-toggle');
+  await until(() => displayed('#preview .fold-count'),'repli');
+  await delay(350);
+  await click('#preview .fold-count');
+  await delay(350);
+  await click('#line-search');
+  await js("const field=document.querySelector('#line-search');field.value='Aurore';field.dispatchEvent(new Event('input',{bubbles:true}))");
+  await until(() => displayed('#preview mark'),'recherche');
+  await escape();
+  assert.equal(await query("document.querySelector('#line-search').value"),'');
+  await delay(350);
+  for (const mode of ['colored','raw','graphic']) {
+    await click('label:has(input[name=preview-mode][value='+mode+'])');
+    await delay(400);
+    assert.equal(await displayed('#preview.graphic .graphic-root'),mode==='graphic');
+    assert.equal(await displayed('#preview.hierarchy-off'),mode==='raw');
+  }
+  await click('#depth-minus');
+  await delay(350);
+  assert.equal(await query("document.querySelector('#max-level').value"),'6');
+  await click('#depth-plus');
+  await click('#source-toggle');
+  await delay(400);
+  assert.equal(await query("document.querySelector('#source-panel').inert"),false);
+  await click('#settings-tab');
+  await until(() => displayed('#settings'),'paramètres');
+  assert.match(await query("document.querySelector('#config-link').href"),/^https:\/\/jsonpastel\.net\//);
+  await checkPaletteIcon();
+  await click('#source-toggle');
+  assert.equal(await query("document.documentElement.dataset.theme"),'light');
+  await click('#export-toggle');
+  assert.ok(await displayed('#export-menu [data-export=png]'));
+  await escape();
+  await escape();
+  assert.ok(!await displayed('#export-menu'));
+  assert.ok(await query("document.body.classList.contains('workspace-fullscreen')"));
+  console.log('OK repli, recherche, modes, profondeur, panneau, thème, menu export et Échap');
+  for (const kind of ['json','html','png']) {
+    await click('#export-toggle');
+    await click('#export-menu [data-export='+kind+']');
+    const file = join(ff.profile,'json-pastel.'+kind);
+    const data = await until(async () => {
+      const bytes = await readFile(file).catch(() => null);
+      return bytes?.length && bytes;
+    },'export '+kind);
+    if (kind === 'json') {
+      assert.equal(JSON.parse(data).veille.station,'Aurore');
+      assert.match(data.toString(),/900719925474099312345/);
+    }
+    if (kind === 'html') assert.match(data.toString(),/Observatoire des nuances/);
+    if (kind === 'png') {
+      assert.equal(data.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+      assert.ok(data.readUInt32BE(16) > 300 && data.readUInt32BE(20) > 300);
+    }
+    console.log('OK export',kind,data.length,'octets');
+  }
+}
+// Comparer les pixels des accolades neutres et actives hors des deux traits.
+let neutralMask;
+async function checkPaletteIcon() {
+  const initial = await js("return document.getElementById('palette-hex').value");
+  async function apply(colors) {
+    await js("document.getElementById('palette-hex').value="+JSON.stringify(colors));
+    await click('#apply-palette');
+    await switchFrame(null);
+    await context('chrome');
+    await delay(200);
+    const samples = await js(`
+      const el = document.querySelector('#prototype_jsonpastel_net-BAP .toolbarbutton-icon');
+      const img = new Image();
+      img.src = getComputedStyle(el).listStyleImage.match(/data:image[^"]+/)[0];
+      return img.decode().then(() => {
+        const c = document.createElementNS('http://www.w3.org/1999/xhtml','canvas');
+        c.width = c.height = 16;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img,0,0,16,16);
+        if (${colors === '#000000'}) {
+          const pixels = ctx.getImageData(0,0,16,16).data;
+          return Array.from({length:256},(_,i)=>pixels[4*i+3]);
+        }
+        return [[0,0],[6,5],[9,10],[7,6]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data));
+      });`);
+    await context('content');
+    await switchFrame(0);
+    return samples;
+  }
+  const gradient = await apply('#FF0000, #00FF00, #0000FF');
+  console.log('Couleurs de la barre',gradient);
+  assert.equal(gradient[0][3],0);
+  assert.ok(gradient[1][0]>gradient[1][2] && gradient[2][0]<gradient[2][2]);
+  assert.ok(gradient[3][1]<10);
+  async function checkPaletteSurfaces() {
+    const sample = `
+      const active = document.querySelector('.mode-graphic');
+      const other = document.querySelector('.mode-colored');
+      const base = getComputedStyle(document.body);
+      const underlay = getComputedStyle(active,'::before');
+      const control = document.querySelector('.preview-modes, .choices');
+      return {
+        backdrop:base.backgroundImage,
+        accent:base.getPropertyValue('--accent'),
+        icon:getComputedStyle(active,'::after').backgroundImage,
+        sameGradient:getComputedStyle(active,'::after').backgroundImage === getComputedStyle(other,'::after').backgroundImage,
+        opacity:underlay.opacity,
+        matchesTrack:underlay.backgroundColor===getComputedStyle(control).backgroundColor,
+        other:getComputedStyle(other,'::before').content
+      };`;
+    const view = await js(sample);
+    await switchFrame(null);
+    await open();
+    const panel = await popup(sample);
+    await close();
+    await switchFrame(0);
+    assert.deepEqual(panel,view);
+    assert.match(panel.backdrop,/radial-gradient/);
+    assert.match(panel.icon,/linear-gradient/);
+    assert.equal(panel.opacity,'0.65');
+    assert.equal(panel.other,'none');
+    assert.ok(panel.matchesTrack && panel.sameGradient);
+    return panel;
+  }
+  const first = await checkPaletteSurfaces();
+  assert.deepEqual(await apply('#FF0000, #FF00FF, #0000FF'),gradient);
+  const second = await checkPaletteSurfaces();
+  assert.notEqual(first.backdrop,second.backdrop);
+  assert.equal(first.icon,second.icon);
+  assert.equal(first.accent,second.accent);
+  console.log('OK fond du sélecteur à 65 %, dégradé et nuancier complet de l’onglet dans la popup');
+  const flat = await apply('#123456');
+  assert.deepEqual(flat[3],[11,57,103,255]);
+  const grey = await apply('#808080');
+  assert.deepEqual(grey[3],[141,141,141,255]);
+  const mask = await apply('#000000');
+  const mismatches = mask.filter((v,i)=>{
+    const x=i%16, y=Math.floor(i/16);
+    const line=(y>=5 && y<=6 && x>=5 && x<=9) || (y>=9 && y<=10 && x>=6 && x<=10);
+    return !line && Math.abs(v-neutralMask[i])>8;
+  });
+  assert.ok(mask[5*16+6]===255 && mask[10*16+9]===255, 'Deux traits visibles');
+  assert.ok(mask[7*16+7]===0 && mask[8*16+8]===0, 'Espace entre les traits');
+  assert.ok(mask[5*16+10]===0 && mask[10*16+5]===0, 'Décalage des traits');
+  assert.ok(mismatches.length===0, mismatches.length+' pixels d’écart entre les accolades à 16 px');
+  console.log('OK accolades alignées à 16 px');
+  const reset = await apply(initial);
+  assert.deepEqual(reset[1],[227,96,140,255]);
+  assert.deepEqual(reset[2],[232,197,95,255]);
+  assert.equal(await js("return document.getElementById('palette-hex').value"),initial);
+  await click('#theme-toggle');
+  assert.equal(await js("return document.documentElement.dataset.theme"),'light');
+  await apply('#808080');
+  assert.deepEqual(await apply(initial),reset,'Même icône en thème clair et sombre');
+  console.log('OK couleurs renforcées, gris neutre, palette intacte et thèmes JSON Pastel');
+  console.log('OK transparence, dégradé de la première à la dernière couleur et palette unie');
+}
+async function toolbar(active) {
+  await context('chrome');
+  const read = () => js(`const el=document.querySelector('#prototype_jsonpastel_net-BAP');
+    const icon=el.querySelector('.toolbarbutton-icon');
+    return [el.getAttribute('tooltiptext'),getComputedStyle(icon).listStyleImage];`);
+  const expected = active ? /ouvert/ : /fermé/;
+  await until(async () => {
+    const data = await read();
+    return expected.test(data[0]) && data[1].includes(active ? 'data:image/' : '/icon.svg');
+  }, 'icône ' + expected);
+  await context('content');
+}
+async function checkAutomatic(path, label, type) {
+  const before = server.hits.get('/'+path) || 0;
+  await navigate(path);
+  if (label) {
+    const state = label === 'JSON valide' ? 'valid' : 'invalid';
+    assert.deepEqual(await until(viewer,path),[state,'Automatique',type]);
+    assert.equal(await js("return document.querySelectorAll('#json-pastel-viewer').length"),1);
+    const raw = await js("return document.querySelector('pre').textContent");
+    const failed = path === 'volumineux' || state === 'invalid';
+    await switchFrame(0);
+    assert.ok(await js("return document.querySelector('#json-input').value") === raw, 'Source préservée ' + path);
+    assert.equal(await js("return document.querySelector('#source-panel').inert"),!failed);
+    assert.equal(await js("return document.documentElement.dataset.theme"),'dark');
+    assert.equal(await js("return !!document.querySelector('#workspace-fullscreen')"),false);
+    assert.equal(await js("return document.querySelector('#format-status').className"),failed?'invalid':'valid');
+    assert.ok(await js("return document.body.classList.contains('workspace-fullscreen')"));
+    if (!failed) assert.ok(await js("return !!document.querySelector('#preview.graphic .graphic-root')"));
+    if (path === 'exploration') await checkUI();
+    await switchFrame(null);
+  } else assert.equal(await viewer(),null);
+  await toolbar(!!label);
+  assert.equal(server.hits.get('/'+path),before+1);
+  console.log('OK', path, path === 'volumineux' ? 'limite dépassée' : label || 'ignoré', '· une requête');
+}
+try {
+  await navigate('');
+  assert.equal(await js("return document.links.length"),cases.length);
+  neutralMask = await js(`const c = document.createElement('canvas');
+    c.width = c.height = 16;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(document.querySelector('.legend img'),0,0,16,16);
+    return Array.from(ctx.getImageData(0,0,16,16).data).filter((_,i)=>i%4===3);`);
+  if (process.env.PASTEL_SCREENSHOT) {
+    const {writeFile} = await import('node:fs/promises');
+    const {value} = await send('WebDriver:TakeScreenshot',{full:true});
+    await writeFile(process.env.PASTEL_SCREENSHOT, Buffer.from(value,'base64'));
+  }
+  await click('button[data-mode=ignore]');
+  assert.equal(await js("return document.querySelectorAll('tr[data-mode]:not([hidden])').length"),cases.filter(c=>c[3]==='ignore').length);
+  await click('button[data-mode=all]');
+  await navigate('texte');
+  assert.equal(await open(),'other');
+  assert.equal(await popup("return document.querySelector('#auto').checked"),false);
+  assert.equal(await popup("return document.getElementById('why').hidden"),false);
+  assert.equal(await popup("return document.querySelector('#session').textContent"),'0');
+  assert.deepEqual(await popup("return Array.from(document.links,a=>a.href)"),['https://jsonpastel.net/fr/','https://jsonpastel.net/fr/about.html']);
+  assert.ok(await popup("return !!document.querySelector('#theme-toggle + #options') && !document.querySelector('input[name=theme]')"));
+  await snapshotPopup('off');
+  assert.equal(await popup("return !!document.querySelector('#reload')"),false);
+  await close();
+  assert.equal(await viewer(),null);
+  assert.equal(server.hits.get('/texte'),1);
+  console.log('OK ouvrir la popup ne lance pas le visualiseur');
+  await navigate('api/mission');
+  assert.equal(await open(),'other');
+  assert.match(await popup("return document.querySelector('#why').innerText"),/HTTP et HTTPS/);
+  await button('#auto');
+  await permission(false);
+  await close();
+  assert.equal(await js('return document.contentType'),'application/json');
+  assert.equal(server.hits.get('/api/mission'),1);
+  assert.equal(await open(),'other');
+  await button('#auto');
+  await permission();
+  await close();
+  assert.deepEqual(await until(viewer,'activation sur le lecteur natif'),['valid','Automatique','application/json']);
+  assert.equal(server.hits.get('/api/mission'),2);
+  await toolbar(true);
+  assert.equal(await open(),'valid');
+  assert.equal(await popup("return document.querySelector('#auto').checked"),true);
+  assert.equal(await popup("return document.getElementById('why').hidden"),true);
+  assert.equal(await popup("return document.querySelector('#total').textContent"),'1');
+  await cycleTheme('light');
+  await delay(350);
+  assert.equal(await popup("return document.documentElement.dataset.theme"),'light');
+  await close();
+  await switchFrame(0);
+  assert.equal(await js('return document.documentElement.dataset.theme'),'light');
+  await switchFrame(null);
+  await open();
+  await cycleTheme('system');
+  await cycleTheme('dark');
+  await close();
+  console.log('OK lecteur natif · refus sans requête puis accord avec un rechargement');
+  if (tls) {
+    await navigate(tls.url);
+    assert.deepEqual(await until(viewer,'HTTPS'),['valid','Automatique','application/json']);
+    assert.equal(tls.hits(),1);
+    console.log('OK HTTPS · une requête');
+  }
+  const mime = 'application/json';
+  for (const [path,type,,expected] of cases) {
+    await checkAutomatic(path,expected === 'ignore' ? null : path === 'invalide' ? 'JSON invalide' : 'JSON valide',type);
+    if (path === 'nombre') {
+      assert.equal(await open(),'other');
+      await close();
+      assert.equal(await viewer(),null);
+      assert.equal(await js("return document.body.innerText.trim()"),'42');
+    }
+  }
+  await navigate('utf8');
+  await until(viewer,'utf8');
+  assert.match(await js("return document.querySelector('pre').textContent"),/🌔 Éclipse.*1234567890123456789012.*"clé":1,"clé":2/);
+  const fetched = await js("return fetch('/api/mission').then(async r=>[r.headers.get('Content-Type'),(await r.json()).mission])");
+  assert.deepEqual(fetched,[mime+'; charset=utf-8','Éclipse']);
+  assert.equal(await open(),'valid');
+  const total = String(2 + cases.filter(c=>c[3]==='view').length + Number(!!tls));
+  assert.equal(await popup("return document.querySelector('#session').textContent"),total);
+  assert.equal(await popup("return document.querySelector('#total').textContent"),total);
+  await close();
+  await open();
+  assert.equal(await popup("return document.querySelector('#total').textContent"),total);
+  await snapshotPopup('on');
+  console.log('OK compteurs locaux sans double comptage');
+  await button('label:has([value=colored])');
+  await cycleTheme('light');
+  await snapshotPopup('light');
+  assert.equal(await popup("return document.documentElement.dataset.theme"),'light');
+  await close();
+  async function checkDefaults(view,theme) {
+    await until(viewer,'visualiseur');
+    await switchFrame(0);
+    assert.equal(await js("return document.querySelector('input[name=preview-mode]:checked').value"),view);
+    assert.equal(await js("return document.getElementById('settings-theme').value"),theme);
+    assert.equal(await js("return document.documentElement.dataset.theme"),theme==='system' ?
+      await js("return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'") : theme);
+    await switchFrame(null);
+  }
+  await checkDefaults('graphic','light');
+  assert.equal(server.hits.get('/utf8'),2);
+  await navigate('texte');
+  await checkDefaults('colored','light');
+  await open();
+  assert.equal(await popup("return document.querySelector('input[name=view]:checked').value"),'colored');
+  await button('label:has([value=raw])');
+  await cycleTheme('system');
+  await close();
+  await checkDefaults('colored','system');
+  await navigate('texte');
+  await checkDefaults('raw','system');
+  await open();
+  await button('label:has([value=graphic])');
+  await cycleTheme('dark');
+  await close();
+  await checkDefaults('raw','dark');
+  await navigate('utf8');
+  await checkDefaults('graphic','dark');
+  await open();
+  assert.equal(await popup("return document.querySelector('#total').textContent"),String(Number(total)+3));
+  console.log('OK 3 modes différés et 3 thèmes appliqués sans rechargement');
+  await button('#auto');
+  await delay(400);
+  await close();
+  assert.deepEqual(await viewer(),['valid','Automatique',mime]);
+  await navigate('api/mission');
+  assert.equal(await viewer(),null);
+  assert.equal(await js('return document.contentType'),mime);
+  await navigate('autre-site');
+  assert.equal(await js('return document.contentType'),mime);
+  if (tls) {
+    await navigate(tls.url);
+    assert.equal(await js('return document.contentType'),mime);
+  }
+  console.log('OK conservation du texte, fetch intact, arrêt automatique et retour au lecteur natif');
+  await navigate('page.json');
+  const before = server.hits.get('/page.json');
+  assert.equal(await open(),'other');
+  await button('#auto');
+  await permission();
+  await close();
+  assert.equal(server.hits.get('/page.json'),before);
+  assert.equal(await js('return document.contentType'),'text/html');
+  await checkAutomatic('autre-site','JSON valide',mime);
+  console.log('OK activation depuis une page HTML sans la recharger');
+  const first = await send('WebDriver:GetWindowHandles');
+  const second = await send('WebDriver:NewWindow',{type:'tab'});
+  await send('WebDriver:SwitchToWindow',{handle:second.handle});
+  await navigate('nombre-json');
+  await checkDefaults('graphic','dark');
+  await open();
+  await cycleTheme('light');
+  await close();
+  await checkDefaults('graphic','light');
+  await send('WebDriver:SwitchToWindow',{handle:first[0]});
+  await checkDefaults('graphic','dark');
+  await send('WebDriver:SwitchToWindow',{handle:second.handle});
+  await send('WebDriver:CloseWindow');
+  await send('WebDriver:SwitchToWindow',{handle:first[0]});
+  console.log('OK thème limité au visualiseur de l’onglet actif');
+  await open();
+  await button('#options');
+  await context('content');
+  await delay(750);
+  const next = await send('WebDriver:GetWindowHandles');
+  const handle = next.find(h=>!first.includes(h));
+  assert.ok(handle);
+  await send('WebDriver:SwitchToWindow',{handle});
+  assert.equal(await js("return location.pathname"),'/options.html');
+  await toolbar(false);
+  await send('WebDriver:SwitchToWindow',{handle:first[0]});
+  await toolbar(true);
+  await send('WebDriver:SwitchToWindow',{handle});
+  await toolbar(false);
+  console.log('OK icône et infobulle propres à chaque onglet');
+  if (process.env.PASTEL_SCREENSHOT) {
+    const {writeFile} = await import('node:fs/promises');
+    const {value} = await send('WebDriver:TakeScreenshot',{full:true});
+    await writeFile(process.env.PASTEL_SCREENSHOT.replace('.png','-options.png'),Buffer.from(value,'base64'));
+  }
+  assert.equal(await js("return document.querySelector('input[name=theme]:checked').value"),'light');
+  for (const theme of ['system','light','dark']) {
+    await click('label:has([value='+theme+'])');
+    await until(()=>js("return window.browser.storage.local.get('theme').then(v=>v.theme==='"+theme+"')"),theme);
+    assert.equal(await js("return document.documentElement.dataset.theme"),theme);
+  }
+  await open();
+  assert.equal(await popup("return document.documentElement.dataset.theme"),'dark');
+  await cycleTheme('light');
+  await close();
+  assert.equal(await js("return document.querySelector('input[name=theme]:checked').value"),'light');
+  console.log('OK bouton du thème et trois choix synchronisés avec les paramètres');
+  await click('#toggle');
+  await until(()=>js("return document.querySelector('section').dataset.enabled==='false'"),'désactivation depuis les paramètres');
+  await click('#toggle');
+  await context('chrome');
+  await permission();
+  await context('content');
+  await until(()=>js("return document.querySelector('section').dataset.enabled==='true'"),'activation depuis les paramètres');
+  console.log('OK page de paramètres, désactivation et réactivation');
+  // Simuler le renouvellement de session dans ce profil jetable.
+  await js("return window.browser.storage.session.remove('enhanced')");
+  await open();
+  assert.equal(await popup("return document.querySelector('#session').textContent"),'0');
+  assert.equal(await popup("return document.querySelector('#total').textContent"),String(Number(total)+5));
+  await close();
+  console.log('OK total local conservé après remise à zéro de la session');
+  await send('WebDriver:DeleteSession');
+  await delay(500);
+  await send('WebDriver:NewSession',{});
+  console.log('OK session de lancement');
+} finally {
+  tls?.close();
+  server.close();
+  await send('Marionette:Quit',{flags:['eForceQuit']}).catch(() => ff.stop());
+  await ff.closed;
+}

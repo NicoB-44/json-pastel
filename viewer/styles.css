@@ -1134,6 +1134,9 @@ html:has(.guided-tour[open]) { overflow: hidden; }
     grid-template-columns: minmax(0, 1fr) auto var(--touch-size);
     grid-template-areas: "toggle export full" "modes modes modes" "search search theme";
   }
+  .workspace-fullscreen #workspace .preview-panel > .panel-toolbar:not(:has(.fullscreen-toggle)) {
+    grid-template-areas: "toggle export export" "modes modes modes" "search search theme";
+  }
   .preview-actions { display: contents; }
   .header-search { grid-area: search; padding: 0; }
   .search-control { max-width: none; }

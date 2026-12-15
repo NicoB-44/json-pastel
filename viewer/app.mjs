@@ -1,12 +1,11 @@
 import { language, t, localizedUrl, setupLanguage } from "./language.mjs";
-import { setupContact } from "./contact.mjs";
 import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
 import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, hasVisibleFoldOverrides, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig } from "./config.mjs";
-import { createConfigStorage, resolveConfigLink, configurationUrl } from "./config-storage.mjs";
+import { configurationUrl } from "./config-storage.mjs";
 import { applyInterfacePalette } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
 import { bindFoldActions, createFoldMotion, linkFoldSpace } from "./fold-motion.mjs";
@@ -64,7 +63,9 @@ let previousQuery = "";
 const copyFeedbackTimers = new WeakMap();
 let toastTimer;
 let formatTimer;
-const configStorage = createConfigStorage();
+let configStorage;
+let siteUrl;
+let onPaletteChange;
 let activeSettingsCode;
 let sourceHidden = true;
 let sidebarMode = "source";
@@ -526,7 +527,7 @@ function applyTheme() {
     system: '<path stroke-linecap="round" stroke-linejoin="round" d="M7.5 5a4 4 0 0 0 0 8V5ZM7.5 1v1.5M7.5 15.5V17M.75 9H2M2.5 3.5l1 1m-1 10 1-1M13.5 3.5a6 6 0 0 0 3 10A5.4 5.4 0 1 1 13.5 3.5Z"/>',
   };
   $("theme-icon").innerHTML = paths[themeMode];
-  $("about-link").href = localizedUrl(new URL("./about.html", location.href)).href;
+  $("about-link").href = localizedUrl(new URL("./about.html", siteUrl)).href;
   $("about-link").hash = themeMode === "dark" ? "" : "theme=" + themeMode;
   $("settings-theme").value = themeMode;
   renderSyntaxEditor();
@@ -539,7 +540,7 @@ function currentConfig() {
 }
 
 function updateConfigLink() {
-  const url = localizedUrl(new URL(location.pathname, location.origin));
+  const url = localizedUrl(new URL(siteUrl));
   const code = encodeConfig(currentConfig());
   const href = configurationUrl(url, code, graphic, config.hierarchicalColors, $("link-fullscreen").checked);
   const link = $("config-link");
@@ -556,7 +557,7 @@ function saveSettings(reset = false) {
   const code = updateConfigLink();
   if (!reset && code === activeSettingsCode) return;
   activeSettingsCode = code;
-  configStorage.write(currentConfig(), $("link-fullscreen").checked);
+  configStorage?.write(currentConfig(), $("link-fullscreen").checked);
 }
 
 function fieldError(id, message = "") {
@@ -566,6 +567,7 @@ function fieldError(id, message = "") {
 
 function updatePalettePreview() {
   applyInterfacePalette(document.documentElement.style, config.palette);
+  onPaletteChange?.([...config.palette]);
   for (const id of ["hero-palette", "palette-preview"]) {
     $(id).replaceChildren(...config.palette.map((color) => {
       const swatch = document.createElement("i");
@@ -1017,6 +1019,7 @@ function showDocumentPreview() {
 }
 
 function setWorkspaceFullscreen(enabled) {
+  if (!fullscreenToggle) enabled = true;
   if (enabled === workspaceFullscreen) return;
   const restoreFocus = document.activeElement === fullscreenToggle;
   if (enabled) pageScroll = { left: window.scrollX, top: window.scrollY };
@@ -1026,7 +1029,8 @@ function setWorkspaceFullscreen(enabled) {
   clearPaletteDrag();
   document.body.classList.toggle("workspace-fullscreen", enabled);
   if (enabled) {
-    previewActions.append(themeToggle, exportControl, fullscreenToggle);
+    previewActions.append(themeToggle, exportControl);
+    if (fullscreenToggle) previewActions.append(fullscreenToggle);
     fullscreenSourceHidden = true;
     applySourcePanelVisibility(true);
   } else {
@@ -1040,6 +1044,7 @@ function setWorkspaceFullscreen(enabled) {
 }
 
 function updateFullscreenButton() {
+  if (!fullscreenToggle) return;
   const enabled = workspaceFullscreen;
   fullscreenToggle.setAttribute("aria-pressed", String(enabled));
   setButtonVariant(fullscreenToggle, t(enabled ? "Exit full screen (Esc)" : "Enter full screen"), enabled);
@@ -1118,6 +1123,7 @@ function loadDocument(text) {
   input.setSelectionRange(0, 0);
   input.scrollTop = 0;
   update({ loadedDocument: true });
+  return tree !== null;
 }
 
 function openEditor() {
@@ -1276,7 +1282,7 @@ $("source-toggle").addEventListener("click", () => {
   const hidden = workspaceFullscreen ? fullscreenSourceHidden : sourceHidden;
   setSourceHidden(!hidden, hidden);
 });
-fullscreenToggle.addEventListener("click", () => setWorkspaceFullscreen(!workspaceFullscreen));
+fullscreenToggle?.addEventListener("click", () => setWorkspaceFullscreen(!workspaceFullscreen));
 
 function applySearch() {
   updateSearchControl();
@@ -1591,7 +1597,7 @@ document.addEventListener("keydown", (event) => {
   if (!menu.hidden) {
     closeMenu();
     exportToggle.focus();
-  } else if (workspaceFullscreen) {
+  } else if (workspaceFullscreen && fullscreenToggle) {
     event.preventDefault();
     setWorkspaceFullscreen(false);
     fullscreenToggle.focus({ preventScroll: true });
@@ -1881,7 +1887,7 @@ function loadConfiguration(value) {
 }
 $("link-fullscreen").addEventListener("change", () => {
   updateConfigLink();
-  if (!tourSnapshot) configStorage.write(configStorage.read()?.config ?? freshConfig(), $("link-fullscreen").checked);
+  if (!tourSnapshot && configStorage) configStorage.write(configStorage.read()?.config ?? freshConfig(), $("link-fullscreen").checked);
 });
 let copyFeedbackTimer;
 function showCopyFeedback(copied) {
@@ -1909,9 +1915,9 @@ $("reset-settings").addEventListener("click", () => {
   notify("Settings reset.");
 });
 
-function openConfigLink() {
+function openConfiguration(linked) {
+  finishTour();
   previewFade.cancel();
-  const linked = resolveConfigLink(new URL(location.href), configStorage);
   graphic = linked.graphic;
   $("link-fullscreen").checked = linked.linkFullscreen;
   activeSettingsCode = encodeConfig(linked.config);
@@ -2778,8 +2784,7 @@ tourDialog.addEventListener("cancel", (event) => {
   finishTour();
 });
 
-setupContact();
-setupLanguage(() => {
+function refreshLanguage() {
   $("toast").hidden = true;
   showCopyFeedback(false);
   renderSettings();
@@ -2792,10 +2797,21 @@ setupLanguage(() => {
     if (!$("error-message").hidden) update();
     else if (!emptySource) setStatus("Formatting…");
   }
-});
-update();
-openConfigLink();
-window.addEventListener("hashchange", () => {
-  finishTour();
-  openConfigLink();
-});
+}
+
+// Each page hosts one viewer. Only the site supplies persistent settings.
+export function startViewer(options) {
+  siteUrl = options.siteUrl;
+  configStorage = options.storage;
+  setupLanguage(refreshLanguage);
+  update();
+  return {
+    openConfiguration,
+    loadDocument,
+    setTheme(value) { themeMode = value; applyTheme(); },
+    watchPalette(callback) {
+      onPaletteChange = callback;
+      return [...config.palette];
+    },
+  };
+}

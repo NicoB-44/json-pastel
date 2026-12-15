@@ -1,8 +1,8 @@
-import { setupLanguage } from "./language.mjs";
+import { setupLanguage } from "./viewer/language.mjs";
 import { setupContact } from "./contact.mjs";
-import { applyInterfacePalette } from "./accent.mjs";
-import { DEFAULT_CONFIG } from "./config.mjs";
-import { createConfigStorage } from "./config-storage.mjs";
+import { applyInterfacePalette } from "./viewer/accent.mjs";
+import { DEFAULT_CONFIG } from "./viewer/config.mjs";
+import { createConfigStorage } from "./viewer/config-storage.mjs";
 
 setupContact();
 setupLanguage();

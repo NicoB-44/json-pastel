@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "JSON Pastel Extension",
+  "description": "Prototype Firefox de détection locale du JSON.",
+  "version": "0.5.2",
+  "icons": {"48":"icon-active.svg","96":"icon-active.svg"},
+  "options_ui": {"page":"options.html","open_in_tab":true},
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "prototype@jsonpastel.net",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "permissions": ["scripting", "storage", "webRequest", "webRequestBlocking"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "web_accessible_resources": [{
+    "resources": ["index.html"],
+    "matches": ["http://*/*", "https://*/*"]
+  }],
+  "action": {
+    "default_icon": "icon.svg",
+    "default_title": "JSON Pastel · Visualiseur fermé dans cet onglet",
+    "default_popup": "popup.html",
+    "default_area": "navbar"
+  },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+J" } } },
+  "background": { "scripts": ["icon.js", "detect.js", "background.js"] }
+}

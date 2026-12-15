@@ -7,6 +7,9 @@
   "scripts": {
     "start": "node server.mjs",
     "seo": "node build-seo.mjs",
+    "build:firefox": "node firefox/build.mjs",
+    "start:firefox": "node firefox/launcher.mjs",
+    "test:firefox": "node firefox/tests/firefox.mjs",
     "test": "node --test"
   },
   "engines": {

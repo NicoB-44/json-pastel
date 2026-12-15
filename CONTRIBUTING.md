@@ -22,15 +22,19 @@ GitHub Actions runs the automated tests on pull requests and pushes to `main`. C
 
 | File | Purpose |
 | --- | --- |
-| `index.html`, `styles.css`, `app.mjs` | Editor interface and interactions |
-| `engine.mjs` | JSON validation, tree model, colors, and HTML exports |
-| `config.mjs` | Settings, palettes, and configuration codes |
-| `language.mjs` | French translations and language selection |
-| `example.mjs`, `example.fr.mjs` | English and French editions of the seven-level sample |
-| `file-input.mjs` | File-size limits and cancellation of stale reads |
-| `png-export.mjs` | PNG rendering from a complete model and theme |
-| `engine.test.mjs`, `config.test.mjs` | Engine and configuration tests |
-| `file-input.test.mjs`, `server.test.mjs` | File limits, concurrent reads, and preview server routes |
+| `site.mjs` | Site startup, configuration links, and local preferences |
+| `viewer-assets.mjs` | Shared preview and Firefox assets. Register new viewer modules and styles here |
+| `firefox/extension/` | Detection, permissions, popup, and Firefox viewer startup |
+| `firefox/build.mjs` | Run `node firefox/build.mjs` to assemble the extension in `dist/firefox/` |
+| `index.html`, `viewer/styles.css`, `viewer/app.mjs` | Editor interface and interactions |
+| `viewer/engine.mjs` | JSON validation, tree model, colors, and HTML exports |
+| `viewer/config.mjs` | Settings, palettes, and configuration codes |
+| `viewer/language.mjs` | French translations and language selection |
+| `viewer/example.mjs`, `viewer/example.fr.mjs` | English and French editions of the seven-level sample |
+| `viewer/file-input.mjs` | File-size limits and cancellation of stale reads |
+| `viewer/png-export.mjs` | PNG rendering from a complete model and theme |
+| `viewer/engine.test.mjs`, `viewer/config.test.mjs` | Engine and configuration tests |
+| `viewer/file-input.test.mjs`, `server.test.mjs` | File limits, concurrent reads, and preview server routes |
 | `about.html`, `about.mjs` | Project information, language, and theme |
 | `server.mjs` | Local static server |
 

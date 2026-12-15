@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { buildPages } from "./build-seo.mjs";
-import { french, localizedUrl } from "./language.mjs";
+import { viewerAssets } from "./viewer-assets.mjs";
+import { french, localizedUrl } from "./viewer/language.mjs";
 
 const files = await buildPages();
 const site = "https://" + (await readFile(new URL("./CNAME", import.meta.url), "utf8")).trim() + "/";
@@ -58,7 +59,9 @@ for (const dir of ["", "fr/"]) {
       assert.equal(data.image, og.image);
       assert.equal(data.description, og.description);
       for (const [, asset] of html.matchAll(/(?:src|href)="([^"]+\.(?:css|mjs))"/g)) {
-        assert.match(new URL(asset, canonical).pathname, /^\/[^/]+$/);
+        const url = new URL(asset, canonical);
+        assert.equal(url.origin + "/", site);
+        assert.ok(["site.mjs", "about.mjs", "analytics.mjs", ...viewerAssets].includes(url.pathname.slice(1)), asset);
       }
     });
   }
