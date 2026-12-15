@@ -19,6 +19,7 @@ const files = new Map([
   ["/social.png", ["social.png", "image/png"]],
   ["/social.fr.png", ["social.fr.png", "image/png"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
+  ["/mode-icons.css", ["mode-icons.css", "text/css; charset=utf-8"]],
   ["/graphic.css", ["graphic.css", "text/css; charset=utf-8"]],
   ["/graphic-export.mjs", ["graphic-export.mjs", "text/javascript; charset=utf-8"]],
   ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],

@@ -1,6 +1,38 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deriveAccent } from "./accent.mjs";
+import { deriveAccent, applyInterfacePalette, iconColors, paletteBackdrop } from "./accent.mjs";
+
+test("the first swatch drives accents, the endpoints drive icons, and the whole palette drives the page", () => {
+  const colors = ["#F7C8D8", "#CFE6FF", "#FFF1C9"];
+  const vars = {};
+  const style = { setProperty: (name, value) => { vars[name] = value; } };
+  applyInterfacePalette(style, colors);
+  assert.equal(vars["--accent"], deriveAccent(colors[0]).fill);
+  assert.deepEqual(iconColors(colors), ["#e3608c", "#e8c55f"]);
+  const icons = vars["--mode-gradient"];
+  const page = vars["--palette-backdrop"];
+  assert.equal(icons, "linear-gradient(135deg, #e3608c, #e8c55f)");
+  assert.deepEqual(page.match(/#[0-9A-F]{6}/g), [...colors].reverse());
+  assert.match(page, /at 100% 100%/);
+  assert.ok(page.endsWith("var(--page) 100%)"));
+  applyInterfacePalette(style, [colors[0], "#FF00FF", colors[2]]);
+  assert.notEqual(vars["--palette-backdrop"], page);
+  assert.equal(vars["--mode-gradient"], icons);
+  assert.equal(vars["--accent"], deriveAccent(colors[0]).fill);
+  assert.deepEqual(iconColors([...colors].reverse()), iconColors(colors).reverse());
+});
+
+test("the radial wash handles one swatch and the full 24-swatch range", () => {
+  const [first, last] = iconColors(["#123456"]);
+  assert.equal(first, last);
+  for (const n of [1, 2, 5, 24]) {
+    const palette = Array(n).fill("#123456");
+    const radii = Array.from(paletteBackdrop(palette).matchAll(/var\(--page\)\) ([\d.]+)%/g), m => Number(m[1]));
+    assert.equal(radii.length, n);
+    assert.equal(radii[0], 0);
+    assert.ok(radii.every((r, i) => r < 100 && (!i || r > radii[i-1])));
+  }
+});
 
 function contrast(first, second) {
   const luminances = [first, second].map((hex) => {

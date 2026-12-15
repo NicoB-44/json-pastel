@@ -29,6 +29,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23CFE6FF'/%3E%3Ctext x='5' y='28' font-size='25' font-family='monospace' fill='%23253042'%3E%7B%7D%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="../graphic.css" id="graphic-styles">
     <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../mode-icons.css">
     <script type="module" src="../app.mjs"></script>
     <script type="module" src="../analytics.mjs"></script>
   </head>
@@ -328,20 +329,12 @@
               <div class="view-selector preview-modes" role="radiogroup" aria-label="Mode d’affichage">
                 <label title="Graphique">
                   <input type="radio" name="preview-mode" value="graphic" aria-label="Graphique" checked>
-                  <svg viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
-                    <rect x="1" y="1" width="4" height="12" rx="1"/>
-                    <rect x="7" y="1" width="6" height="5" rx="1" opacity=".8"/>
-                    <rect x="7" y="8" width="6" height="5" rx="1" opacity=".55"/>
-                  </svg>
+                  <i class="mode-icon mode-graphic" aria-hidden="true"></i>
                   <span>Graphique</span>
                 </label>
                 <label title="Coloré">
                   <input type="radio" name="preview-mode" value="colored" aria-label="Coloré">
-                  <svg viewBox="0 0 14 14" fill="none" stroke-linecap="round" stroke-width="2" aria-hidden="true">
-                    <path d="M2 2h6" stroke="var(--mode-pink)"/>
-                    <path d="M5 7h7" stroke="var(--mode-blue)"/>
-                    <path d="M2 12h8" stroke="var(--mode-green)"/>
-                  </svg>
+                  <i class="mode-icon mode-colored" aria-hidden="true"></i>
                   <span>Coloré</span>
                 </label>
                 <label title="Brut">
