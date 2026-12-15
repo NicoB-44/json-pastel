@@ -7,7 +7,7 @@ import { pngBlob } from "./png-export.mjs";
 import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, hasVisibleFoldOverrides, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig } from "./config.mjs";
 import { createConfigStorage, resolveConfigLink, configurationUrl } from "./config-storage.mjs";
-import { deriveAccent } from "./accent.mjs";
+import { applyInterfacePalette } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
 import { bindFoldActions, createFoldMotion, linkFoldSpace } from "./fold-motion.mjs";
 import { blockCount, createGraphicLabels, graphicShadow, paintGraphicBlock, renderGraphic } from "./graphic.mjs";
@@ -565,12 +565,7 @@ function fieldError(id, message = "") {
 }
 
 function updatePalettePreview() {
-  const accent = deriveAccent(config.palette[0]);
-  const style = document.documentElement.style;
-  style.setProperty("--accent", accent.fill);
-  style.setProperty("--accent-ink-light", accent.lightInk);
-  style.setProperty("--accent-ui-light", accent.lightAccent);
-  style.setProperty("--accent-ink-dark", accent.darkInk);
+  applyInterfacePalette(document.documentElement.style, config.palette);
   for (const id of ["hero-palette", "palette-preview"]) {
     $(id).replaceChildren(...config.palette.map((color) => {
       const swatch = document.createElement("i");

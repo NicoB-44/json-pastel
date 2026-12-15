@@ -2,7 +2,8 @@
   color-scheme: dark;
   --page: #111316;
   /* Keep the swatch's hue, but limit the tint even for vivid palettes. */
-  --page-tint: oklch(from var(--accent) 22.4% min(c, .020) h);
+  --tint-lightness: 22.4%;
+  --tint-chroma: .020;
   --panel: #191c20;
   --source: #15171b;
   --text: #f1f0f4;
@@ -36,7 +37,8 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --page: #f8f8fa;
-  --page-tint: oklch(from var(--accent) 95.25% min(c, .0155) h);
+  --tint-lightness: 95.25%;
+  --tint-chroma: .0155;
   --panel: #ffffff;
   --source: #fcfcfe;
   --text: #242731;
@@ -55,7 +57,7 @@
 body {
   margin: 0;
   background-color: var(--page);
-  background-image: radial-gradient(ellipse 74% 78% at 104% 106%, var(--page-tint), transparent);
+  background-image: var(--palette-backdrop, none);
   background-attachment: fixed;
   color: var(--text);
   transition: background-color .2s, color .2s;
@@ -70,7 +72,7 @@ button { color: inherit; }
 button svg { width: 18px; height: 18px; flex-shrink: 0; }
 [hidden] { display: none !important; }
 .app-shell { max-width: 1520px; padding: 0 56px; margin: 0 auto; }
-.topbar { position: sticky; top: 0; z-index: 10; height: 96px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); background: var(--page); }
+.topbar { position: sticky; top: 0; z-index: 10; height: 96px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); background: var(--page) var(--palette-backdrop, none) fixed; }
 .brand { display: inline-flex; align-items: center; gap: 13px; color: var(--text); text-decoration: none; font-size: 23px; font-weight: 700; letter-spacing: -.9px; }
 .brand-soft { font-weight: 400; margin-left: 3px; }
 .brand-dot { color: #f7c8d8; }
@@ -195,12 +197,7 @@ h1 > span { color: var(--muted); }
 .view-selector > :hover { background: var(--hover); color: var(--text); }
 .view-selector > :is([aria-selected="true"], label:has(:checked)) { background: var(--accent); color: var(--accent-text); }
 .view-selector > :is(:focus-visible, :has(:focus-visible)) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.preview-modes { --mode-pink: #e5a2bd; --mode-blue: #9dc9ef; --mode-green: var(--green); }
-:root[data-theme="light"] .preview-modes label, .preview-modes label:has(:checked) {
-  --mode-pink: #9a3e65;
-  --mode-blue: #345995;
-  --mode-green: #207052;
-}
+.preview-modes { --mode-surface: var(--source); }
 .preview-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .depth-control { display: flex; align-items: center; gap: 1px; color: var(--muted); }
 .depth-control label { margin-right: 5px; cursor: text; }

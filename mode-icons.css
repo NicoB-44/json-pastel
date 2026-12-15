@@ -1,0 +1,23 @@
+.mode-icon {
+  position: relative; display: inline-block; flex: none; pointer-events: none;
+  width: var(--mode-size, 14px); height: var(--mode-size, 14px);
+}
+.mode-icon::after {
+  content: ""; position: absolute; inset: 0;
+  background: var(--mode-gradient, currentColor);
+  mask: var(--mode-mask) center / contain no-repeat;
+}
+label:has(input:checked) .mode-icon::before {
+  content: ""; position: absolute; inset: -3px;
+  border-radius: 5px; background: var(--mode-surface); opacity: .65;
+}
+.mode-graphic {
+  --mode-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Crect x='1' y='1' width='4' height='12' rx='1'/%3E%3Crect x='7' y='1' width='6' height='5' rx='1'/%3E%3Crect x='7' y='8' width='6' height='5' rx='1'/%3E%3C/svg%3E");
+}
+.mode-colored {
+  --mode-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2h6M5 7h7M2 12h8' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+@media (forced-colors: active) {
+  .mode-icon::after { forced-color-adjust: none; background: currentColor; }
+  .mode-icon::before { display: none; }
+}
