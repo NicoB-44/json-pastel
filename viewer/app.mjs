@@ -26,6 +26,8 @@ const preview = $("preview");
 const replacePreview = createFoldMotion(preview);
 const graphicLabels = createGraphicLabels(preview, document.querySelector(".topbar"));
 const modes = document.querySelector(".preview-modes");
+const keySort = $("key-sort");
+let keyOrder = "source";
 let graphic = modes.querySelector('[value="graphic"]').checked;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const colorPicker = createColorPicker();
@@ -105,6 +107,7 @@ function updateAvailability(view = null) {
   const available = view !== null;
   lineSearch.disabled = $("search-toggle").disabled = !available;
   for (const radio of modes.querySelectorAll("input")) radio.disabled = !available && !showingSample();
+  keySort.disabled = !available && !showingSample();
   exportToggle.disabled = !available;
   $("copy-json").disabled = !available;
   menu.querySelectorAll("button").forEach((button) => { button.disabled = !available; });
@@ -236,11 +239,11 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
   });
   updateAvailability(sample ? null : result);
   const { lines, matchCount, hits, foldable } = withSearchContrast(result, theme);
-  const currentLine = searchMatches[searchIndex]?.lineNumber;
-  // A folded header replaces its original hit in the map. Navigate by source
-  // order, including results inside temporarily closed branches.
+  const currentLine = searchMatches[searchIndex];
+  // Follow display order, but keep the same hit selected when its line moves.
   searchMatches = [...hits.keys()].sort((a, b) => a.lineNumber - b.lineNumber);
-  searchIndex = currentLine == null ? -1 : searchMatches.findIndex(line => line.lineNumber === currentLine);
+  searchIndex = currentLine == null ? -1 : searchMatches.findIndex(line =>
+    line.path === currentLine.path && (line.kind === "close") === (currentLine.kind === "close"));
   const controlsFor = (row, line, node) => !sample && line.container && line.path !== "0" && (!searching || foldable.has(line.path))
     ? foldControls(row, line, node) : null;
   function searchMarker(row, host, line) {
@@ -395,7 +398,7 @@ function syncEmptyView() {
     const sampleTree = parseJson(language === "fr"
       ? '{"mission":"Aurore","équipage":[{"nom":"Luna","pilote":true},{"nom":"Orion","pilote":false}],"orbite":{"altitude":420,"cible":null}}'
       : '{"mission":"Aurora","crew":[{"name":"Luna","pilot":true},{"name":"Orion","pilot":false}],"orbit":{"altitude":420,"target":null}}');
-    const sampleModel = formatTree(sampleTree, theme, { config: { ...config, hierarchicalColors: true }, graphic });
+    const sampleModel = formatTree(sampleTree, theme, { config: { ...config, hierarchicalColors: true }, graphic, keyOrder });
     drawPreview({ tree: sampleTree, model: sampleModel, fullModel: sampleModel, sample: true });
     setStatus("Settings preview · Sample data");
   } else {
@@ -419,10 +422,10 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
   maxLevelInput.max = String(tree.height);
   // Keep the colored layer ready so toggling it never rebuilds the text or interrupts a fold.
   const previewConfig = { ...config, hierarchicalColors: true };
-  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig, graphic });
+  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig, graphic, keyOrder });
   model = visibleMaxLevel >= tree.height && collapsed.size === 0
     ? fullModel
-    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config: previewConfig, graphic });
+    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config: previewConfig, graphic, keyOrder });
   renderPreviewLines({ animateFolds, globalFold });
   $("depth-status").textContent = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   const lineCount = model.lines.length === fullModel.lines.length
@@ -472,6 +475,7 @@ function update({ loadedDocument = false } = {}) {
   const source = input.value;
   emptySource = source.trim().length === 0;
   if (emptySource || loadedDocument) {
+    setKeyOrder("source");
     maxLevel = null;
     lineSearch.value = "";
     updateSearchControl();
@@ -1400,6 +1404,23 @@ function changePreviewMode(mode) {
 }
 modes.addEventListener("change", event => changePreviewMode(event.target.value));
 
+function setKeyOrder(order) {
+  keyOrder = order;
+  keySort.dataset.order = order;
+  keySort.setAttribute("aria-pressed", String(order !== "source"));
+  const label = {
+    source: "Sort keys from A to Z",
+    asc: "Keys sorted A to Z. Sort from Z to A",
+    desc: "Keys sorted Z to A. Restore source order",
+  };
+  setButtonLabel(keySort, t(label[order]));
+}
+
+keySort.addEventListener("click", () => {
+  setKeyOrder({ source: "asc", asc: "desc", desc: "source" }[keyOrder]);
+  render();
+});
+
 async function copyPreview(button, text, message) {
   try {
     if (!navigator.clipboard?.writeText) throw new Error("The clipboard is unavailable. Use the JSON export.");
@@ -1534,7 +1555,7 @@ window.addEventListener("blur", cancelDepthPress);
 preview.addEventListener("click", event => {
   const copy = event.target.closest("[data-copy-path]");
   if (!copy || !tree || copy.closest("[inert]")) return;
-  const text = formatCopyTarget(tree, copy.dataset.copyPath, config);
+  const text = formatCopyTarget(tree, copy.dataset.copyPath, config, keyOrder);
   if (text !== null) copyPreview(copy, text, "JSON copied.");
 });
 bindFoldActions(preview, (button, { fromAnotherLine }) => {
@@ -2629,6 +2650,7 @@ function prepareTourStep(step) {
   updateSearchControl();
   emptySource = step === "welcome";
   tree = emptySource ? null : tourSnapshot.example;
+  setKeyOrder("source");
   fullModel = model = null;
   renderPreviewLines();
   const hidden = emptySource || step === "workspace" && !reducedMotion.matches;
@@ -2696,6 +2718,7 @@ function finishTour() {
   ({ config, graphic, maxLevel, collapsed, tree, emptySource,
     previousQuery, searchFolds, searchDepth, searchMatches, searchIndex } = snapshot);
   lineSearch.value = snapshot.query;
+  setKeyOrder(snapshot.keyOrder);
   updateSearchControl();
   renderSettings();
   applySourcePanelVisibility(sourceHidden);
@@ -2735,6 +2758,7 @@ function startTour() {
   updateSize(example);
   tourSnapshot = {
     example: parseJson(example),
+    keyOrder,
     config, graphic, maxLevel, collapsed, tree, emptySource,
     previousQuery, searchFolds, searchDepth, searchMatches, searchIndex,
     query: lineSearch.value,
@@ -2790,6 +2814,7 @@ tourDialog.addEventListener("cancel", (event) => {
 });
 
 function refreshLanguage() {
+  setKeyOrder(keyOrder);
   $("toast").hidden = true;
   showCopyFeedback(false);
   renderSettings();

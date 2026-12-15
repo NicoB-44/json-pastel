@@ -113,17 +113,17 @@ export function nodeAtPath(root, path) {
   return node;
 }
 
-export function formatBranch(root, path, config = DEFAULT_CONFIG) {
+export function formatBranch(root, path, config = DEFAULT_CONFIG, keyOrder = "source") {
   const node = nodeAtPath(root, path);
   if (!node?.children) return null;
   // Format the original tree, never round-trip through JSON.parse/stringify.
-  return formatTree(node, "dark", { config }).text;
+  return formatTree(node, "dark", { config, keyOrder }).text;
 }
 
-export function formatCopyTarget(root, path, config = DEFAULT_CONFIG) {
+export function formatCopyTarget(root, path, config = DEFAULT_CONFIG, keyOrder = "source") {
   const node = nodeAtPath(root, path);
   if (!node) return null;
-  if (node.children) return formatBranch(root, path, config);
+  if (node.children) return formatBranch(root, path, config, keyOrder);
   const separator = path.lastIndexOf(".");
   const parent = separator < 0 ? null : nodeAtPath(root, path.slice(0, separator));
   const child = parent?.children[Number(path.slice(separator + 1))];
@@ -266,7 +266,19 @@ function countNeutralLevels(root) {
   return depth;
 }
 
-export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapsed = new Map(), config = DEFAULT_CONFIG, graphic = false } = {}) {
+// Compare decoded names, keeping the raw tokens and positional paths intact.
+// A stable sort preserves duplicates and case variants in both directions.
+const keyCollator = new Intl.Collator("fr", { sensitivity: "accent" });
+
+function orderedChildren(node, keyOrder) {
+  if (keyOrder === "source" || node.type !== "object" || node.children.length < 2) return node.children;
+  const direction = keyOrder === "desc" ? -1 : 1;
+  return node.children
+    .map((child, sourceIndex) => ({ ...child, sourceIndex, name: JSON.parse(child.key) }))
+    .sort((a, b) => direction * keyCollator.compare(a.name, b.name));
+}
+
+export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapsed = new Map(), config = DEFAULT_CONFIG, graphic = false, keyOrder = "source" } = {}) {
   const lines = [];
   const colors = config.palette.map(hexToHsl);
   const neutral = neutralTextBackground(theme);
@@ -345,7 +357,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     }
     const ancestor = add([...prefix, token(open)], context, ancestors, path, "open", container);
     const intervalSize = alternating ? 0 : (context.end - context.start) / node.children.length;
-    node.children.forEach((child, index) => {
+    orderedChildren(node, keyOrder).forEach((child, index) => {
       let childContext;
       if (alternating) {
         childContext = { base: colors[index % colors.length], nextBase: colors[(index + 1) % colors.length] };
@@ -367,7 +379,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
         index < node.children.length - 1,
         childContext,
         [...ancestors, ancestor],
-        `${path}.${index}`,
+        `${path}.${child.sourceIndex ?? index}`,
         index === 0,
         index === node.children.length - 1,
       );
@@ -378,6 +390,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
   walk(root, undefined, false, { base: colors[0], nextBase: alternating || hybrid ? colors[1 % colors.length] : paletteAt(1, colors), start: 0, end: 1 }, [], "0", true, true);
   return {
     lines,
+    keyOrder,
     text: lines.map((line) => line.text).join("\n"),
     depth: root.height,
     fontSize: config.fontSize,
@@ -527,7 +540,7 @@ export function exportSnapshot(kind, { tree, fullModel, graphic, theme, config }
   }
   if (kind === "json") return { mode: "json", model: fullModel, theme };
   const colored = config.hierarchicalColors;
-  const model = !graphic && colored ? fullModel : formatTree(tree, theme, { config });
+  const model = !graphic && colored ? fullModel : formatTree(tree, theme, { config, keyOrder: fullModel.keyOrder });
   return { mode: colored ? "colored" : "raw", model, theme };
 }
 

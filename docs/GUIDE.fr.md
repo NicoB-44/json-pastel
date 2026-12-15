@@ -68,6 +68,8 @@ Le thème est sombre par défaut. Le bouton alterne sombre, clair et automatique
 
 Le mode **Graphique** place les valeurs à droite des clés ou des index. **Coloré** affiche le JSON indenté sur des fonds hiérarchiques. **Brut** conserve l’indentation et la coloration syntaxique sur un fond neutre. Les trois modes permettent de replier les branches.
 
+Le bouton **A-Z** à droite des modes trie les clés de chaque objet, y compris dans les tableaux. Un deuxième clic inverse le tri et un troisième rétablit l’ordre initial. Les copies et les exports suivent l’ordre affiché. Le texte source et l’ordre des éléments des tableaux restent intacts.
+
 ## Paramétrage et sauvegarde
 
 Le panneau gauche propose deux onglets : **Source** pour le JSON et **Paramètres** pour son apparence. Les paramètres défilent indépendamment de l’aperçu, qui reste visible. Chaque onglet conserve sa position de défilement et leur bascule ne change pas la largeur de l’aperçu. Les onglets restent accessibles en haut ; au clavier, utilisez les flèches gauche/droite ou Début/Fin pour changer de vue. Sur petit écran, le panneau se place au-dessus de l’aperçu. Les deux onglets sont aussi disponibles en plein écran.

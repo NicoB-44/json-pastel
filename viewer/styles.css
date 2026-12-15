@@ -197,7 +197,14 @@ h1 > span { color: var(--muted); }
 .view-selector > :hover { background: var(--hover); color: var(--text); }
 .view-selector > :is([aria-selected="true"], label:has(:checked)) { background: var(--accent); color: var(--accent-text); }
 .view-selector > :is(:focus-visible, :has(:focus-visible)) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.preview-modes { --mode-surface: var(--source); }
+.preview-tools { display: flex; align-items: center; gap: 6px; flex: none; --mode-surface: var(--source); }
+#key-sort {
+  width: var(--toolbar-size); height: var(--toolbar-size); gap: 3px; padding: 0;
+  transition: background-color 140ms, color 140ms;
+}
+#key-sort svg { width: 9px; height: 18px; }
+#key-sort[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+#key-sort[aria-pressed="true"]:hover { background: var(--accent-hover); }
 .preview-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .depth-control { display: flex; align-items: center; gap: 1px; color: var(--muted); }
 .depth-control label { margin-right: 5px; cursor: text; }
@@ -1147,7 +1154,7 @@ html:has(.guided-tour[open]) { overflow: hidden; }
   .depth-control { grid-area: modes; gap: 0; justify-self: end; }
   .depth-control button, .depth-control input { width: var(--touch-size); font-size: 15px; }
   .depth-control input { width: 35px; margin: 0 2px; }
-  .preview-modes { grid-area: modes; justify-self: start; }
+  .preview-tools { grid-area: modes; justify-self: start; }
   .view-selector > :is(button, label) { min-width: 40px; }
   /* The larger touch targets add 3 and 7 px of empty space on each side. */
   #copy-json { width: 36px; height: 36px; margin-right: -11px; }
@@ -1170,12 +1177,20 @@ html:has(.guided-tour[open]) { overflow: hidden; }
   .workspace-fullscreen .source-view, .workspace-fullscreen .source-panel > .settings-view { height: auto; flex: 1; }
   .workspace-fullscreen .source-view > .source-area { flex: 1; }
 }
-@media (max-width: 435px) {
+@media (max-width: 490px) {
   .preview-modes span { display: none; }
+}
+@media (max-width: 395px) {
+  .preview-panel > .panel-toolbar { padding-inline: 8px; }
+  .preview-actions .fullscreen-toggle { margin-right: -7px; }
+  .depth-control label svg { display: none; }
+  .depth-control label { margin-right: 0; }
 }
 @media (max-width: 350px) {
   .depth-control button { width: 36px; }
   .view-selector > :is(button, label) { min-width: 36px; }
+  .preview-tools { gap: 2px; }
+  #key-sort { width: 36px; }
 }
 /* Keep these insets independent of the animated preview width. */
 @media (min-width: 701px) and (max-width: 760px) {
@@ -1187,22 +1202,31 @@ html:has(.guided-tour[open]) { overflow: hidden; }
 }
 @media (min-width: 701px) {
   .preview-panel { container-type: inline-size; }
-  @container (max-width: 690px) {
+  @container (max-width: 750px) {
     .workspace-fullscreen .preview-modes span { display: none; }
   }
-  @container (max-width: 515px) {
+  @container (max-width: 580px) {
     .preview-modes span { display: none; }
   }
-  @container (max-width: 425px) {
+  @container (max-width: 465px) {
     .header-search { padding-inline: 6px; }
     .search-control input { padding-inline: 5px; }
   }
-  @container (max-width: 540px) {
+  @container (max-width: 414px) {
+    body:not(.workspace-fullscreen) .preview-panel > .panel-toolbar {
+      flex-wrap: wrap; height: auto; padding-block: 8px; row-gap: 6px;
+    }
+    body:not(.workspace-fullscreen) .header-search { order: 1; flex-basis: 100%; padding: 0; }
+    body:not(.workspace-fullscreen) .search-control { max-width: none; }
+  }
+  @container (max-width: 578px) {
     .workspace-fullscreen .preview-actions { display: contents; }
     .workspace-fullscreen .preview-panel > .panel-toolbar { flex-wrap: wrap; height: auto; padding-block: 12px; row-gap: 6px; }
+    .workspace-fullscreen #theme-toggle { margin-left: auto; }
     .workspace-fullscreen .export-control { margin-inline: 5px; }
-    .workspace-fullscreen .header-search { flex-basis: calc(100% - 160px); padding-inline: 8px 0; }
-    .workspace-fullscreen .depth-control { margin-right: auto; }
+    .workspace-fullscreen .header-search { order: 1; flex-basis: calc(100% - 130px); padding-inline: 0 8px; }
+    .workspace-fullscreen .search-control { max-width: none; }
+    .workspace-fullscreen .depth-control { order: 2; }
   }
 }
 @media (forced-colors: active) {

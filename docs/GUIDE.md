@@ -60,6 +60,8 @@ The **Saturation**, **Brightness** and **Transparency** checkboxes enable each a
 
 The default theme is dark. The header button cycles through dark, light, and system. **Graphic** places values beside keys or array indices. **Colored** displays indented JSON with hierarchical backgrounds. **Raw** keeps indentation and syntax highlighting on a neutral background. All three modes support folding.
 
+Use **A-Z** next to the mode selector to sort keys in every object, including objects inside arrays. Click again to reverse the order and a third time to restore the original order. Copies and exports follow the displayed order. The source text and array element order stay unchanged.
+
 ## Settings
 
 The left panel has two tabs: **Source** for the JSON and **Settings** for its appearance. Settings scroll independently while the preview stays visible. Switching tabs preserves their scroll positions and the preview width. The tabs remain accessible at the top; use the left/right arrows, Home or End to switch with the keyboard. On narrow screens the panel sits above the preview. Both tabs also work in full screen.

@@ -83,6 +83,18 @@ async function checkUI() {
   const query = expression => js('return ' + expression);
   const displayed = selector => query("!!document.querySelector('" + selector + "')?.getClientRects().length");
   assert.equal(await query("document.querySelector('#max-level').value"),'7');
+  const keys = () => query("Array.from(document.querySelectorAll('#preview .graphic-root > .graphic-row'), row => row.querySelector('.json-key').textContent)");
+  const original = await keys();
+  assert.equal(original[0], 'projet');
+  const sorted = [...original].sort(new Intl.Collator('fr', {sensitivity:'accent'}).compare);
+  const source = await query("document.querySelector('#json-input').value");
+  for (const [order, expected] of [['asc', sorted], ['desc', [...sorted].reverse()], ['source', original]]) {
+    await click('#key-sort');
+    assert.equal(await query("document.querySelector('#key-sort').dataset.order"), order);
+    assert.deepEqual(await keys(), expected);
+    assert.equal(await query("document.querySelector('#json-input').value"), source);
+  }
+  console.log('OK tri des clés A-Z, Z-A et retour à la source intacte');
   await click('#preview .fold-toggle');
   await until(() => displayed('#preview .fold-count'),'repli');
   await delay(350);

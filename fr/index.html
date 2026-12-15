@@ -330,24 +330,31 @@
                 <svg hidden viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="2.5" width="15" height="13" rx="1.5"/><path d="M6.5 2.5v13"/></svg>
                 <span class="edit-source-label">Ouvrir le panneau</span>
               </button>
-              <div class="view-selector preview-modes" role="radiogroup" aria-label="Mode d’affichage">
-                <label title="Graphique">
-                  <input type="radio" name="preview-mode" value="graphic" aria-label="Graphique" checked>
-                  <i class="mode-icon mode-graphic" aria-hidden="true"></i>
-                  <span>Graphique</span>
-                </label>
-                <label title="Coloré">
-                  <input type="radio" name="preview-mode" value="colored" aria-label="Coloré">
-                  <i class="mode-icon mode-colored" aria-hidden="true"></i>
-                  <span>Coloré</span>
-                </label>
-                <label title="Brut">
-                  <input type="radio" name="preview-mode" value="raw" aria-label="Brut">
-                  <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" aria-hidden="true">
-                    <path d="M5.5 1.5q-2 0-2 2V5q0 2-2 2 2 0 2 2v1.5q0 2 2 2M8.5 1.5q2 0 2 2V5q0 2 2 2-2 0-2 2v1.5q0 2-2 2"/>
-                  </svg>
-                  <span>Brut</span>
-                </label>
+              <div class="preview-tools">
+                <div class="view-selector preview-modes" role="radiogroup" aria-label="Mode d’affichage">
+                  <label title="Graphique">
+                    <input type="radio" name="preview-mode" value="graphic" aria-label="Graphique" checked>
+                    <i class="mode-icon mode-graphic" aria-hidden="true"></i>
+                    <span>Graphique</span>
+                  </label>
+                  <label title="Coloré">
+                    <input type="radio" name="preview-mode" value="colored" aria-label="Coloré">
+                    <i class="mode-icon mode-colored" aria-hidden="true"></i>
+                    <span>Coloré</span>
+                  </label>
+                  <label title="Brut">
+                    <input type="radio" name="preview-mode" value="raw" aria-label="Brut">
+                    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" aria-hidden="true">
+                      <path d="M5.5 1.5q-2 0-2 2V5q0 2-2 2 2 0 2 2v1.5q0 2 2 2M8.5 1.5q2 0 2 2V5q0 2 2 2-2 0-2 2v1.5q0 2-2 2"/>
+                    </svg>
+                    <span>Brut</span>
+                  </label>
+                </div>
+                <button id="key-sort" type="button" class="icon-button small" aria-controls="preview" aria-pressed="false" data-order="source" disabled
+                  title="Trier les clés de A à Z" aria-label="Trier les clés de A à Z">
+                  <i class="mode-icon sort-letters" aria-hidden="true"></i>
+                  <svg viewBox="0 0 9 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5v13m-3-3 3 3 3-3"/></svg>
+                </button>
               </div>
               <div class="header-search">
                 <div class="search-control">
@@ -477,7 +484,7 @@
         </div>
         <div class="tour-step" data-tour-step="modes" data-chapter="Discovery" hidden>
           <h2 id="tour-title-3" tabindex="-1">Trois façons de lire votre JSON</h2>
-          <p id="tour-copy-3">En mode Graphique, chaque valeur apparaît à droite de sa clé. Coloré ajoute des fonds au texte formaté. Brut garde uniquement la coloration syntaxique.</p>
+          <p id="tour-copy-3">Graphique associe clés et valeurs. Coloré ajoute des fonds. Brut garde les couleurs de syntaxe. A-Z trie les clés de chaque objet, inverse le tri puis rétablit l’ordre initial.</p>
         </div>
         <div class="tour-step" data-tour-step="blocks" data-chapter="Discovery" hidden>
           <h2 id="tour-title-4" tabindex="-1">Explorez les blocs</h2>
