@@ -75,8 +75,17 @@ test("the preview server serves only public assets and survives malformed reques
     req.end();
   });
   try {
-    for (const asset of ["/", "/about.html", "/about.mjs", ...viewerAssets.map(file => "/" + file), "/LICENSE"]) {
+    for (const asset of ["/", "/about.html", "/about.mjs", "/about.css", "/json-widget.mjs", ...viewerAssets.map(file => "/" + file), "/LICENSE"]) {
       assert.equal((await request(asset)).status, 200, asset);
+    }
+    for (const dir of ["/", "/fr/"]) {
+      const home = (await request(dir)).body;
+      const link = home.match(/id="about-link" href="([^"]+)"/)[1];
+      const path = new URL(link, "http://localhost" + dir).pathname;
+      assert.equal(path, dir + "about.html");
+      const about = (await request(path)).body;
+      assert.match(about, /id="read"[^>]*aria-controls="reading"/);
+      assert.deepEqual([...about.matchAll(/name="widget-mode" value="([^"]+)"/g)].map(match => match[1]), ["graphic", "colored", "raw"]);
     }
     const analytics = await request("/analytics.mjs");
     const french = await request("/fr?view=r");

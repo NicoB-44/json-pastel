@@ -24,6 +24,8 @@ const files = new Map([
   ...viewerAssets.map(file => ["/" + file, [file, file.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8"]]),
   ["/about.html", ["about.html", "text/html; charset=utf-8"]],
   ["/about.mjs", ["about.mjs", "text/javascript; charset=utf-8"]],
+  ["/about.css", ["about.css", "text/css; charset=utf-8"]],
+  ["/json-widget.mjs", ["json-widget.mjs", "text/javascript; charset=utf-8"]],
   ["/contact.mjs", ["contact.mjs", "text/javascript; charset=utf-8"]],
   ["/analytics.mjs", ["analytics.mjs", "text/javascript; charset=utf-8"]],
   ["/LICENSE", ["LICENSE", "text/plain; charset=utf-8"]],

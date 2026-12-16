@@ -3,18 +3,19 @@ import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
-import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, previewLines, expansionSteps, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
+import { JsonError, parseJson, formatTree, formatCopyTarget, previewLines, expansionSteps, exportSnapshot, richHtml, randomPalette } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig } from "./config.mjs";
 import { configurationUrl } from "./config-storage.mjs";
 import { applyInterfacePalette } from "./accent.mjs";
 import { paintPalette } from "./brush.mjs";
-import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
-import { bindFoldActions, createFoldMotion, linkFoldSpace } from "./fold-motion.mjs";
-import { blockCount, createGraphicLabels, graphicShadow, paintGraphicBlock, renderGraphic } from "./graphic.mjs";
+import { withSearchContrast } from "./surfaces.mjs";
+import { bindFoldActions, createFoldMotion } from "./fold-motion.mjs";
+import { foldControls, renderText } from "./preview.mjs";
+import { createGraphicLabels, graphicShadow, paintGraphicBlock, renderGraphic } from "./graphic.mjs";
 import { graphicHtml } from "./graphic-export.mjs";
 import { createColorPicker } from "./color-picker.mjs";
 import { bindScrollbars } from "./scrollbars.mjs";
-import { bindSourceLines, formatSource, lineNumberWidth } from "./source.mjs";
+import { bindSourceLines, formatSource } from "./source.mjs";
 import { createBreadcrumb } from "./breadcrumb.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -146,33 +147,6 @@ function updateSearchControl() {
   setButtonVariant($("search-toggle"), t(hasQuery ? "Clear search" : "Focus search"), hasQuery);
 }
 
-function foldControls(row, line, node) {
-  const { expanded, count, label } = line.container;
-  const summary = blockCount(node.type, count);
-  const title = `${t(expanded ? "Collapse" : "Expand")} ${label || t("empty key")} — ${summary}`;
-  row.classList.add("foldable");
-  function control(className, text) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `fold-control ${className}`;
-    button.setAttribute("aria-expanded", String(expanded));
-    setButtonLabel(button, title);
-    if (text) {
-      button.dataset.expandPath = line.path;
-      button.textContent = text;
-    }
-    return button;
-  }
-  const toggle = control("fold-toggle");
-  toggle.dataset.collapsePath = line.path;
-  toggle.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 2 4 4-4 4"/></svg>';
-  return {
-    toggle,
-    count: expanded ? null : control("fold-count", summary),
-    ellipsis: expanded || graphic ? null : control("fold-ellipsis", "…"),
-  };
-}
-
 const copyIcon = () => $("copy-json").firstElementChild.cloneNode(true);
 $("copy-config").prepend(copyIcon());
 $("copy-config-footer").append(copyIcon());
@@ -248,7 +222,7 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
   searchIndex = currentLine == null ? -1 : searchMatches.findIndex(line =>
     line.path === currentLine.path && (line.kind === "close") === (currentLine.kind === "close"));
   const controlsFor = (row, line, node) => !sample && line.container && line.path !== "0" && (!searching || foldable.has(line.path))
-    ? foldControls(row, line, node) : null;
+    ? foldControls(row, line, node, graphic) : null;
   function searchMarker(row, host, line) {
     if (graphic && !searching && !previousMatches.size) return;
     row.dataset.lineId = `${line.path}:${line.kind === "close" ? "close" : "body"}`;
@@ -291,90 +265,9 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
     updateSearchPosition();
     return;
   }
-  const actionWidth = 20;
-  const numberWidth = lineNumberWidth(fullModel.lines.length);
-  const gutterWidth = 2 * actionWidth + numberWidth;
-  preview.style.setProperty("--gutter-action-width", `${actionWidth}px`);
-  preview.style.setProperty("--line-number-width", `${numberWidth}px`);
-  preview.style.setProperty("--surface-gutter", `${gutterWidth}px`);
-  preview.style.setProperty("--surface-neutral", neutralTextBackground(theme));
-  preview.style.setProperty("--indent-width", `${model.indent}ch`);
-  const fragment = document.createDocumentFragment();
-  const backgrounds = document.createElement("div");
-  backgrounds.className = "surface-layer";
-  backgrounds.setAttribute("aria-hidden", "true");
-  backgrounds.style.cssText = surfaceLayerStyle(gutterWidth, model.shadowBlur);
-  backgrounds.innerHTML = surfaceMarkup(buildSurfaces(lines), model);
-  fragment.append(backgrounds);
-  const branches = [];
-  lines.forEach((line) => {
-    const row = document.createElement("div");
-    row.className = "json-row";
-    row.dataset.jsonPath = line.path;
-    row.classList.toggle("collapsed", line.container !== null && !line.container.expanded);
-    const number = document.createElement("span");
-    number.className = "line-number";
-    number.textContent = String(line.lineNumber);
-    number.dataset.jsonPath = line.path;
-    number.setAttribute("aria-hidden", "true");
-    searchMarker(row, number, line);
-    const gutter = document.createElement("span");
-    gutter.className = "fold-gutter";
-    const node = nodeAtPath(tree, line.path);
-    const controls = controlsFor(row, line, node);
-    if (controls) gutter.append(controls.toggle);
-    // The opening and closing lines share a target. A primitive belongs to
-    // its enclosing container. Context-only rows in a search have no toggle.
-    const depth = line.indents.length;
-    if (line.kind === "open") branches[depth] = controls ? row : null;
-    const owner = controls ? row : branches[line.kind === "close" ? depth : depth - 1];
-    const code = document.createElement("span");
-    code.className = "line-code";
-    line.indents.forEach((indent, level) => {
-      const segment = document.createElement("span");
-      segment.className = "indent";
-      segment.textContent = indent.text;
-      if (branches[level]) {
-        linkFoldSpace(segment, branches[level]);
-        segment.style.setProperty("--indent-offset", `${level * model.indent}ch`);
-      }
-      code.append(segment);
-    });
-    const surface = document.createElement("span");
-    surface.className = "line-surface";
-    surface.style.marginRight = `${depth * model.indent}ch`;
-    linkFoldSpace(surface, owner);
-    line.tokens.forEach((token) => {
-      const span = document.createElement("span");
-      span.textContent = token.text;
-      highlightText(span, hits.get(line)?.get(token));
-      if (token.type === "key") {
-        span.className = "json-key";
-        span.style.setProperty("--token-color", token.color);
-        breadcrumb.registerKey(line.path, span);
-      } else if (token.type !== "punctuation" || /^[{\[]/.test(token.text)) {
-        span.className = "json-value";
-        span.style.setProperty("--token-color", token.color);
-        breadcrumb.registerValue(line.path, span);
-      } else span.style.color = token.color;
-      if (token.type !== "punctuation") {
-        span.dataset.jsonPath = line.path;
-      }
-      if (controls?.ellipsis && token.type === "punctuation" && token.text.includes("…")) {
-        const [open, close] = token.text.split("…");
-        span.replaceChildren(open, controls.ellipsis, close);
-      }
-      surface.append(span);
-    });
-    if (controls?.count) surface.append(controls.count);
-    code.append(surface);
-    row.append(number, gutter, code);
-    if (node && !sample) {
-      row.classList.add("has-branch-copy");
-      row.prepend(copyButton(line, node));
-    }
-    breadcrumb.registerRow(line, row);
-    fragment.append(row);
+  const { fragment, gutterWidth } = renderText({
+    preview, tree, lines, model, theme, totalLines: fullModel.lines.length, controlsFor,
+    breadcrumb, searchMarker, highlightText, hits, copyButton: sample ? null : copyButton,
   });
   replacePreview(fragment, lines, { ...model, gutterWidth }, motion);
   updateSearchPosition();
