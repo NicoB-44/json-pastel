@@ -21,7 +21,7 @@ $('site').href = language === 'fr' ? 'https://jsonpastel.net/fr/' : 'https://jso
 $('about').href = $('site').href + 'about.html';
 const label = message('manualAction');
 const pastel = document.createElement('b');
-const offset = label.indexOf('Pastel');
+const offset = Math.max(0, label.indexOf('Pastel'));
 pastel.textContent = label.slice(offset);
 make.append(label.slice(0,offset), pastel);
 
@@ -88,6 +88,10 @@ async function start() {
   }
   let host;
   display(status.view?.state);
+  // Ne pas réutiliser la confirmation ou le diagnostic du document précédent.
+  browser.tabs.onUpdated.addListener((tabId, change) => {
+    if (tabId === id && (change.status === 'loading' || change.url)) window.close();
+  }, {properties:['status','url']});
   make.onclick = async () => {
     make.disabled = true;
     try {

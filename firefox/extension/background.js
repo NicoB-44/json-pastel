@@ -53,12 +53,14 @@ async function inspect(id, type, manual = false) {
 }
 
 browser.runtime.onInstalled.addListener(async ({reason}) => {
-  // Retirer les anciennes autorisations ponctuelles lors d'une mise à jour.
-  const legacy = (await browser.permissions.getAll()).origins.filter(origin =>
-    /^https?:\/\//.test(origin) && !globalAccess.origins.includes(origin));
-  if (legacy.length) await browser.permissions.remove({origins:legacy});
+  // Ne retirer que les accès liés aux anciennes préférences par site.
   const keys = Object.keys(await browser.storage.local.get(null)).filter(k => /^https?:\/\//.test(k));
-  if (keys.length) await browser.storage.local.remove(keys);
+  if (keys.length) {
+    const sites = new Set(keys.map(hostFor));
+    const legacy = (await browser.permissions.getAll()).origins.filter(origin => sites.has(origin));
+    if (legacy.length) await browser.permissions.remove({origins:legacy});
+    await browser.storage.local.remove(keys);
+  }
   if (reason === 'install') await browser.runtime.openOptionsPage();
   if (reason === 'update' && (await browser.storage.local.get('automatic')).automatic === undefined) {
     await browser.storage.local.set({automatic:await browser.permissions.contains(globalAccess)});
@@ -73,9 +75,7 @@ const hostFor = url => {
   return protocol + '//' + hostname + '/*';
 };
 async function releaseHost(host) {
-  if (host && !await browser.permissions.contains(globalAccess)) {
-    await browser.permissions.remove({origins:[host]});
-  }
+  if (host) await browser.permissions.remove({origins:[host]});
 }
 async function finishReload(id) {
   const job = reloads.get(id);
@@ -98,7 +98,8 @@ async function reloadOnce(id, url, host) {
 }
 
 browser.permissions.onRemoved.addListener(async ({origins}) => {
-  if (origins?.length && !await browser.permissions.contains(globalAccess)) {
+  if (origins?.some(origin => globalAccess.origins.includes(origin)) &&
+      !await browser.permissions.contains(globalAccess)) {
     await browser.storage.local.set({automatic:false});
   }
 });
@@ -184,7 +185,10 @@ browser.permissions.onAdded.addListener(async ({origins}) => {
   if (!pending) return;
   await session.remove(pendingKey);
   const {id,kind,host,expires} = pending;
-  if (Date.now() > expires) return;
+  if (Date.now() > expires) {
+    if (kind === 'reload' && origins.includes(host)) await releaseHost(host);
+    return;
+  }
   if (kind === 'auto' && await browser.permissions.contains(globalAccess)) {
     await setAutomatic(id,true);
   } else if (kind === 'reload' && origins.includes(host)) {

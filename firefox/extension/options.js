@@ -73,6 +73,8 @@ async function refresh() {
 async function change(requestActivation) {
   busy = toggle.disabled = permission.disabled = true;
   feedback.textContent = '';
+  // Une demande depuis cette page remplace toute tentative abandonnée dans la popup.
+  browser.storage.session.remove('pendingReload');
   try {
     if (requestActivation && section.dataset.enabled === 'true') {
       await browser.storage.local.set({automatic:false});
@@ -92,7 +94,10 @@ async function change(requestActivation) {
 }
 toggle.onclick = () => change(true);
 permission.onclick = () => change(false);
-browser.permissions.onAdded.addListener(refresh);
+browser.permissions.onAdded.addListener(() => {
+  feedback.textContent = '';
+  refresh();
+});
 browser.permissions.onRemoved.addListener(refresh);
 browser.storage.local.onChanged.addListener(changes => {
   if (changes.automatic) refresh();
