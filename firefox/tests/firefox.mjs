@@ -189,8 +189,7 @@ async function checkUI() {
     console.log('OK export',kind,data.length,'octets');
   }
 }
-// Comparer les pixels des accolades neutres et actives hors des deux traits.
-let neutralMask;
+// Mesurer les quatre traits et les espaces du logo dans la barre à 16 px.
 async function checkPaletteIcon() {
   const initial = await js("return document.getElementById('palette-hex').value");
   async function apply(colors) {
@@ -202,17 +201,17 @@ async function checkPaletteIcon() {
     const samples = await js(`
       const el = document.querySelector('#prototype_jsonpastel_net-BAP .toolbarbutton-icon');
       const img = new Image();
-      img.src = getComputedStyle(el).listStyleImage.match(/data:image[^"]+/)[0];
+      img.src = getComputedStyle(el).listStyleImage.match(/url\\("([^"]+)"\\)/)[1];
       return img.decode().then(() => {
         const c = document.createElementNS('http://www.w3.org/1999/xhtml','canvas');
         c.width = c.height = 16;
         const ctx = c.getContext('2d');
         ctx.drawImage(img,0,0,16,16);
-        if (${colors === '#000000'}) {
-          const pixels = ctx.getImageData(0,0,16,16).data;
-          return Array.from({length:256},(_,i)=>pixels[4*i+3]);
-        }
-        return [[0,0],[6,5],[9,10],[7,6]].map(([x,y])=>Array.from(ctx.getImageData(x,y,1,1).data));
+        const pixel = (x,y) => Array.from(ctx.getImageData(x,y,1,1).data);
+        return {
+          bars: [pixel(5,1),pixel(9,5),pixel(10,9),pixel(3,13)],
+          gaps: [[14,1],[1,5],[2,9],[13,13],[6,3],[8,7],[6,11]].map(([x,y])=>pixel(x,y)[3])
+        };
       });`);
     await context('content');
     await switchFrame(0);
@@ -220,12 +219,11 @@ async function checkPaletteIcon() {
   }
   const gradient = await apply('#FF0000, #00FF00, #0000FF');
   console.log('Couleurs de la barre',gradient);
-  assert.equal(gradient[0][3],0);
-  assert.ok(gradient[1][0]>gradient[1][2] && gradient[2][0]<gradient[2][2]);
-  const darkToolbar = gradient[1][1] === 77;
-  assert.deepEqual(gradient[1],darkToolbar ? [255,77,77,255] : [179,0,0,255]);
-  assert.deepEqual(gradient[2],darkToolbar ? [77,77,255,255] : [0,0,179,255]);
-  assert.equal(gradient[3][1],darkToolbar ? 77 : 0);
+  const darkToolbar = gradient.bars[0][1] === 77;
+  assert.deepEqual(gradient.gaps,Array(7).fill(0));
+  assert.deepEqual(gradient.bars[0],darkToolbar ? [255,77,77,255] : [179,0,0,255]);
+  assert.deepEqual(gradient.bars[3],darkToolbar ? [77,77,255,255] : [0,0,179,255]);
+  assert.ok(gradient.bars.every((pixel,i,bars)=>!i || pixel[0]<bars[i-1][0] && pixel[2]>bars[i-1][2]));
   async function checkPaletteSurfaces() {
     const sample = `
       const active = document.querySelector('.mode-graphic');
@@ -279,23 +277,15 @@ async function checkPaletteIcon() {
   assert.equal(first.accent,second.accent);
   console.log('OK fond du sélecteur à 85 %, dégradé et nuancier complet de l’onglet dans la popup');
   const flat = await apply('#123456');
-  assert.deepEqual(flat[3],darkToolbar ? [77,166,255,255] : [0,89,179,255]);
+  assert.deepEqual(flat.bars,Array(4).fill(darkToolbar ? [77,166,255,255] : [0,89,179,255]));
   const grey = await apply('#808080');
-  assert.deepEqual(grey[3],darkToolbar ? [166,166,166,255] : [89,89,89,255]);
-  const mask = await apply('#000000');
-  const mismatches = mask.filter((v,i)=>{
-    const x=i%16, y=Math.floor(i/16);
-    const line=(y>=5 && y<=6 && x>=5 && x<=9) || (y>=9 && y<=10 && x>=6 && x<=10);
-    return !line && Math.abs(v-neutralMask[i])>8;
-  });
-  assert.ok(mask[5*16+6]===255 && mask[10*16+9]===255, 'Deux traits visibles');
-  assert.ok(mask[7*16+7]===0 && mask[8*16+8]===0, 'Espace entre les traits');
-  assert.ok(mask[5*16+10]===0 && mask[10*16+5]===0, 'Décalage des traits');
-  assert.ok(mismatches.length===0, mismatches.length+' pixels d’écart entre les accolades à 16 px');
-  console.log('OK accolades alignées à 16 px');
+  assert.deepEqual(grey.bars,Array(4).fill(darkToolbar ? [166,166,166,255] : [89,89,89,255]));
   const reset = await apply(initial);
-  assert.deepEqual(reset[1],darkToolbar ? [255,77,137,255] : [179,0,61,255]);
-  assert.deepEqual(reset[2],darkToolbar ? [255,209,77,255] : [179,132,0,255]);
+  assert.deepEqual(reset.gaps,gradient.gaps);
+  assert.deepEqual(reset.bars,darkToolbar
+    ? [[255,143,181,255],[131,193,255,255],[111,227,203,255],[255,218,119,255]]
+    : [[227,97,144,255],[81,146,223,255],[50,160,139,255],[221,169,30,255]]);
+  console.log('OK logo à quatre traits et couleurs de la favicon à 16 px');
   assert.equal(await js("return document.getElementById('palette-hex').value"),initial);
   await click('#theme-toggle');
   assert.equal(await js("return document.documentElement.dataset.theme"),'light');
@@ -314,7 +304,7 @@ async function toolbar(active) {
   const expected = active ? /ouvert/ : /fermé/;
   await until(async () => {
     const data = await read();
-    return expected.test(data[0]) && data[1].includes(active ? 'data:image/' : '/icon.svg');
+    return expected.test(data[0]) && (active ? /\/favicon\.svg|data:image\//.test(data[1]) : data[1].includes('/icon.svg'));
   }, 'icône ' + expected);
   await context('content');
 }
@@ -345,11 +335,7 @@ async function checkAutomatic(path, label, type) {
 try {
   await navigate('');
   assert.equal(await js("return document.links.length"),cases.length);
-  neutralMask = await js(`const c = document.createElement('canvas');
-    c.width = c.height = 16;
-    const ctx = c.getContext('2d');
-    ctx.drawImage(document.querySelector('.legend img'),0,0,16,16);
-    return Array.from(ctx.getImageData(0,0,16,16).data).filter((_,i)=>i%4===3);`);
+
   if (process.env.PASTEL_SCREENSHOT) {
     const {writeFile} = await import('node:fs/promises');
     const {value} = await send('WebDriver:TakeScreenshot',{full:true});
@@ -521,6 +507,16 @@ try {
   assert.ok(handle);
   await send('WebDriver:SwitchToWindow',{handle});
   assert.equal(await js("return location.pathname"),'/options.html');
+  const legend = await js(`
+    const icons = Array.from(document.querySelectorAll('.icons img'));
+    return Promise.all(icons.map(async img => {
+      await img.decode();
+      return [img.parentElement.textContent.trim(), img.getAttribute('src'), img.width, img.height];
+    }));`);
+  assert.deepEqual(legend, [
+    ['Affichage par défaut','icon.svg',34,34],
+    ['JSON Pastel actif','favicon.svg',34,34]
+  ]);
   assert.equal(await js("return getComputedStyle(document.body).getPropertyValue('--accent')"),optionsAccent);
   assert.deepEqual(await js(`
     return ['.choices','.choices span','#toggle'].map(selector=>document.querySelector(selector).offsetHeight);
@@ -541,6 +537,12 @@ try {
     await click('label:has([value='+theme+'])');
     await until(()=>js("return window.browser.storage.local.get('theme').then(v=>v.theme==='"+theme+"')"),theme);
     assert.equal(await js("return document.documentElement.dataset.theme"),theme);
+  }
+  if (process.env.PASTEL_SCREENSHOT) {
+    const {writeFile} = await import('node:fs/promises');
+    const id = Object.values(await find('.icons'))[0];
+    const {value} = await send('WebDriver:TakeScreenshot',{id,scroll:true});
+    await writeFile(process.env.PASTEL_SCREENSHOT.replace('.png','-legend.png'),Buffer.from(value,'base64'));
   }
   await open();
   assert.equal(await popup("return document.documentElement.dataset.theme"),'dark');

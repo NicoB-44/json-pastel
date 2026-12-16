@@ -38,6 +38,9 @@ test("Firefox ships the site's viewer modules and styles byte for byte", async t
     assert.ok(!files.includes(name), name);
   }
   const manifest = JSON.parse(await readFile(join(destination, "manifest.json")));
+  assert.equal(manifest.action.default_icon, "icon.svg");
+  assert.equal(manifest.icons[48], "favicon.svg");
+  assert.deepEqual(await readFile(join(destination, manifest.icons[48])), await readFile(new URL("favicon.svg", root)));
   const [page] = manifest.web_accessible_resources[0].resources;
   assert.equal(await readFile(join(destination, page), "utf8"), viewerPage(source));
   for (const file of [...manifest.background.scripts, manifest.action.default_popup, manifest.options_ui.page]) {

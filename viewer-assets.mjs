@@ -2,6 +2,7 @@
 export const viewerAssets = [
   "viewer/accent.mjs",
   "viewer/app.mjs",
+  "viewer/brand.mjs",
   "viewer/breadcrumb.mjs",
   "viewer/color-picker.mjs",
   "viewer/config-storage.mjs",

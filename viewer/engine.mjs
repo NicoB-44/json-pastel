@@ -1,5 +1,6 @@
 import { t, language } from "./language.mjs";
 import { DEFAULT_CONFIG } from "./config.mjs";
+import { brandColors, faviconSvg } from "./brand.mjs";
 import { srgbToOklab, oklabToLinearRgb, linearToSrgb } from "./oklab.mjs";
 import { blockGradient, buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
 
@@ -541,11 +542,18 @@ export function exportSnapshot(kind, { tree, fullModel, graphic, theme, config }
 
 // Count formatted JSON lines, independently of grid rows or interactive folds.
 export function exportFooter(model, theme) {
+  const colors = brandColors[theme === "dark" ? "dark" : "light"];
   const count = model.lines.length;
   const lines = `${count.toLocaleString(language)} ${t(count === 1 ? "line" : "lines")}`;
   const levels = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   return {
-    brand: "json pastel.",
+    // Indented lines in an 18px square, shared by SVG and the 2× canvas.
+    logo: [
+      { x: 0, y: 1, width: 12, color: colors[0] },
+      { x: 4, y: 5.5, width: 14, color: colors[1] },
+      { x: 7, y: 10, width: 8, color: colors[2] },
+      { x: 0, y: 14.5, width: 8, color: colors[3] },
+    ],
     url: "https://jsonpastel.net/",
     summary: `${lines} · ${levels}`,
     ink: theme === "dark" ? "#f1f0f4" : "#242731",
@@ -555,19 +563,23 @@ export function exportFooter(model, theme) {
 
 export function standaloneHtml(model, theme, { styles, content, script }) {
   const footer = exportFooter(model, theme);
+  const logo = footer.logo.map(({ x, y, width, color }) =>
+    `<rect x="${x}" y="${y}" width="${width}" height="3" rx="1.5" fill="${color}"/>`).join("");
   return `<!doctype html>
 <html lang="${language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="${theme}"><title>JSON pastel — Export</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(faviconSvg())}">
 <style>
 body { margin:0; padding:32px 32px 0; min-width:min-content; background:${surfaceColor(theme)}; }
 footer { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding-block:22px; white-space:nowrap; color:${footer.muted}; font:11px/20px "Segoe UI",sans-serif; }
-footer a { color:${footer.ink}; font-size:16px; font-weight:600; text-decoration:none; }
+footer a { display:inline-flex; align-items:center; gap:8px; color:${footer.ink}; font-size:18px; letter-spacing:-.7px; text-decoration:none; }
+footer b { color:${footer.logo[0].color}; }
 footer a:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:3px; }
 @media (max-width:480px) { body { padding:16px 16px 0; } }
 ${styles}
 </style></head>
 <body>${content}
-<footer><a href="${footer.url}" target="_blank" rel="noopener noreferrer">${footer.brand}</a><span>${footer.summary}</span></footer>
+<footer><a href="${footer.url}" target="_blank" rel="noopener noreferrer"><svg width="18" height="18" aria-hidden="true">${logo}</svg><span><strong>json</strong> pastel<b>.</b></span></a><span>${footer.summary}</span></footer>
 <script>${script}</script></body></html>`;
 }
 

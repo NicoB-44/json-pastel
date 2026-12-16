@@ -290,14 +290,17 @@ test("PNG preserves attribution and paints independent shadows even with fully t
     scale(x) { scale *= x; },
     getTransform() { return { a: scale }; },
     measureText(text) { return { width: text.length * 8 }; },
-    fill() { calls.push({ type: "shadow", blur: this.shadowBlur, offset: this.shadowOffsetX, color: this.shadowColor }); },
-    fillText(text, x, y) { calls.push({ type: "text", text, x, y, shadow: this.shadowColor }); },
+    fill() {
+      if (this.shadowColor === "transparent") calls.push({ type: "fill", color: this.fillStyle });
+      else calls.push({ type: "shadow", blur: this.shadowBlur, offset: this.shadowOffsetX, color: this.shadowColor });
+    },
+    fillText(text, x, y) { calls.push({ type: "text", text, x, y, shadow: this.shadowColor, color: this.fillStyle, font: this.font }); },
     createRadialGradient(...args) {
       calls.push({ type: "gradient", args, alpha: this.globalAlpha });
       return { addColorStop(offset, color) { calls.push({ type: "stop", offset, color }); } };
     },
   };
-  for (const name of ["beginPath", "moveTo", "lineTo", "arcTo", "closePath", "clip", "rect", "fillRect", "translate"]) {
+  for (const name of ["beginPath", "moveTo", "lineTo", "arcTo", "closePath", "clip", "rect", "fillRect", "translate", "roundRect"]) {
     context[name] = (...args) => { calls.push({ type: name, args }); };
   }
   const canvas = { getContext: () => context, toBlob: callback => callback(new Blob([canvasPng], { type: "image/png" })) };
@@ -322,12 +325,19 @@ test("PNG preserves attribution and paints independent shadows even with fully t
     assert.ok(calls.findLastIndex(call => call.type === "gradient") < firstJson);
     assert.ok(calls.filter(call => call.type === "text").every(call => call.shadow === "transparent"));
     assert.equal(canvas.height, (model.lines.length * model.lineHeight + 96) * 2);
-    const [brand, summary] = calls.slice(-2);
-    assert.equal(brand.text, "json pastel.");
+    const [brand, pastel, dot, summary] = calls.slice(-4);
+    assert.equal(brand.text + pastel.text + dot.text, "json pastel.");
+    assert.notEqual(brand.font, pastel.font);
+    assert.equal(brand.color, "#242731");
+    assert.equal(dot.color, "#e36190");
+    const logo = calls.filter(call => call.type === "roundRect").map(call => call.args);
+    assert.deepEqual(logo.map(([x, y, width, height]) => [x - 32, width, height]), [[0, 12, 3], [4, 14, 3], [7, 8, 3], [0, 8, 3]]);
+    assert.deepEqual(calls.filter(call => call.type === "fill").map(call => call.color), ["#e36190", "#5192df", "#32a08b", "#dda91e"]);
     assert.equal(summary.text, `${model.lines.length} lines · ${model.depth} levels`);
     assert.equal(brand.y, summary.y);
     assert.ok(brand.y > 32 + model.lines.length * model.lineHeight);
-    assert.equal(brand.x, canvas.width / 2 - summary.x);
+    assert.equal(logo[0][0], canvas.width / 2 - summary.x);
+    assert.ok(logo[0][1] < brand.y && logo[1][0] + logo[1][2] < brand.x && dot.x < summary.x);
     assert.equal(stack.length, 0);
   } finally {
     if (oldDocument === undefined) delete globalThis.document;

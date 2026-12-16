@@ -16,6 +16,7 @@ const files = new Map([
   ["/fr/index.html", ["fr/index.html", "text/html; charset=utf-8"]],
   ["/fr/about.html", ["fr/about.html", "text/html; charset=utf-8"]],
   ["/sitemap.xml", ["sitemap.xml", "application/xml; charset=utf-8"]],
+  ["/favicon.svg", ["favicon.svg", "image/svg+xml"]],
   ["/robots.txt", ["robots.txt", "text/plain; charset=utf-8"]],
   ["/social.png", ["social.png", "image/png"]],
   ["/social.fr.png", ["social.fr.png", "image/png"]],

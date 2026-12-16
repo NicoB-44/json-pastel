@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { brandColors } from "./brand.mjs";
 import { deriveAccent, applyInterfacePalette, iconColors, paletteBackdrop } from "./accent.mjs";
 
 test("the first swatch drives accents, the endpoints drive icons, and the whole palette drives the page", () => {
@@ -62,6 +63,16 @@ test("the title transitions from 30% to the half-size ellipse on both axes", () 
     assert.deepEqual(title.match(/#[0-9a-f]{6}/g), n === 1 ? [...expected, ...expected] : expected);
     const radii = Array.from(title.matchAll(/ h\) (\d+)%/g), match => Number(match[1]));
     assert.deepEqual(radii, n > 2 ? [30, 100, 140] : [30, 140]);
+  }
+});
+
+test("the four logo strokes stand out on the page and export backgrounds", () => {
+  for (const [theme, backgrounds] of [["light", ["#f8f8fa", "#ffffff"]], ["dark", ["#111316", "#191c20"]]]) {
+    for (const [index, color] of brandColors[theme].entries()) {
+      // The short yellow stroke is lighter on purpose. The other strokes keep 3:1.
+      const minimum = theme === "light" && index === 3 ? 2 : 3;
+      for (const bg of backgrounds) assert.ok(contrast(color, bg) >= minimum, `${color} on ${bg}`);
+    }
   }
 });
 

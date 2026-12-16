@@ -38,6 +38,7 @@ for (const dir of ["", "fr/"]) {
         const url = site + (code === "fr" ? "fr/" : "") + slug;
         assert.ok(html.includes('hreflang="' + code + '" href="' + url + '"'));
       }
+      assert.ok(html.includes('rel="icon" type="image/svg+xml" href="' + (dir ? "../" : "./") + 'favicon.svg"'));
       const title = html.match(/<title>(.+?)<\/title>/)[1];
       if (slug) {
         assert.match(title, dir ? /À propos/ : /About/);

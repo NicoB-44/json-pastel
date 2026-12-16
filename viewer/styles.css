@@ -20,14 +20,14 @@ button svg { width: 18px; height: 18px; flex-shrink: 0; }
 [hidden] { display: none !important; }
 .app-shell { max-width: 1520px; padding: 0 56px; margin: 0 auto; }
 .topbar { position: sticky; top: 0; z-index: 10; height: 96px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); background: var(--page) var(--palette-backdrop, none) fixed; }
-.brand { display: inline-flex; align-items: center; gap: 13px; color: var(--text); text-decoration: none; font-size: 23px; font-weight: 700; letter-spacing: -.9px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; font-size: 23px; font-weight: 700; letter-spacing: -.9px; }
 .brand-soft { font-weight: 400; margin-left: 3px; }
-.brand-dot { color: #f7c8d8; }
-.brand-mark { display: grid; grid-template-columns: 9px 9px; gap: 3px; transform: rotate(-8deg); }
-.brand-mark i { width: 9px; height: 9px; border-radius: 2px; background: #f7c8d8; }
-.brand-mark i:nth-child(2) { background: #cfe6ff; }
-.brand-mark i:nth-child(3) { background: #d7f7f0; }
-.brand-mark i:nth-child(4) { background: #fff1c9; }
+.brand-dot { color: var(--brand-pink); }
+.brand-mark { display: grid; gap: 2px; flex: none; }
+.brand-mark i { width: 16px; height: 4px; border-radius: 2px; background: var(--brand-pink); }
+.brand-mark i:nth-child(2) { margin-left: 5px; width: 18px; background: var(--brand-blue); }
+.brand-mark i:nth-child(3) { margin-left: 9px; width: 10px; background: var(--brand-mint); }
+.brand-mark i:nth-child(4) { width: 11px; background: var(--brand-yellow); }
 .topbar-actions { display: flex; align-items: center; gap: 14px; }
 .topbar .button { min-height: var(--control-size); padding-block: 9px; }
 .language-select {
