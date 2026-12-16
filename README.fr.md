@@ -36,7 +36,7 @@ L’hébergement sur GitHub Pages implique des requêtes pour charger les fichie
 
 Sous Windows, double-cliquez sur **`test-local.cmd`**. Le lanceur ouvre l’application dans le navigateur après avoir vérifié que le serveur répond. Laissez la fenêtre ouverte pendant les tests. Actualisez la page après une modification du code. Pour arrêter le serveur, fermez la fenêtre ou appuyez sur **Ctrl+C**.
 
-Le lanceur réutilise le serveur de ce dossier s’il fonctionne déjà. Si le port 4173 est occupé par une autre application, il essaie les ports suivants jusqu’au 4182. Il utilise Node.js 20 ou supérieur, disponible dans le cache de Codex ou dans le `PATH`.
+Le lanceur réserve le port **4170** aux branches `release/*`. Pour les autres branches et les copies sans Git, il recherche un serveur compatible du même dossier sur **4171 à 4179**, puis prend le premier port libre si nécessaire. Pour tester plusieurs branches en parallèle, lancez chaque branche dans son propre worktree. Si le port de la release ou tous les ports de développement sont occupés par d’autres serveurs, le lanceur s’arrête avec un message.
 
 Avec **Node.js 20 ou supérieur**, depuis le dossier du projet :
 
@@ -44,13 +44,13 @@ Avec **Node.js 20 ou supérieur**, depuis le dossier du projet :
 node server.mjs
 ```
 
-Ouvrez l’adresse affichée dans le terminal, par défaut <http://127.0.0.1:4173/>. Aucune installation de paquet n’est nécessaire. Le serveur écoute uniquement sur votre ordinateur.
+Ouvrez l’adresse affichée dans le terminal. La release en français est disponible sur <http://127.0.0.1:4170/fr/> lorsqu’elle est lancée. Aucune installation de paquet n’est nécessaire. Le serveur écoute uniquement sur votre ordinateur.
 
-Pour choisir un autre port sous PowerShell :
+Pour choisir un port précis hors de la plage réservée dans une session PowerShell, puis rétablir la sélection automatique à l’arrêt du serveur, utilisez la commande suivante.
 
 ```powershell
-$env:PORT = "4174"
-node server.mjs
+$env:PORT = "4200"
+try { node server.mjs } finally { Remove-Item Env:PORT }
 ```
 
 ## Prototype Firefox

@@ -43,7 +43,7 @@ Large numbers, duplicate keys, and escape sequences retain their original spelli
 
 On Windows, double-click **`test-local.cmd`**. It checks that the preview responds before opening it in your browser. Keep the console open and refresh the page after editing files. Close the console or press **Ctrl+C** to stop the server. The launcher uses Node.js 20 or later from the Codex runtime cache or your `PATH`.
 
-The preview reuses a running server for this directory. If another application occupies port 4173, it tries the next ports through 4182.
+The launcher reserves **4170** for `release/*` branches. For other branches and copies without Git, it looks for a compatible server for this directory on **4171 through 4179**, then takes the first free port if needed. Run each branch in a separate worktree for parallel previews. If another server occupies the release port or all development ports are taken, the launcher stops with an error.
 
 From the repository directory, use Node.js 20 or later:
 
@@ -51,11 +51,11 @@ From the repository directory, use Node.js 20 or later:
 node server.mjs
 ```
 
-Open the address printed in the terminal, normally <http://127.0.0.1:4173/>. The server listens only on your computer. To choose a specific port in PowerShell:
+Open the address printed in the terminal. The running release is available at <http://127.0.0.1:4170/>. The server listens only on your computer. In PowerShell, use the following commands to choose a port outside the reserved range and restore automatic selection when the server stops.
 
 ```powershell
-$env:PORT = "4174"
-node server.mjs
+$env:PORT = "4200"
+try { node server.mjs } finally { Remove-Item Env:PORT }
 ```
 
 ## Firefox prototype
