@@ -41,6 +41,11 @@ export async function buildFirefox(destination = output) {
   for (const file of await readdir(extension, { withFileTypes: true })) {
     if (file.isFile()) await copyFile(join(extension, file.name), join(destination, file.name));
   }
+  for (const locale of await readdir(join(extension, "_locales"))) {
+    const folder = join("_locales", locale);
+    await mkdir(join(destination, folder), { recursive: true });
+    await copyFile(join(extension, folder, "messages.json"), join(destination, folder, "messages.json"));
+  }
   for (const file of ["LICENSE", "favicon.svg", ...viewerAssets]) {
     await copyFile(join(root, file), join(destination, file));
   }

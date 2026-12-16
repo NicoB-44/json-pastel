@@ -733,16 +733,9 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 
 /* Project links and the About page share the editor's theme tokens. */
-.site-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 28px; padding: 23px 0 30px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; line-height: 1.8; }
 .site-footer p { margin: 0; }
 .site-footer p > span { margin: 0 8px; color: var(--faint); }
-.site-footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-.site-footer a { color: var(--muted); text-decoration: none; }
-.site-footer a:hover, .site-footer .contact-link:hover { color: var(--text); }
-.site-footer a > span { margin-left: 3px; }
-.site-footer .coffee-link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch-size); }
-.site-footer .coffee-link > span { margin: 0; }
-.site-footer nav { align-items: center; }
+.site-credit a:first-child { display: inline-flex; align-items: center; min-height: var(--touch-size); padding-right: 9px; vertical-align: middle; }
 .workspace-fullscreen .site-footer { display: none; }
 .contact-link { padding: 0; border: 0; background: none; font: inherit; }
 .about-links .contact-link { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 4px; }
@@ -1083,6 +1076,11 @@ html:has(.guided-tour[open]) { overflow: hidden; }
 .about-license { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.8fr; gap: 36px; }
 .license-tag { display: inline-block; font-size: 11px; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; margin-top: 7px; }
 .about-license-copy .about-detail { margin-top: 16px; }
+@media (min-width: 320px) and (max-width: 480px) {
+  .site-footer:has(.site-credit) nav {
+    display: grid; grid-template-columns: auto auto; justify-items: start; gap: 0 16px;
+  }
+}
 @media (max-width: 700px) {
   .site-footer { align-items: flex-start; flex-direction: column; padding: 20px 0 26px; gap: 10px; }
   .site-footer nav { gap: 8px 18px; }

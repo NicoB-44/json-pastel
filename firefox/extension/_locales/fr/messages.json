@@ -1,0 +1,233 @@
+{
+  "firefoxExtension": {
+    "message": "Extension Firefox"
+  },
+  "settings": {
+    "message": "Paramètres"
+  },
+  "autoDetection": {
+    "message": "Détection automatique"
+  },
+  "firefoxAccess": {
+    "message": "Autorisation Firefox"
+  },
+  "allow": {
+    "message": "Autoriser"
+  },
+  "theme": {
+    "message": "Thème"
+  },
+  "dark": {
+    "message": "Sombre"
+  },
+  "light": {
+    "message": "Clair"
+  },
+  "system": {
+    "message": "Système"
+  },
+  "tabState": {
+    "message": "Reconnaître l’état de l’onglet"
+  },
+  "viewerClosed": {
+    "message": "Affichage par défaut"
+  },
+  "viewerOpen": {
+    "message": "JSON Pastel actif"
+  },
+  "shortcutLead": {
+    "message": "Pour ouvrir le menu de JSON Pastel, cliquez sur son icône ou utilisez"
+  },
+  "shift": {
+    "message": "Maj"
+  },
+  "privacy": {
+    "message": "Confidentialité et usage"
+  },
+  "privacyLead": {
+    "message": "Vos données restent chez vous."
+  },
+  "privacyText": {
+    "message": "JSON Pastel traite vos documents dans votre navigateur, sans compte et sans envoyer leur contenu à un serveur. L’extension ne conserve ni vos documents, ni votre historique de navigation, ni aucune donnée personnelle."
+  },
+  "privacyUsage": {
+    "message": "Vos préférences et vos compteurs d’utilisation restent dans votre navigateur. L’extension n’intègre aucun outil de mesure d’audience."
+  },
+  "feedbackTitle": {
+    "message": "Avis et suggestions"
+  },
+  "feedbackInvite": {
+    "message": "Une idée pour améliorer JSON Pastel ? Un problème à signaler ? Vos retours sont les bienvenus."
+  },
+  "feedbackAction": {
+    "message": "Donner mon avis"
+  },
+  "feedbackLabel": {
+    "message": "Donner mon avis sur le site de JSON Pastel (nouvel onglet)"
+  },
+  "defaultView": {
+    "message": "Mode d’ouverture"
+  },
+  "graphic": {
+    "message": "Graphique"
+  },
+  "colored": {
+    "message": "Coloré"
+  },
+  "raw": {
+    "message": "Brut"
+  },
+  "enhanced": {
+    "message": "JSON améliorés"
+  },
+  "session": {
+    "message": "cette session"
+  },
+  "total": {
+    "message": "au total"
+  },
+  "openSite": {
+    "message": "Ouvrir JSON Pastel"
+  },
+  "about": {
+    "message": "À propos"
+  },
+  "projectLinks": {
+    "message": "Liens du projet"
+  },
+  "coffee": {
+    "message": "M’offrir un café"
+  },
+  "extensionName": {
+    "message": "JSON Pastel Extension"
+  },
+  "extensionDescription": {
+    "message": "Affichez les documents JSON dans Firefox, automatiquement ou à la demande. Le traitement reste local."
+  },
+  "settingsTitle": {
+    "message": "Paramètres de JSON Pastel"
+  },
+  "popupTitle": {
+    "message": "Menu de JSON Pastel"
+  },
+  "toolbarOpen": {
+    "message": "JSON Pastel actif dans cet onglet"
+  },
+  "toolbarClosed": {
+    "message": "JSON Pastel · Affichage par défaut dans cet onglet"
+  },
+  "permissionGroup": {
+    "message": "Détection et autorisation"
+  },
+  "autoDescription": {
+    "message": "JSON Pastel vérifie le type de chaque page au chargement pour afficher automatiquement les documents JSON. Pour cela, Firefox doit l’autoriser à lire et à modifier les données de tous les sites web."
+  },
+  "localProcessing": {
+    "message": "Vos données sont traitées localement. Aucune donnée n’est envoyée à un serveur."
+  },
+  "manualHint": {
+    "message": "Le menu de l’extension permet d’activer JSON Pastel pour l’onglet actif."
+  },
+  "manualHintCompact": {
+    "message": "Activation par onglet via l’extension."
+  },
+  "autoEnable": {
+    "message": "Activer la détection automatique"
+  },
+  "autoEnabled": {
+    "message": "Détection automatique activée"
+  },
+  "autoDisable": {
+    "message": "Désactiver la détection automatique"
+  },
+  "granted": {
+    "message": "Accordée"
+  },
+  "notGranted": {
+    "message": "Non accordée"
+  },
+  "revoke": {
+    "message": "Retirer l’accès"
+  },
+  "checkingAccess": {
+    "message": "Vérification de l’accès…"
+  },
+  "accessDenied": {
+    "message": "Accès refusé. Vous pouvez réessayer ici."
+  },
+  "accessError": {
+    "message": "Impossible de modifier l’autorisation. Réessayez dans Firefox."
+  },
+  "settingsError": {
+    "message": "Impossible de charger les paramètres."
+  },
+  "saveError": {
+    "message": "Impossible d’enregistrer ce réglage."
+  },
+  "themeError": {
+    "message": "Impossible d’enregistrer le thème."
+  },
+  "openError": {
+    "message": "Impossible d’ouvrir ce document. Réessayez après avoir rechargé la page."
+  },
+  "manualAction": {
+    "message": "Make it Pastel!"
+  },
+  "manualHelp": {
+    "message": "Afficher le JSON dans cet onglet uniquement."
+  },
+  "noJson": {
+    "message": "Pas de JSON par ici…"
+  },
+  "restricted": {
+    "message": "Firefox protège cette page."
+  },
+  "jsonShown": {
+    "message": "JSON affiché dans cet onglet."
+  },
+  "themeDarkNext": {
+    "message": "Thème sombre. Passer au thème clair."
+  },
+  "themeLightNext": {
+    "message": "Thème clair. Suivre le thème du système."
+  },
+  "themeSystemNext": {
+    "message": "Thème du système. Passer au thème sombre."
+  },
+  "uiLanguage": {
+    "message": "fr"
+  },
+  "largeDocument": {
+    "message": "Ce document est trop volumineux."
+  },
+  "manualReload": {
+    "message": "Un clic sur ce bouton rechargera la page."
+  },
+  "temporaryHost": {
+    "message": "Firefox demandera un accès temporaire à ce site."
+  },
+  "welcomeTitle": {
+    "message": "Bienvenue dans JSON Pastel !"
+  },
+  "welcomeIntro": {
+    "message": "Pour profiter pleinement de JSON Pastel, on vous recommande la"
+  },
+  "welcomeFeature": {
+    "message": "détection automatique"
+  },
+  "welcomeBenefit": {
+    "message": ". Vos documents JSON s’ouvrent alors en couleurs, sans un clic de plus."
+  },
+  "welcomeAccess": {
+    "message": "Pour reconnaître les documents JSON au chargement, JSON Pastel a besoin de votre autorisation pour lire et modifier les données de tous les sites web."
+  },
+  "welcomePrivacy": {
+    "message": "Vos documents restent dans votre navigateur. Leur contenu n’est envoyé à aucun serveur."
+  },
+  "welcomeChoice": {
+    "message": "À vous de choisir. Vous pouvez aussi activer JSON Pastel onglet par onglet."
+  },
+  "keepManual": {
+    "message": "Garder le mode manuel"
+  }
+}

@@ -47,3 +47,36 @@ test("Firefox ships the site's viewer modules and styles byte for byte", async t
     assert.ok(files.includes(file), file);
   }
 });
+
+test("Firefox packages complete English and French interfaces with optional site access", async t => {
+  const destination = await mkdtemp(join(tmpdir(), "json-pastel-i18n-"));
+  t.after(() => rm(destination, { recursive: true, force: true }));
+  await buildFirefox(destination);
+  const read = file => readFile(join(destination, file), "utf8");
+  const manifest = JSON.parse(await read("manifest.json"));
+  assert.equal(manifest.default_locale, "en");
+  assert.ok(manifest.permissions.includes("activeTab"));
+  assert.deepEqual(manifest.host_permissions ?? [], []);
+  assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
+  const messages = await Promise.all(["en", "fr"].map(async locale => {
+    const catalog = JSON.parse(await read(`_locales/${locale}/messages.json`));
+    assert.equal(catalog.uiLanguage.message, locale);
+    assert.equal(catalog.manualAction.message, "Make it Pastel!");
+    for (const [key, value] of Object.entries(catalog)) assert.ok(value.message.trim(), key);
+    return Object.keys(catalog).sort();
+  }));
+  assert.deepEqual(messages[0], messages[1]);
+  for (const value of [manifest.name, manifest.description, manifest.action.default_title]) {
+    const key = value.match(/^__MSG_(\w+)__$/)?.[1];
+    assert.ok(messages[0].includes(key), value);
+  }
+  for (const file of [manifest.options_ui.page, manifest.action.default_popup]) {
+    const html = await read(file);
+    for (const [,key] of html.matchAll(/data-(?:msg|label)="(\w+)"/g)) {
+      assert.ok(messages[0].includes(key), key);
+    }
+  }
+  const settings = await read(manifest.options_ui.page);
+  assert.ok(settings.indexOf('id="detection"') < settings.indexOf('id="theme-settings"'));
+  assert.doesNotMatch(settings, /Make it Pastel|Demande simulée/);
+});

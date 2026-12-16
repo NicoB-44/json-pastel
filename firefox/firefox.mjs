@@ -43,13 +43,15 @@ async function connect(port) {
   return { send, disconnect: () => socket.end() };
 }
 
-export async function launch({ headless = false, testTLS = false } = {}) {
+export async function launch({ scenariosUrl, headless = false, testTLS = false }) {
   const extension = await buildFirefox();
   const exe = [process.env.FIREFOX_EXE, ...['ProgramFiles','ProgramFiles(x86)','LOCALAPPDATA']
     .map(key => join(process.env[key] || '', 'Mozilla Firefox', 'firefox.exe'))].find(x => x && existsSync(x));
   if (!exe) throw Error('Firefox introuvable. Définir FIREFOX_EXE vers firefox.exe.');
   const profile = await mkdtemp(join(tmpdir(), 'json-pastel-ff-'));
+  const language = process.argv.includes('--en') ? 'en-US' : process.argv.includes('--fr') ? 'fr' : null;
   const prefs = {
+    ...(language ? {'intl.locale.requested':language, 'intl.accept_languages':language} : {}),
     'marionette.port': 0, 'browser.shell.checkDefaultBrowser': false,
     'browser.startup.page': 0, 'browser.startup.homepage_override.mstone': 'ignore',
     'browser.aboutwelcome.enabled': false, 'browser.startup.firstrunSkipsHomepage': true,
@@ -90,6 +92,8 @@ export async function launch({ headless = false, testTLS = false } = {}) {
     const { send } = client;
     const session = await send('WebDriver:NewSession', headless && testTLS ? {acceptInsecureCerts:true} : {});
     if (session.capabilities['moz:profile'].toLowerCase() !== profile.toLowerCase()) throw Error('Profil inattendu.');
+    // Charger le banc avant l’installation pour laisser les paramètres au premier plan.
+    await send('WebDriver:Navigate', { url: scenariosUrl });
     await send('Addon:Install', { path: extension, temporary: true });
     return { ...client, closed, stop, profile };
   } catch (e) {

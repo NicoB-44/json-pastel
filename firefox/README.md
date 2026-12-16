@@ -2,10 +2,10 @@
 
 ## Essai en deux minutes
 
-Double-cliquer sur [test-firefox.cmd](../test-firefox.cmd) à la racine du dépôt. Le lanceur assemble l’extension puis ouvre un Firefox de test avec un profil temporaire neuf et une page de 26 scénarios. Chaque ligne précise la réponse HTTP, le cas testé, le résultat attendu et le nombre de requêtes reçues.
+Double-cliquer sur [test-firefox.cmd](../test-firefox.cmd) à la racine du dépôt. Le lanceur crée un profil Firefox temporaire neuf et installe l’extension localement. L’accueil de JSON Pastel s’ouvre au premier plan. L’autre onglet contient les 26 scénarios, avec le résultat attendu et le nombre de requêtes reçues pour chacun.
 
-1. Ouvrir **/texte** avant de donner l’accès. Cliquer sur l’icône ou utiliser **Alt + Maj + J** ouvre uniquement les réglages. Le document reste en texte brut.
-2. Sur la page de tests, activer **Détection automatique** dans la popup. Elle se ferme pour laisser la demande de Firefox visible. Un refus laisse le document intact. Un accord couvre tous les sites HTTP et HTTPS.
+1. Choisir **Garder le mode manuel**. Les paramètres habituels apparaissent sans demande d’autorisation. Dans le banc d’essai, ouvrir **/texte**, puis le menu de l’extension avec **Alt + Maj + J**. Cliquer sur **Make it Pastel!** pour afficher ce JSON dans l’onglet actif. Refaire le test sur **/page.json** pour vérifier le message « Pas de JSON par ici… » et la possibilité de réessayer.
+2. Dans les paramètres, cliquer sur **Activer la détection automatique**. Refuser la demande de Firefox, puis réessayer et accepter. Ouvrir à nouveau **/texte** depuis le banc d’essai pour vérifier que JSON Pastel s’affiche automatiquement.
 3. Comparer **/nombre** et **/nombre-json**. Les deux renvoient 42. Seul le second, déclaré JSON, ouvre le visualiseur. Vérifier également **/objet-vide** et **/tableau-vide**. Les deux structures suffisent en texte brut.
 4. Essayer **/exploration**. La vue graphique s’ouvre en plein écran, panneau fermé. Chercher **Aurore**, replier une branche, parcourir les modes Coloré et Brut puis ouvrir les paramètres du rendu en haut à gauche.
 5. Passer d’un onglet à l’autre. Les accolades seules indiquent que le visualiseur est fermé. Le logo à quatre traits les remplace quand le visualiseur est ouvert, y compris sur une erreur. Dans les paramètres du rendu, appliquer `#FF0000, #00FF00, #0000FF`. Le dégradé passe du rouge sur le premier trait au bleu sur le dernier. Avec une seule couleur, il devient uni. La palette reste propre à cet onglet.
@@ -20,7 +20,13 @@ La popup et les options utilisent les couleurs, la police et les tailles de `vie
 
 ### Premier lancement et autorisations
 
-Une installation permanente ouvre la page de paramètres pour expliquer l’accès et proposer l’activation. Les installations temporaires du lanceur ouvrent directement le banc d’essai. L’accès facultatif se demande en cliquant sur le bouton d’activation dans les paramètres ou sur l’interrupteur de la popup. L’extension ne propose aucune action d’analyse à la demande.
+Depuis [Firefox Add-ons](https://support.mozilla.org/fr/kb/trouver-installer-modules-firefox), l’utilisateur choisit « Ajouter à Firefox » puis confirme l’installation. Le lanceur saute la fiche du store, le téléchargement et la confirmation d’ajout. Le parcours commun commence quand Firefox signale la première installation à l’extension. JSON Pastel ouvre alors ses paramètres, y compris pour une installation temporaire. Une mise à jour ne déclenche pas cette ouverture.
+
+Le message de bienvenue est réservé au premier chargement de cet onglet. **Activer la détection automatique** déclenche la demande native de Firefox. Les paramètres remplacent l’accueil dès le clic. Un refus ou une annulation laisse la détection désactivée. On peut réessayer depuis les paramètres. **Garder le mode manuel** et la touche **Échap** sur l’accueil affichent les paramètres sans demander l’accès. Un rechargement ou une réouverture des paramètres affiche directement la page habituelle, même si on avait fermé l’accueil sans faire de choix.
+
+Le lanceur ne préaccorde aucun accès aux sites. L’interrupteur des paramètres et celui de la popup demandent l’accès aux sites HTTP et HTTPS si nécessaire. Firefox affiche sa propre demande. Un refus laisse la détection désactivée. Couper la détection depuis la popup ou les paramètres conserve l’autorisation. On peut la réactiver sans nouvelle demande, même après avoir fermé la popup. Dans les paramètres, **Autoriser** accorde l’accès seul et **Retirer l’accès** révoque l’autorisation et désactive la détection.
+
+Quand la détection est coupée, **Make it Pastel!** utilise l’accès à l’onglet actif. Sur du texte brut contenant un objet ou un tableau JSON valide, l’affichage se fait sans nouvelle requête. Si le lecteur natif protège le document, une mention sous **Make it Pastel!** annonce le rechargement avant le clic. Un clic suffit pour recharger la page et répéter la requête. Si l’accès manque, Firefox demande d’abord l’autorisation pour ce site. Un refus laisse la page intacte. L’extension retire cet accès temporaire après l’essai et conserve les permissions déjà accordées. L’ouverture du menu seule ne déclenche aucune analyse.
 
 Lors de l’activation depuis la popup, si le lecteur Firefox protège le JSON déjà ouvert, l’extension recharge une fois l’onglet. Cette opération répète la requête HTTP. Sur une API réelle, privilégier l’activation avant de charger le document. Une fois la détection activée, chaque ouverture d’un cas de test entraîne une seule requête.
 
@@ -49,6 +55,8 @@ Pour suivre l’adoption de l’extension, JSON Pastel utilisera uniquement les 
 ## Développement
 
 Le site et Firefox utilisent les mêmes modules et styles dans [viewer/](../viewer/) et le même contenu HTML dans [index.html](../index.html). Les commentaires `viewer:styles` délimitent les styles partagés et `site-only` identifie le bouton de sortie du plein écran. Le script [build.mjs](build.mjs) assemble ces éléments avec une politique réseau locale et le point d’entrée [receiver.mjs](extension/receiver.mjs). Les scripts de contact et de mesure d’audience du site restent hors de l’extension.
+
+Les paramètres, la popup et les libellés de l’extension suivent la langue de Firefox. Les traductions sont dans [les catalogues de l’extension](extension/_locales/), avec l’anglais comme langue de repli. Utiliser `test-firefox.cmd --fr` ou `test-firefox.cmd --en` pour demander la langue du profil temporaire. Pour les essais automatisés, utiliser `test-firefox.cmd --check --fr` et `test-firefox.cmd --check --en`. Le banc de scénarios local reste en français.
 
 Depuis la racine, `node firefox/build.mjs` assemble le dossier autonome `dist/firefox/`. Les lanceurs le font à chaque démarrage. Modifier les sources dans `viewer/` et `firefox/extension/`. Ajouter chaque nouveau fichier partagé à [viewer-assets.mjs](../viewer-assets.mjs). Les fichiers générés dans `dist/` sont exclus de Git.
 

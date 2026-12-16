@@ -4,7 +4,7 @@ import { applyInterfacePalette } from "./viewer/accent.mjs";
 import { DEFAULT_CONFIG } from "./viewer/config.mjs";
 import { createConfigStorage } from "./viewer/config-storage.mjs";
 
-setupContact();
+const openContact = setupContact();
 setupLanguage();
 const palette = createConfigStorage().read()?.config.palette ?? DEFAULT_CONFIG.palette;
 applyInterfacePalette(document.documentElement.style, palette);
@@ -15,3 +15,6 @@ const applyTheme = () => {
 };
 applyTheme();
 systemTheme.addEventListener("change", applyTheme);
+
+// Open the localized form from the extension, without pre-filling any fields.
+if (location.hash === "#contact") openContact();

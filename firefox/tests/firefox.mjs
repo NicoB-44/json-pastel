@@ -6,11 +6,14 @@ import {launch} from '../firefox.mjs';
 import {cases} from '../cases.mjs';
 import {serve} from '../server.mjs';
 import {httpsFixture} from './https.mjs';
+import {checkWelcomeExit} from './welcome.mjs';
 
 const tls = await httpsFixture();
 const server = await serve();
-const ff = await launch({headless:true,testTLS:!!tls}).catch(e => {server.close();tls?.close();throw e;});
+const ff = await launch({scenariosUrl:server.url,headless:true,testTLS:!!tls}).catch(e => {server.close();tls?.close();throw e;});
 const {send} = ff;
+let lang;
+const french = () => lang === 'fr';
 const context = value => send('Marionette:SetContext',{value});
 const js = async script => (await send('WebDriver:ExecuteScript',{script,args:[]})).value;
 const find = async value => (await send('WebDriver:FindElement',{using:'css selector',value})).value;
@@ -42,6 +45,13 @@ async function open() {
     const status = await popup("return document.body?.dataset.state");
     return status || false;
   },'ouverture de la popup');
+}
+async function checkReloadNotice(temporary) {
+  const notice = french() ? 'Un clic sur ce bouton rechargera la page.' : 'Clicking this button will reload the page.';
+  const access = french() ? 'Firefox demandera un accès temporaire à ce site.' : 'Firefox will ask for temporary access to this site.';
+  assert.equal(await popup("return document.querySelectorAll('#manual button').length"),1);
+  assert.equal(await popup("return document.querySelector('#make + #why').textContent"),temporary ? notice+' '+access : notice);
+  await snapshotPopup(temporary ? 'reload-permission' : 'reload');
 }
 async function cycleTheme(expected) {
   await button('#theme-toggle');
@@ -147,10 +157,13 @@ async function checkUI() {
     assert.equal(await displayed('#preview.graphic .graphic-root'),mode==='graphic');
     assert.equal(await displayed('#preview.hierarchy-off'),mode==='raw');
   }
+  const expandedText = await query("document.querySelector('#preview').textContent");
   await click('#depth-minus');
   await delay(350);
   assert.equal(await query("document.querySelector('#max-level').value"),'6');
+  assert.notEqual(await query("document.querySelector('#preview').textContent"),expandedText);
   await click('#depth-plus');
+  await until(() => query("document.querySelector('#preview').textContent").then(text => text === expandedText),'dernier niveau déplié');
   await click('#source-toggle');
   await delay(400);
   assert.equal(await query("document.querySelector('#source-panel').inert"),false);
@@ -304,7 +317,7 @@ async function checkPaletteIcon() {
   await click('#theme-toggle');
   assert.equal(await js("return document.documentElement.dataset.theme"),'light');
   const lightIcon = await js("return getComputedStyle(document.querySelector('.mode-graphic'),'::after').backgroundImage");
-  assert.match(lightIcon,/rgb\(179, 0, 61\).*rgb\(179, 132, 0\)/);
+  assert.match(lightIcon,/rgb\(0, 24, 179\).*rgb\(0, 179, 121\)/);
   await apply('#808080');
   assert.deepEqual(await apply(initial),reset,'La barre Firefox reste indépendante du thème du visualiseur');
   console.log('OK couleurs renforcées, gris neutre, palette intacte et thèmes JSON Pastel');
@@ -315,7 +328,7 @@ async function toolbar(active) {
   const read = () => js(`const el=document.querySelector('#prototype_jsonpastel_net-BAP');
     const icon=el.querySelector('.toolbarbutton-icon');
     return [el.getAttribute('tooltiptext'),getComputedStyle(icon).listStyleImage];`);
-  const expected = active ? /ouvert/ : /fermé/;
+  const expected = active ? /JSON Pastel (actif|is active)/ : /Affichage par défaut|Default view/;
   await until(async () => {
     const data = await read();
     return expected.test(data[0]) && (active ? /\/favicon\.svg|data:image\//.test(data[1]) : data[1].includes('/icon.svg'));
@@ -327,7 +340,7 @@ async function checkAutomatic(path, label, type) {
   await navigate(path);
   if (label) {
     const state = label === 'JSON valide' ? 'valid' : 'invalid';
-    assert.deepEqual(await until(viewer,path),[state,'Automatique',type]);
+    assert.deepEqual(await until(viewer,path),[state,'automatic',type]);
     assert.equal(await js("return document.querySelectorAll('#json-pastel-viewer').length"),1);
     const raw = await js("return document.querySelector('pre').textContent");
     const failed = path === 'volumineux' || state === 'invalid';
@@ -339,7 +352,27 @@ async function checkAutomatic(path, label, type) {
     assert.equal(await js("return document.querySelector('#format-status').className"),failed?'invalid':'valid');
     assert.ok(await js("return document.body.classList.contains('workspace-fullscreen')"));
     if (!failed) assert.ok(await js("return !!document.querySelector('#preview.graphic .graphic-root')"));
-    if (path === 'exploration') await checkUI();
+    if (path === 'api/mission') {
+      const levels = () => js("return ['#max-level','#depth-minus','#depth-plus'].map((s,i)=>i?document.querySelector(s).disabled:document.querySelector(s).value)");
+      const crew = () => js("return document.querySelector('#preview').textContent.includes('Hana')");
+      assert.deepEqual(await levels(),['2',false,true]);
+      assert.equal(await crew(),true);
+      await click('#depth-minus');
+      await until(async () => !await crew(),'niveau 1 sans le détail de l’équipe');
+      assert.deepEqual(await levels(),['1',true,false]);
+      assert.equal(await js("return document.querySelectorAll('#preview .fold-count').length"),2);
+      await click('#depth-plus');
+      await until(crew,'équipe dépliée au niveau 2');
+      assert.deepEqual(await levels(),['2',false,true]);
+    }
+    if (['nombre-json','objet-vide','tableau-vide'].includes(path)) {
+      assert.equal(await js("return document.querySelector('#max-level').value"),'1');
+      assert.ok(await js("return ['#max-level','#depth-minus','#depth-plus'].every(s=>document.querySelector(s).disabled)"));
+    }
+    if (path === 'exploration') {
+      assert.equal(await js("return document.documentElement.lang"),lang);
+      await checkUI();
+    }
     await switchFrame(null);
   } else assert.equal(await viewer(),null);
   await toolbar(!!label);
@@ -347,8 +380,100 @@ async function checkAutomatic(path, label, type) {
   console.log('OK', path, path === 'volumineux' ? 'limite dépassée' : label || 'ignoré', '· une requête');
 }
 try {
-  await navigate('');
+  await context('chrome');
+  await until(() => js("return window.gBrowser.selectedBrowser.currentURI.spec.endsWith('/options.html')"),'paramètres au premier plan');
+  await context('content');
+  const tabs = await send('WebDriver:GetWindowHandles');
+  assert.equal(tabs.length,2);
+  const [bench, settings] = tabs;
+  await send('WebDriver:SwitchToWindow',{handle:settings});
+  await until(() => js("return location.pathname === '/options.html' && document.querySelector('#toggle:enabled') !== null"),'premier usage');
+  const detectionEnabled = () => js("return document.querySelector('section').dataset.enabled");
+  lang = await js("return document.documentElement.lang");
+  assert.ok(['fr','en'].includes(lang));
+  if (process.argv.includes('--en')) assert.equal(lang,'en');
+  if (process.argv.includes('--fr')) assert.equal(lang,'fr');
+  console.log('Langue de l’extension',lang);
+  const welcome = () => js("return !!document.querySelector('#welcome').offsetHeight");
+  assert.equal(await welcome(),true);
+  assert.ok(await js("return !!document.querySelector('#toggle.switch[aria-checked=false]:not(.primary)')"));
+  assert.equal(await js("return document.getElementById('toggle').offsetHeight"),44);
+  assert.ok(await js("return ['.site-footer','#contact','[data-msg=privacyLead]'].every(s=>!document.querySelector(s).offsetHeight)"));
+  assert.equal(await js("return document.title"),french()?'Bienvenue dans JSON Pastel !':'Welcome to JSON Pastel!');
+  assert.equal(await js("return document.querySelector('#welcome h1').textContent"),await js("return document.title"));
+  assert.equal(await js("return document.querySelector('#keep-manual').innerText"),french()?'Garder le mode manuel':'Keep manual mode');
+  assert.ok(await js("return document.querySelector('#theme-settings').inert && !document.querySelector('#permission').offsetHeight"));
+  assert.ok(await js("return document.documentElement.scrollWidth <= innerWidth"));
+  if (process.env.PASTEL_SCREENSHOT) {
+    const {writeFile} = await import('node:fs/promises');
+    const {value} = await send('WebDriver:TakeScreenshot',{full:true});
+    await writeFile(process.env.PASTEL_SCREENSHOT.replace('.png','-first.png'),Buffer.from(value,'base64'));
+  }
+  assert.equal(await js("return document.querySelector('#hint').textContent.includes('Make it')"),false);
+  assert.equal(await detectionEnabled(),'false');
+  const accessGranted = () => js("return document.querySelector('section').dataset.allowed");
+  assert.equal(await accessGranted(),'false');
+  await click('#toggle');
+  await context('chrome');
+  await permission(false);
+  await context('content');
+  await until(() => js("return !!document.querySelector('#toggle:enabled')"),'retour aux paramètres après refus');
+  assert.equal(await welcome(),false);
+  assert.equal(await detectionEnabled(),'false');
+  assert.equal(await accessGranted(),'false');
+  assert.ok(await js("return !document.querySelector('#feedback').textContent && document.querySelector('#permission').offsetHeight > 0"));
+  assert.equal(await js("return document.title"),french()?'Paramètres de JSON Pastel':'JSON Pastel settings');
+  if (process.env.PASTEL_SCREENSHOT) {
+    const {writeFile} = await import('node:fs/promises');
+    const {value} = await send('WebDriver:TakeScreenshot',{full:true});
+    await writeFile(process.env.PASTEL_SCREENSHOT.replace('.png','-declined.png'),Buffer.from(value,'base64'));
+  }
+  await click('#toggle');
+  await context('chrome');
+  await permission();
+  await context('content');
+  await until(async () => await detectionEnabled() === 'true','activation après refus');
+  assert.equal(await welcome(),false);
+  assert.equal(await js("return document.querySelector('main > h1').innerText"),french()?'Paramètres':'Settings');
+  assert.ok(await js("return !document.querySelector('#theme-settings').inert && document.querySelector('#permission').offsetHeight > 0"));
+
+  // Vérifier les droits de Firefox lui-même, y compris après réouverture de la popup.
+  for (const active of [false,true,false,true]) {
+    await send('WebDriver:SwitchToWindow',{handle:bench});
+    await open();
+    assert.equal(await popup("return document.querySelector('#auto').checked"),!active);
+    await button('#auto');
+    await close();
+    await context('chrome');
+    assert.ok(await js("return !document.querySelector('#addon-webext-permissions-notification')?.getBoundingClientRect().width"));
+    await context('content');
+    await send('WebDriver:SwitchToWindow',{handle:settings});
+    assert.ok(await js("return window.browser.permissions.contains({origins:['http://*/*','https://*/*']})"));
+    await until(async () => await detectionEnabled() === String(active),'synchronisation de la détection');
+    assert.equal(await accessGranted(),'true');
+  }
+  console.log('OK deux cycles de détection depuis la popup sans retrait ni nouvelle demande');
+
+  await click('#toggle');
+  await until(async () => await detectionEnabled() === 'false','désactivation');
+  assert.ok(await js("const h=document.querySelector('#hint').offsetHeight;return h > 0 && h < 25"));
+  assert.equal(await accessGranted(),'true');
+  assert.ok(await js("return document.querySelector('#toggle[aria-checked=false]:enabled:not(.primary)') !== null"));
+  await click('#permission');
+  await until(async () => await accessGranted() === 'false','retrait de l’accès');
+  await click('#permission');
+  await context('chrome');
+  await permission();
+  await context('content');
+  await until(async () => await accessGranted() === 'true','accès seul');
+  assert.equal(await detectionEnabled(),'false');
+  await click('#permission');
+  await until(async () => await accessGranted() === 'false','retrait avant test manuel');
+  await send('WebDriver:CloseWindow');
+  await send('WebDriver:SwitchToWindow',{handle:bench});
+  assert.equal(await js("return location.href"),server.url);
   assert.equal(await js("return document.links.length"),cases.length);
+  console.log('OK premier usage, refus, nouvel accord, retrait et retour aux scénarios');
 
   if (process.env.PASTEL_SCREENSHOT) {
     const {writeFile} = await import('node:fs/promises');
@@ -358,6 +483,19 @@ try {
   await click('button[data-mode=ignore]');
   assert.equal(await js("return document.querySelectorAll('tr[data-mode]:not([hidden])').length"),cases.filter(c=>c[3]==='ignore').length);
   await click('button[data-mode=all]');
+  await navigate('page.json');
+  assert.equal(await open(),'other');
+  assert.equal(await popup("return document.querySelector('#make').textContent"),'Make it Pastel!');
+  for (let i=0;i<2;i++) {
+    await button('#make');
+    await until(()=>popup("return !document.querySelector('#make').disabled"),'nouvel essai');
+    assert.equal(await popup("return document.querySelector('#why').textContent"),french()?'Pas de JSON par ici…':'No JSON here…');
+  }
+  await close();
+  assert.equal(await viewer(),null);
+  await open();
+  assert.equal(await popup("return document.querySelector('#why').textContent"),french()?'Afficher le JSON dans cet onglet uniquement.':'Show JSON in this tab only.');
+  await close();
   await navigate('texte');
   assert.equal(await open(),'other');
   assert.equal(await popup("return document.querySelector('#auto').checked"),false);
@@ -367,17 +505,21 @@ try {
       .map(selector => document.querySelector(selector).offsetHeight);
   `),[32,32,38,32,14]);
   assert.equal(await popup("return document.querySelector('#session').textContent"),'0');
-  assert.deepEqual(await popup("return Array.from(document.links,a=>a.href)"),['https://jsonpastel.net/fr/','https://jsonpastel.net/fr/about.html']);
+  const site = french() ? 'https://jsonpastel.net/fr/' : 'https://jsonpastel.net/';
+  assert.deepEqual(await popup("return Array.from(document.links,a=>[a.href,a.target])"), [
+    [site,'_blank'], [site,'_blank'], [site + 'about.html','_blank']
+  ]);
   assert.ok(await popup("return !!document.querySelector('#theme-toggle + #options') && !document.querySelector('input[name=theme]')"));
   await snapshotPopup('off');
-  assert.equal(await popup("return !!document.querySelector('#reload')"),false);
+  assert.equal(await popup("return document.querySelector('#why').textContent"),french()?'Afficher le JSON dans cet onglet uniquement.':'Show JSON in this tab only.');
+  assert.deepEqual(await popup("const css=getComputedStyle(document.querySelector('.switch'));return [css.height,css.paddingLeft,css.paddingRight]"),['44px','12px','12px']);
   await close();
   assert.equal(await viewer(),null);
   assert.equal(server.hits.get('/texte'),1);
   console.log('OK ouvrir la popup ne lance pas le visualiseur');
   await navigate('api/mission');
   assert.equal(await open(),'other');
-  assert.match(await popup("return document.querySelector('#why').innerText"),/HTTP et HTTPS/);
+  assert.ok(await popup("return !document.querySelector('#manual').hidden"));
   await button('#auto');
   await permission(false);
   await close();
@@ -387,7 +529,7 @@ try {
   await button('#auto');
   await permission();
   await close();
-  assert.deepEqual(await until(viewer,'activation sur le lecteur natif'),['valid','Automatique','application/json']);
+  assert.deepEqual(await until(viewer,'activation sur le lecteur natif'),['valid','automatic','application/json']);
   assert.equal(server.hits.get('/api/mission'),2);
   await toolbar(true);
   assert.equal(await open(),'valid');
@@ -408,7 +550,7 @@ try {
   console.log('OK lecteur natif · refus sans requête puis accord avec un rechargement');
   if (tls) {
     await navigate(tls.url);
-    assert.deepEqual(await until(viewer,'HTTPS'),['valid','Automatique','application/json']);
+    assert.deepEqual(await until(viewer,'HTTPS'),['valid','automatic','application/json']);
     assert.equal(tls.hits(),1);
     console.log('OK HTTPS · une requête');
   }
@@ -475,7 +617,7 @@ try {
   await button('#auto');
   await delay(400);
   await close();
-  assert.deepEqual(await viewer(),['valid','Automatique',mime]);
+  assert.deepEqual(await viewer(),['valid','automatic',mime]);
   await navigate('api/mission');
   assert.equal(await viewer(),null);
   assert.equal(await js('return document.contentType'),mime);
@@ -490,7 +632,6 @@ try {
   const before = server.hits.get('/page.json');
   assert.equal(await open(),'other');
   await button('#auto');
-  await permission();
   await close();
   assert.equal(server.hits.get('/page.json'),before);
   assert.equal(await js('return document.contentType'),'text/html');
@@ -521,6 +662,34 @@ try {
   assert.ok(handle);
   await send('WebDriver:SwitchToWindow',{handle});
   assert.equal(await js("return location.pathname"),'/options.html');
+  assert.equal(await welcome(),false);
+  assert.deepEqual(await js(`
+    const footer = document.querySelector('.site-footer');
+    return [...footer.querySelectorAll('a')].map(a => [
+      a.href, a.getAttribute('aria-label') || a.querySelector('[data-msg]').textContent,
+      a.target, a.offsetHeight >= 44
+    ]);
+  `), [
+    [site, french() ? 'Ouvrir JSON Pastel' : 'Open JSON Pastel', '_blank', true],
+    [site + 'about.html', french() ? 'À propos' : 'About', '_blank', true],
+    ['https://www.buymeacoffee.com/cohuRTXFE', french() ? 'M’offrir un café' : 'Buy me a coffee', '_blank', true]
+  ]);
+  assert.ok(await js("const img=document.querySelector('#site img'); return img.decode().then(()=>img.width===20 && img.height===20)"));
+  assert.deepEqual(await js(`
+    const home = document.querySelector('.home-logo');
+    const contact = document.getElementById('contact');
+    return [home.href, home.target, contact.href, contact.target, contact.rel,
+            contact.querySelector('[data-msg]').textContent, contact.offsetHeight >= 44];
+  `), [
+    site, '_blank', site + (french() ? 'about.html#contact' : 'about.html?lang=en#contact'),
+    '_blank', 'noopener noreferrer', french() ? 'Donner mon avis' : 'Share feedback', true
+  ]);
+  assert.ok(await js(`
+    return ['privacyLead','privacyText','privacyUsage','feedbackInvite'].every(key => {
+      const el = document.querySelector('[data-msg=' + key + ']');
+      return el.offsetHeight && el.textContent.trim() && !el.textContent.includes('Firefox');
+    });
+  `));
   const legend = await js(`
     const icons = Array.from(document.querySelectorAll('.icons img'));
     return Promise.all(icons.map(async img => {
@@ -528,11 +697,10 @@ try {
       return [img.parentElement.textContent.trim(), img.getAttribute('src'), img.width, img.height];
     }));`);
   assert.deepEqual(legend, [
-    ['Affichage par défaut','icon.svg',34,34],
-    ['JSON Pastel actif','favicon.svg',34,34]
+    [french() ? 'Affichage par défaut' : 'Default view','icon.svg',34,34],
+    [french() ? 'JSON Pastel actif' : 'JSON Pastel active','favicon.svg',34,34]
   ]);
   assert.equal(await js("return getComputedStyle(document.body).getPropertyValue('--accent')"),optionsAccent);
-  await checkPrimaryAction('#toggle');
   assert.deepEqual(await js(`
     return ['.choices','.choices span','#toggle'].map(selector=>document.querySelector(selector).offsetHeight);
   `),[44,38,44]);
@@ -567,11 +735,9 @@ try {
   console.log('OK bouton du thème et trois choix synchronisés avec les paramètres');
   await click('#toggle');
   await until(()=>js("return document.querySelector('section').dataset.enabled==='false'"),'désactivation depuis les paramètres');
+  assert.equal(await accessGranted(),'true');
   await click('#toggle');
-  await context('chrome');
-  await permission();
-  await context('content');
-  await until(()=>js("return document.querySelector('section').dataset.enabled==='true'"),'activation depuis les paramètres');
+  await until(async () => await detectionEnabled()==='true','activation depuis les paramètres');
   console.log('OK page de paramètres, désactivation et réactivation');
   // Simuler le renouvellement de session dans ce profil jetable.
   await js("return window.browser.storage.session.remove('enhanced')");
@@ -580,6 +746,59 @@ try {
   assert.equal(await popup("return document.querySelector('#total').textContent"),String(Number(total)+5));
   await close();
   console.log('OK total local conservé après remise à zéro de la session');
+  await click('#toggle');
+  await until(async () => await detectionEnabled()==='false','mode manuel avec accès global');
+  await send('WebDriver:SwitchToWindow',{handle:first[0]});
+  await navigate('api/mission');
+  const visitsWithAccess = server.hits.get('/api/mission');
+  await open();
+  await checkReloadNotice(false);
+  assert.equal(server.hits.get('/api/mission'),visitsWithAccess);
+  await button('#make');
+  await close();
+  assert.deepEqual(await until(viewer,'activation ponctuelle avec accès global'),['valid','manual',mime]);
+  assert.equal(server.hits.get('/api/mission'),visitsWithAccess+1);
+  await send('WebDriver:SwitchToWindow',{handle});
+  assert.equal(await detectionEnabled(),'false');
+  assert.equal(await accessGranted(),'true');
+  await click('#toggle');
+  await until(async () => await detectionEnabled()==='true','réactivation avant retrait');
+  await click('#permission');
+  await until(async () => await accessGranted()==='false' && await detectionEnabled()==='false','retrait coupe la détection');
+  await send('WebDriver:SwitchToWindow',{handle:first[0]});
+  await navigate('texte');
+  await open();
+  await button('#make');
+  await close();
+  assert.deepEqual(await until(viewer,'activation manuelle'),['valid','manual','text/plain']);
+  assert.equal(await open(),'valid');
+  assert.equal(await popup("return document.querySelector('#auto').checked"),false);
+  assert.equal(await popup("return document.querySelector('#make').hidden"),true);
+  assert.equal(await popup("return document.querySelector('#session').textContent"),'2');
+  await close();
+  await navigate('api/mission');
+  const visits = server.hits.get('/api/mission');
+  await open();
+  await checkReloadNotice(true);
+  assert.equal(server.hits.get('/api/mission'),visits);
+  await button('#make');
+  await permission(false);
+  await close();
+  assert.equal(server.hits.get('/api/mission'),visits);
+  assert.equal(await viewer(),null);
+  await open();
+  await button('#make');
+  await permission();
+  await close();
+  assert.deepEqual(await until(viewer,'lecteur natif à la demande'),['valid','manual',mime]);
+  assert.equal(server.hits.get('/api/mission'),visits+1);
+  await send('WebDriver:SwitchToWindow',{handle});
+  await until(()=>js("return window.browser.permissions.getAll().then(p=>p.origins.length===0)"),'retrait de l’accès temporaire');
+  assert.equal(await detectionEnabled(),'false');
+  await send('WebDriver:SwitchToWindow',{handle:first[0]});
+  await navigate('api/mission');
+  assert.equal(await viewer(),null);
+  console.log('OK mode manuel texte et lecteur natif, aucun droit conservé');
   await send('WebDriver:DeleteSession');
   await delay(500);
   await send('WebDriver:NewSession',{});
@@ -590,3 +809,5 @@ try {
   await send('Marionette:Quit',{flags:['eForceQuit']}).catch(() => ff.stop());
   await ff.closed;
 }
+
+for (const action of ['manual','escape','cancel','accept']) await checkWelcomeExit(action);

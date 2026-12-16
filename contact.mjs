@@ -88,16 +88,17 @@ export function setupContact() {
     message.placeholder = t(topic.value === "bug"
       ? "What did you do, what did you expect and what happened?" : "How can we help?");
   };
+  function openContact(initialTopic = "") {
+    if (!fieldset.disabled) {
+      status.textContent = "";
+      form.hidden = false;
+      if (!message.value.trim()) topic.value = initialTopic;
+      updateHint();
+    }
+    dialog.showModal();
+  }
   for (const button of document.querySelectorAll(".contact-link")) {
-    button.addEventListener("click", () => {
-      if (!fieldset.disabled) {
-        status.textContent = "";
-        form.hidden = false;
-        if (!message.value.trim()) topic.value = button.dataset.topic || "";
-        updateHint();
-      }
-      dialog.showModal();
-    });
+    button.addEventListener("click", () => openContact(button.dataset.topic));
   }
   dialog.querySelector("button").addEventListener("click", () => dialog.close());
   // Keep the editor's document-wide handlers away from the contact dialog.
@@ -142,4 +143,5 @@ export function setupContact() {
       form.removeAttribute("aria-busy");
     }
   });
+  return openContact;
 }

@@ -6,3 +6,12 @@ export async function readDefaults() {
     theme:['light','system'].includes(theme) ? theme : 'dark'
   };
 }
+
+export const access = { origins: browser.runtime.getManifest().optional_host_permissions };
+
+export async function readDetection() {
+  const [allowed, {automatic}] = await Promise.all([
+    browser.permissions.contains(access), browser.storage.local.get('automatic')
+  ]);
+  return { allowed, active: allowed && automatic === true };
+}

@@ -1,39 +1,92 @@
 <!doctype html>
-<html lang="fr" data-theme="dark"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paramètres · JSON Pastel</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="controls.css"><link rel="stylesheet" href="options.css">
-</head><body>
-<main>
-<header><img data-active-icon src="favicon.svg" width="48" height="48" alt=""> JSON Pastel <small>Extension Firefox</small></header>
-<h1>Paramètres</h1>
-<fieldset id="theme-settings" disabled>
-  <legend id="theme-label">Thème</legend>
-  <div class="choices" role="radiogroup" aria-labelledby="theme-label">
-    <label><input type="radio" name="theme" value="dark">
-      <span><svg viewBox="0 0 16 16"><path d="M14 9a6 6 0 0 1-7-7 6.1 6.1 0 1 0 7 7Z"/></svg>Sombre</span></label>
-    <label><input type="radio" name="theme" value="light">
-      <span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1v1m0 12v1M1 8h1m12 0h1M3 3l.8.8m8.4 8.4.8.8M3 13l.8-.8m8.4-8.4.8-.8"/></svg>Clair</span></label>
-    <label><input type="radio" name="theme" value="system">
-      <span><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="10" rx="2"/><path d="M8 12v2.5m-3 0h6"/></svg>Système</span></label>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-msg="settingsTitle">JSON Pastel</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="controls.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main hidden>
+  <header>
+    <a class="home-logo" target="_blank" rel="noopener noreferrer" data-label="openSite"><img data-active-icon src="favicon.svg" width="40" height="40" alt=""></a>
+    JSON Pastel <small data-msg="firefoxExtension"></small>
+  </header>
+  <h1 data-msg="settings"></h1>
+  <section id="detection" data-label="permissionGroup">
+    <div id="welcome" class="first-only">
+      <h1 data-msg="welcomeTitle"></h1>
+      <svg class="rays" viewBox="0 0 50 50" aria-hidden="true"><path d="M25 21Q24 10 29 4M32 25Q39 18 46 18M31 32Q39 33 43 37"/></svg>
+      <p><span data-msg="welcomeIntro"></span> <strong data-msg="welcomeFeature"></strong><span data-msg="welcomeBenefit"></span></p>
+    </div>
+    <h2 id="detection-title">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H5a2 2 0 0 0-2 2v2m14-4h2a2 2 0 0 1 2 2v2M3 17v2a2 2 0 0 0 2 2h2m14-4v2a2 2 0 0 1-2 2h-2M3 12h18"/></svg>
+      <span data-msg="autoDetection"></span>
+    </h2>
+    <p id="description" data-msg="autoDescription"></p>
+    <p class="note">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+      <span data-msg="localProcessing"></span>
+    </p>
+    <div class="activation">
+      <svg class="first-only arrow" viewBox="0 0 70 115" aria-hidden="true"><path d="M9 5C52 8 65 34 52 49C44 60 29 53 33 42C41 23 78 71 22 107M26 91L20 108L39 105"/></svg>
+      <button id="toggle" type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="detection-title" aria-describedby="description" disabled>
+        <span data-msg="autoEnable"></span><i class="track" aria-hidden="true"></i>
+      </button>
+    </div>
+    <p id="feedback" role="alert"></p>
+    <div class="first-only manual-choice">
+      <p data-msg="welcomeChoice"></p>
+      <button type="button" id="keep-manual" data-msg="keepManual"></button>
+    </div>
+    <p class="note" id="hint">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.4"/></svg>
+      <span data-msg="manualHint"></span><span data-msg="manualHintCompact"></span>
+    </p>
+    <div class="access">
+      <div><span data-msg="firefoxAccess"></span><span id="status" role="status" data-msg="checkingAccess"></span></div>
+      <button id="permission" type="button" disabled data-msg="allow"></button>
+    </div>
+  </section>
+
+  <fieldset id="theme-settings" disabled>
+    <legend id="theme-label" data-msg="theme"></legend>
+    <div class="choices" role="radiogroup" aria-labelledby="theme-label">
+      <label><input type="radio" name="theme" value="dark">
+        <span><svg viewBox="0 0 18 18" aria-hidden="true"><path stroke-linejoin="round" d="M9.5 1.75a7.25 7.25 0 1 0 5.5 11.5 6.4 6.4 0 0 1-5.5-11.5Z"/></svg><b data-msg="dark"></b></span></label>
+      <label><input type="radio" name="theme" value="light">
+        <span><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3.5"/><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.5 3.5 5 5m8 8 1.5 1.5M3.5 14.5 5 13m8-8 1.5-1.5"/></svg><b data-msg="light"></b></span></label>
+      <label><input type="radio" name="theme" value="system">
+        <span><svg viewBox="0 0 18 18" aria-hidden="true"><path stroke-linecap="round" d="M13 4.5h2A1.5 1.5 0 0 1 16.5 6v7a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 13v-1M10 14.5v2.25m-3 0h6"/><circle cx="6.5" cy="6.5" r="2.4" stroke-width="1.4"/><path stroke-width="1.4" stroke-linecap="round" d="M6.5 1v1.25m0 8.5V12M1 6.5h1.25m8.5 0H12M2.7 2.7l.8.8m6 6 .8.8M2.7 10.3l.8-.8m6-6 .8-.8"/></svg><b data-msg="system"></b></span></label>
+    </div>
+    <p id="theme-error" role="alert"></p>
+  </fieldset>
+  <h2 data-msg="tabState"></h2>
+  <div class="icons">
+    <div><img src="icon.svg" width="34" height="34" alt=""><span data-msg="viewerClosed"></span></div>
+    <div><img data-active-icon src="favicon.svg" width="34" height="34" alt=""><span data-msg="viewerOpen"></span></div>
   </div>
-  <p id="theme-error" role="alert"></p>
-</fieldset>
-<h2>Détection automatique</h2>
-<p>Ouvrez une réponse d’API dans Firefox pour explorer son JSON en plein écran. La détection s’applique aux prochains documents ouverts dans un onglet.</p>
-<section>
-<h2 id="status" role="status">Vérification de l’accès…</h2>
-<p>Firefox demande l’accès en lecture et en modification à tous les sites HTTP et HTTPS pour que JSON Pastel puisse reconnaître le document avant le lecteur intégré.</p>
-<p>L’extension laisse les autres pages et les appels d’API en arrière-plan intacts. En texte brut, seuls les objets et tableaux JSON valides ouvrent le visualiseur.</p>
-<button type="button" class="primary" disabled id="toggle">Activer la détection</button>
-<p id="feedback" role="alert"></p>
-</section>
-<h2>Reconnaître l’état de l’onglet</h2>
-<div class="icons">
-<div><img src="icon.svg" width="34" height="34" alt=""><strong>Affichage par défaut</strong></div>
-<div><img data-active-icon src="favicon.svg" width="34" height="34" alt=""><strong>JSON Pastel actif</strong></div>
-</div>
-<p>Le logo remplace les accolades quand le visualiseur s’ouvre. Avec un nuancier personnalisé, ses quatre traits reprennent le dégradé de la première à la dernière couleur de l’onglet. L’icône suit le thème de la barre d’outils de Firefox.</p>
-<p>Cliquez sur l’icône ou utilisez <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>J</kbd> pour consulter les réglages. Vous pouvez retirer l’accès à tout moment. Les documents déjà affichés restent ouverts jusqu’à leur rechargement.</p>
-<h2>Confidentialité et usage</h2>
-<p>Les compteurs indiquent les JSON affichés avec succès pendant la session et depuis l’installation. Chaque ouverture compte une fois. Le mode, le thème et le total restent dans votre profil Firefox. Le prototype ne conserve ni les documents ni les adresses visitées.</p>
-</main><script src="icon.js"></script><script type="module" src="options.js"></script></body></html>
+  <p><span data-msg="shortcutLead"></span> <kbd>Alt</kbd> + <kbd data-msg="shift"></kbd> + <kbd>J</kbd>.</p>
+  <h2 data-msg="privacy"></h2>
+  <p><strong data-msg="privacyLead"></strong> <span data-msg="privacyText"></span></p>
+  <p data-msg="privacyUsage"></p>
+
+  <h2 data-msg="feedbackTitle"></h2>
+  <p data-msg="feedbackInvite"></p>
+  <a id="contact" target="_blank" rel="noopener noreferrer" data-label="feedbackLabel">
+    <span data-msg="feedbackAction"></span><span aria-hidden="true">↗</span>
+  </a>
+  <footer class="site-footer">
+    <a id="site" target="_blank" rel="noopener noreferrer" data-label="openSite"><img src="favicon.svg" width="20" height="20" alt=""></a>
+    <nav data-label="projectLinks">
+      <a id="about" target="_blank" rel="noopener noreferrer"><span data-msg="about"></span><span aria-hidden="true">↗</span></a>
+      <a href="https://www.buymeacoffee.com/cohuRTXFE" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☕</span><span data-msg="coffee"></span><span aria-hidden="true">↗</span></a>
+    </nav>
+  </footer>
+</main>
+<script src="icon.js"></script>
+<script type="module" src="options.js"></script>
+</body>
+</html>
