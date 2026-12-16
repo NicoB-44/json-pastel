@@ -1,7 +1,7 @@
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
-import { DEFAULT_CONFIG } from "./config.mjs";
+import { DEFAULT_CONFIG, decodeConfig } from "./config.mjs";
 import { brandColors, faviconSvg } from "./brand.mjs";
 import { EXAMPLE_JSON as frenchExample } from "./example.fr.mjs";
 import { parseJson, formatTree, filterTreeLines, previewLines, expansionSteps, paletteAt, interpolateColor, hexToHsl, PALETTE, intensityAt, backgroundColor, SYNTAX, richHtml, MAX_DEPTH, MAX_LENGTH } from "./engine.mjs";
@@ -673,11 +673,13 @@ test("HTML is standalone, escaped, interactive and includes all backgrounds and 
   assert.ok(!fragment.includes("<footer>"));
 });
 
-test("syntax maintains at least 4.5:1 contrast across interpolated hues and depth in both themes", () => {
+function assertSyntaxContrast(theme, syntax, backgrounds) {
   const luminance = (color) => {
     let rgb;
     if (color.startsWith("#")) {
       rgb = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16) / 255);
+    } else if (color.startsWith("rgb(")) {
+      rgb = color.match(/\d+/g).map(channel => Number(channel) / 255);
     } else {
       const [h, saturation, lightness] = color.match(/[\d.]+/g).map(Number);
       const l = lightness / 100;
@@ -690,17 +692,48 @@ test("syntax maintains at least 4.5:1 contrast across interpolated hues and dept
     const linear = rgb.map((channel) => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
     return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
   };
+  const inks = Object.entries(syntax).map(([type, color]) => [type, luminance(color)]);
+  for (const background of backgrounds) {
+    const surface = luminance(background);
+    for (const [type, ink] of inks) {
+      const contrast = (Math.max(surface, ink) + .05) / (Math.min(surface, ink) + .05);
+      assert.ok(contrast >= 4.5, `${theme} ${type} on ${background}: ${contrast}`);
+    }
+  }
+}
+
+test("default syntax maintains 4.5:1 on rendered backgrounds and gradient endpoints in both themes", () => {
+  // One hundred siblings sample the palette. Wrapping each in single-child
+  // arrays keeps its hue interval while the renderer applies depth and opacity.
+  const trees = [parseJson(frenchExample)];
+  for (const height of [1, 2, 3, 7, 11]) {
+    let branch = "value";
+    for (let i = 1; i < height; i++) branch = [branch];
+    trees.push(parseJson(JSON.stringify(Array(100).fill(branch))));
+  }
   for (const theme of ["dark", "light"]) {
-    for (let index = 0; index <= 100; index++) {
-      for (let depth = 0; depth <= 10; depth++) {
-        const background = backgroundColor({ ...paletteAt(index / 100), h: index * 3.6 }, intensityAt(depth, 10), theme);
-        const backgroundLuminance = luminance(background);
-        for (const [type, color] of Object.entries(SYNTAX[theme])) {
-          const foregroundLuminance = luminance(color);
-          const contrast = (Math.max(backgroundLuminance, foregroundLuminance) + .05) / (Math.min(backgroundLuminance, foregroundLuminance) + .05);
-          assert.ok(contrast >= 4.5, `${theme} ${type} on ${background}: ${contrast}`);
-        }
+    const backgrounds = new Set();
+    for (const tree of trees) for (const graphic of [false, true]) {
+      for (const line of formatTree(tree, theme, { graphic }).lines) {
+        backgrounds.add(line.background);
+        backgrounds.add(line.gradientEnd);
       }
     }
+    assertSyntaxContrast(theme, SYNTAX[theme], backgrounds);
+  }
+});
+
+test("the published five-color preset retains 4.5:1 across the full hue sweep", () => {
+  const legacy = decodeConfig("A");
+  const palette = legacy.palette.map(hexToHsl);
+  for (const theme of ["dark", "light"]) {
+    const backgrounds = new Set();
+    for (let index = 0; index <= 100; index++) {
+      const base = { ...paletteAt(index / 100, palette), h: index * 3.6 };
+      for (let depth = 0; depth <= 10; depth++) {
+        backgrounds.add(backgroundColor(base, intensityAt(depth, 10, legacy), theme));
+      }
+    }
+    assertSyntaxContrast(theme, legacy.syntax[theme], backgrounds);
   }
 });

@@ -42,6 +42,8 @@ export const DEFAULT_CONFIG = {
   fontSize: 11, lineHeight: 20, cornerRadius: 6,
   themeMode: "system", autoMinimize: false,
 };
+// Only change the editor's copy. Old links inherit their original syntax colors.
+Object.assign(DEFAULT_CONFIG.syntax.light, { string: "#205A3F", number: "#72460F", null: "#653F87" });
 export const freshConfig = () => structuredClone(DEFAULT_CONFIG);
 
 export function normalizeHex(value) {

@@ -541,9 +541,13 @@ test("legacy neutral-level opt-outs normalize to the always-enabled behavior", (
 });
 
 test("the two-color default matches the shared preset without reinterpreting earlier links", () => {
-  const code = "GDZccUrw3oMJpvGaHDSvrYNaw";
+  const code = "HDZccUrw3oMJpvGaHDSvrYNawASBaP7kjB6yn8O";
   assert.deepEqual(freshConfig(), decodeConfig(code));
   assert.equal(encodeConfig(freshConfig()), code);
+  const previous = decodeConfig("GDZccUrw3oMJpvGaHDSvrYNaw");
+  assert.deepEqual(previous.syntax, decodeConfig("A").syntax);
+  Object.assign(previous.syntax.light, { string: "#205A3F", number: "#72460F", null: "#653F87" });
+  assert.deepEqual(freshConfig(), previous);
   const published = decodeConfig("A");
   assert.deepEqual(published.palette, ["#F7C8D8", "#FAD7F0", "#CFE6FF", "#D7F7F0", "#FFF1C9"]);
   assert.deepEqual([published.fontSize, published.lineHeight, published.themeMode], [13, 24, "dark"]);

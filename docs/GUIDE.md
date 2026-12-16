@@ -109,7 +109,7 @@ The base address restores this browser’s preferences from **localStorage**. A 
 
 At the top of **Settings → Share your configuration**, **Open the link in full screen** is checked for new configurations. Uncheck it to create a link that opens in the normal layout. Existing configuration links retain their opening mode; visiting the base address still opens the normal layout. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
 
-The fragment `#cfg=A` preserves the previous five-color settings. The new two-color preset uses `#cfg=GDZccUrw3oMJpvGaHDSvrYNaw`. Older JP1 through JP14 links remain readable and their checksums are ignored. If decoding fails, the app displays a message and uses the defaults for this visit.
+The fragment `#cfg=A` preserves the previous five-color settings. The new two-color preset uses `#cfg=HDZccUrw3oMJpvGaHDSvrYNawASBaP7kjB6yn8O`. Older JP1 through JP14 links remain readable and their checksums are ignored. If decoding fails, the app displays a message and uses the defaults for this visit.
 
 Language (`lang=fr` or `lang=en`), full screen (`fs=1`) and preview mode (`view=c` for Colored or `view=r` for Raw) are independent of the code. Links without a mode open in **Graphic**.
 
