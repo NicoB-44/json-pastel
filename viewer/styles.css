@@ -529,6 +529,10 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
 .palette-mode label:hover { background: var(--hover); color: var(--text); }
 .palette-mode label:has(:checked) { background: var(--accent); color: var(--accent-text); }
 .palette-mode label:has(:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.shade-experiment { margin-top: 12px; color: var(--muted); font-size: 11px; }
+.shade-experiment .palette-mode { margin-top: 6px; }
+.palette-mode:has([value="alternating"]:checked) + .shade-experiment,
+.tour-active .shade-experiment { display: none; }
 .palette-preview { display: flex; height: 48px; margin: 14px 0; border: 1px solid var(--border); border-radius: var(--compact-radius); overflow: hidden; }
 .palette-preview button { flex: 1; min-width: 0; padding: 0; border: 0; forced-color-adjust: none; }
 .palette-preview button:is(:focus-visible, [aria-expanded="true"]) {

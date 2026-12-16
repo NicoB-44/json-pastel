@@ -183,10 +183,17 @@
                       </button>
                     </div>
                   </div>
-                  <div class="palette-mode" role="group" aria-label="Mode du nuancier" aria-describedby="palette-mode-help">
+                  <div class="palette-mode" id="palette-mode" role="group" aria-label="Mode du nuancier" aria-describedby="palette-mode-help">
                     <label><input type="radio" name="palette-mode" value="interpolated" checked>Interpolé</label>
                     <label><input type="radio" name="palette-mode" value="hybrid">Hybride</label>
                     <label><input type="radio" name="palette-mode" value="alternating">Alterné</label>
+                  </div>
+                  <div class="shade-experiment">
+                    <span id="shade-label">Nuances · Expérimental</span>
+                    <div class="palette-mode" id="shade-method" role="radiogroup" aria-labelledby="shade-label">
+                      <label><input type="radio" name="shade" value="ryb" autocomplete="off">Roue RYB</label>
+                      <label><input type="radio" name="shade" value="oklab" autocomplete="off" checked>Mélange OKLab</label>
+                    </div>
                   </div>
                   <div id="palette-preview" class="palette-preview" aria-label="Nuancier actuel"></div>
                   <div id="palette-editor" class="palette-editor" role="list" aria-label="Couleurs du nuancier, dans l’ordre"></div>

@@ -1,5 +1,6 @@
 import { t, language } from "./language.mjs";
 import { DEFAULT_CONFIG } from "./config.mjs";
+import { srgbToOklab, oklabToLinearRgb, linearToSrgb } from "./oklab.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
 
 export const PALETTE = DEFAULT_CONFIG.palette;
@@ -146,8 +147,12 @@ function rgbToHsl(r, g, b) {
   return { h: hue, s: delta === 0 ? 0 : delta / (1 - Math.abs(2 * lightness - 1)) * 100, l: lightness * 100 };
 }
 
+function hexToRgb(hex) {
+  return [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
+}
+
 export function hexToHsl(hex) {
-  return rgbToHsl(...[1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255));
+  return rgbToHsl(...hexToRgb(hex));
 }
 
 function hslToRgb(hue, saturation, lightness) {
@@ -202,6 +207,15 @@ export function interpolateColor(from, to, ratio) {
   const t = Math.max(0, Math.min(1, ratio));
   if (t === 0) return { ...from };
   if (t === 1) return { ...to };
+  if (from.lab && to.lab) {
+    if (from.h === to.h && from.s === to.s && from.l === to.l) return { ...from };
+    // L12: mix the original swatches before applying the viewer's depth controls.
+    const lab = from.lab.map((value, i) => mix(value, to.lab[i], t));
+    const rgb = oklabToLinearRgb(...lab).map(linearToSrgb);
+    // Matrix round-off near white can give a neutral gray a saturated HSL hue.
+    if (!from.s && !to.s) return { h: 0, s: 0, l: rgb[0] * 100 };
+    return rgbToHsl(...rgb);
+  }
   const fromHue = mapHue(from.h, rgbHueAnchors, rybHueAnchors);
   const toHue = mapHue(to.h, rgbHueAnchors, rybHueAnchors);
   const rybHue = interpolateHue(fromHue, toHue, t);
@@ -278,9 +292,14 @@ function orderedChildren(node, keyOrder) {
     .sort((a, b) => direction * keyCollator.compare(a.name, b.name));
 }
 
-export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapsed = new Map(), config = DEFAULT_CONFIG, graphic = false, keyOrder = "source" } = {}) {
+export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapsed = new Map(), config = DEFAULT_CONFIG, graphic = false, keyOrder = "source", oklab = false } = {}) {
   const lines = [];
-  const colors = config.palette.map(hexToHsl);
+  const colors = config.palette.map(hex => {
+    const rgb = hexToRgb(hex);
+    const color = rgbToHsl(...rgb);
+    if (oklab && config.paletteMode !== "alternating") color.lab = srgbToOklab(rgb);
+    return color;
+  });
   const neutral = neutralTextBackground(theme);
   const alternating = config.paletteMode === "alternating";
   const hybrid = config.paletteMode === "hybrid";
@@ -391,6 +410,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
   return {
     lines,
     keyOrder,
+    oklab,
     text: lines.map((line) => line.text).join("\n"),
     depth: root.height,
     fontSize: config.fontSize,
@@ -540,7 +560,7 @@ export function exportSnapshot(kind, { tree, fullModel, graphic, theme, config }
   }
   if (kind === "json") return { mode: "json", model: fullModel, theme };
   const colored = config.hierarchicalColors;
-  const model = !graphic && colored ? fullModel : formatTree(tree, theme, { config, keyOrder: fullModel.keyOrder });
+  const model = !graphic && colored ? fullModel : formatTree(tree, theme, { config, keyOrder: fullModel.keyOrder, oklab: fullModel.oklab });
   return { mode: colored ? "colored" : "raw", model, theme };
 }
 
