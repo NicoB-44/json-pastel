@@ -1,6 +1,6 @@
 // The mark keeps its own colors when the document palette changes.
 export const brandColors = {
-  light: ["#db5183", "#458bda", "#219a84", "#bf8007"],
+  light: ["#e36190", "#5192df", "#32a08b", "#dda91e"],
   dark: ["#ff8fb5", "#83c1ff", "#6fe3cb", "#ffda77"],
 };
 

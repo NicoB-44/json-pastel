@@ -564,7 +564,7 @@ test("HTML is standalone, escaped, interactive and includes all backgrounds and 
   assert.ok(html.includes("{ … }"));
   assert.ok(html.includes("button.addEventListener('click'"));
   assert.ok(html.indexOf("<footer>") > html.indexOf("</pre>"));
-  for (const [theme, ink, pink] of [["dark", "#f1f0f4", "#ff8fb5"], ["light", "#242731", "#db5183"]]) {
+  for (const [theme, ink, pink] of [["dark", "#f1f0f4", "#ff8fb5"], ["light", "#242731", "#e36190"]]) {
     const page = richHtml(model, theme);
     const link = page.match(/<footer>(<a .*?<\/a>)/)[1];
     assert.ok(link.includes('href="https://jsonpastel.net/" target="_blank" rel="noopener noreferrer"'));

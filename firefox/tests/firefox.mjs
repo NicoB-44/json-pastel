@@ -284,7 +284,7 @@ async function checkPaletteIcon() {
   assert.deepEqual(reset.gaps,gradient.gaps);
   assert.deepEqual(reset.bars,darkToolbar
     ? [[255,143,181,255],[131,193,255,255],[111,227,203,255],[255,218,119,255]]
-    : [[219,81,131,255],[69,139,218,255],[33,154,132,255],[191,128,7,255]]);
+    : [[227,97,144,255],[81,146,223,255],[50,160,139,255],[221,169,30,255]]);
   console.log('OK logo à quatre traits et couleurs de la favicon à 16 px');
   assert.equal(await js("return document.getElementById('palette-hex').value"),initial);
   await click('#theme-toggle');
