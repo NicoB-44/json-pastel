@@ -4,7 +4,7 @@
   "name": "__MSG_extensionName__",
   "description": "__MSG_extensionDescription__",
   "version": "0.5.2",
-  "icons": {"48":"icon-active.svg","96":"icon-active.svg"},
+  "icons": {"48":"favicon.svg","96":"favicon.svg"},
   "options_ui": {"page":"options.html","open_in_tab":true},
   "browser_specific_settings": {
     "gecko": {

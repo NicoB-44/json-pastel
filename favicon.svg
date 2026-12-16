@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <style>@media (prefers-color-scheme:dark){rect:nth-of-type(1){fill:#ff8fb5}rect:nth-of-type(2){fill:#83c1ff}rect:nth-of-type(3){fill:#6fe3cb}rect:nth-of-type(4){fill:#ffda77}}</style>
+  <rect x="0" y="0" width="11" height="3" rx="1.5" fill="#e36190"/>
+  <rect x="3" y="4" width="13" height="3" rx="1.5" fill="#5192df"/>
+  <rect x="6" y="8" width="8" height="3" rx="1.5" fill="#32a08b"/>
+  <rect x="0" y="12" width="7" height="3" rx="1.5" fill="#dda91e"/>
+</svg>

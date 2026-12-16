@@ -43,7 +43,7 @@ export async function serve() {
   }
   const home = await readFile(new URL('index.html', import.meta.url));
   const icon = await readFile(new URL('extension/icon.svg', import.meta.url));
-  const active = await readFile(new URL('extension/icon-active.svg', import.meta.url));
+  const active = await readFile(new URL('../favicon.svg', import.meta.url));
   const scenarios = await readFile(new URL('cases.mjs', import.meta.url));
   const hits = new Map();
   const server = createServer((req,res) => {
@@ -56,7 +56,7 @@ export async function serve() {
     const path = req.url.split('?')[0];
     if (path === '/') return res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}).end(home);
     if (path === '/icon.svg') return res.writeHead(200, {'Content-Type':'image/svg+xml'}).end(icon);
-    if (path === '/icon-active.svg') return res.writeHead(200, {'Content-Type':'image/svg+xml'}).end(active);
+    if (path === '/favicon.svg') return res.writeHead(200, {'Content-Type':'image/svg+xml'}).end(active);
     if (path === '/cases.mjs') return res.writeHead(200, {'Content-Type':'text/javascript; charset=utf-8'}).end(scenarios);
     if (path === '/stats') return res.writeHead(200, {'Content-Type':json}).end(JSON.stringify(Object.fromEntries(hits)));
     if (!routes.has(path)) return res.writeHead(404).end();

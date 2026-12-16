@@ -3,6 +3,7 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { french } from "./viewer/language.mjs";
+import { faviconSvg } from "./viewer/brand.mjs";
 
 const root = new URL("./", import.meta.url);
 const origin = "https://jsonpastel.net/";
@@ -69,6 +70,7 @@ function metadata(html, page, lang) {
 
 export async function buildPages() {
   const files = new Map();
+  files.set("favicon.svg", faviconSvg() + "\n");
   const locations = [];
   for (const page of pages) {
     const source = (await readFile(new URL(page, root), "utf8")).replaceAll("\r\n", "\n");
