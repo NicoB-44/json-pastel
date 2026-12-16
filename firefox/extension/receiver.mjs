@@ -1,5 +1,5 @@
 import { startViewer } from './viewer/app.mjs';
-import { freshConfig } from './viewer/config.mjs';
+import { renderSettings } from './render-settings.mjs';
 import { readDefaults } from './preferences.mjs';
 
 // Le document est transmis uniquement par le script de l'onglet qui a créé
@@ -8,10 +8,10 @@ const token = location.hash.slice(1);
 if (window !== window.top && token) {
   const source = await browser.runtime.sendMessage({action:'source',token});
   if (typeof source === 'string') {
-    const {view, theme} = await readDefaults();
-    const viewer = startViewer({siteUrl: new URL('https://jsonpastel.net/')});
+    const [{view, theme}, storage] = await Promise.all([readDefaults(), renderSettings()]);
+    const viewer = startViewer({storage, siteUrl: new URL('https://jsonpastel.net/')});
     viewer.openConfiguration({
-      config: {...freshConfig(), themeMode: theme, hierarchicalColors: view !== 'raw'},
+      config: {...storage.read().config, themeMode: theme, hierarchicalColors: view !== 'raw'},
       graphic: view === 'graphic', fullscreen: true, linkFullscreen: true
     });
     const enhanced = viewer.loadDocument(source);

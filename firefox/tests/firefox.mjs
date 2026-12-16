@@ -714,16 +714,47 @@ try {
   await checkAutomatic('autre-site','JSON valide',mime);
   console.log('OK activation depuis une page HTML sans la recharger');
   const first = await send('WebDriver:GetWindowHandles');
+  // Keep the original tab open while a second one inherits the new preferences.
+  await switchFrame(0);
+  const readStyle = () => js("return ['palette-hex','fontSize','lineHeight'].map(id=>document.getElementById(id).value).concat(document.getElementById('radial-gradients').checked)");
+  const initialStyle = await readStyle();
+  await js(`document.getElementById('palette-hex').value='#127AAC, #DDCC99';
+    document.getElementById('apply-palette').click();
+    const font=document.getElementById('fontSize');
+    font.value='16';
+    font.dispatchEvent(new Event('input',{bubbles:true}));
+    document.getElementById('radial-gradients').click();`);
+  const chosenStyle = await readStyle();
+  assert.deepEqual(chosenStyle, ['#127AAC, #DDCC99','16', initialStyle[2], !initialStyle[3]]);
+  await switchFrame(null);
   const second = await send('WebDriver:NewWindow',{type:'tab'});
   await send('WebDriver:SwitchToWindow',{handle:second.handle});
   await navigate('nombre-json');
   await checkDefaults('graphic','dark');
+  await switchFrame(0);
+  assert.deepEqual(await readStyle(),chosenStyle);
+  await js("document.getElementById('reset-settings').click()");
+  assert.deepEqual(await readStyle(),initialStyle);
+  await switchFrame(null);
+  await navigate('nombre-json');
+  await checkDefaults('graphic','dark');
+  await switchFrame(0);
+  assert.deepEqual(await readStyle(),initialStyle);
+  await switchFrame(null);
+  console.log('OK réglages graphiques mémorisés entre onglets et réinitialisation');
+
   await open();
   await cycleTheme('light');
   await close();
   await checkDefaults('graphic','light');
   await send('WebDriver:SwitchToWindow',{handle:first[0]});
   await checkDefaults('graphic','dark');
+  await switchFrame(0);
+  assert.deepEqual(await readStyle(),chosenStyle);
+  // Restore the original tab before testing the stock icon in the options legend.
+  await js("document.getElementById('reset-settings').click()");
+  assert.deepEqual(await readStyle(),initialStyle);
+  await switchFrame(null);
   await send('WebDriver:SwitchToWindow',{handle:second.handle});
   await send('WebDriver:CloseWindow');
   await send('WebDriver:SwitchToWindow',{handle:first[0]});
@@ -819,7 +850,8 @@ try {
   await js("return window.browser.storage.session.remove('enhanced')");
   await open();
   assert.equal(await popup("return document.querySelector('#session').textContent"),'0');
-  assert.equal(await popup("return document.querySelector('#total').textContent"),String(Number(total)+5));
+  // Three view checks, one HTML-to-JSON navigation and two loads around the reset.
+  assert.equal(await popup("return document.querySelector('#total').textContent"),String(Number(total)+6));
   await close();
   console.log('OK total local conservé après remise à zéro de la session');
   await click('#toggle');

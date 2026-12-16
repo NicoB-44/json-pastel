@@ -572,7 +572,7 @@ function saveSettings(reset = false) {
   const code = updateConfigLink();
   if (!reset && code === activeSettingsCode) return;
   activeSettingsCode = code;
-  configStorage?.write(currentConfig(), $("link-fullscreen").checked);
+  configStorage?.write(currentConfig(), $("link-fullscreen").checked, reset);
 }
 
 function fieldError(id, message = "") {
@@ -2894,7 +2894,7 @@ function refreshLanguage() {
   }
 }
 
-// Each page hosts one viewer. Only the site supplies persistent settings.
+// Each page hosts one viewer. Each host supplies its own preferences storage.
 export function startViewer(options) {
   siteUrl = options.siteUrl;
   configStorage = options.storage;

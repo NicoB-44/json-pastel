@@ -1,4 +1,4 @@
-// Les réglages graphiques et l'état du document restent dans le visualiseur.
+// La popup gère le mode et le thème. Le rendu est mémorisé par render-settings.mjs.
 export async function readDefaults() {
   const {view,theme} = await browser.storage.local.get(['view','theme']);
   return {
