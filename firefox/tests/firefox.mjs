@@ -167,6 +167,48 @@ async function checkUI() {
   await click('#source-toggle');
   await delay(400);
   assert.equal(await query("document.querySelector('#source-panel').inert"),false);
+  // A hold skips the intermediate depth but the gradient still traverses it.
+  for (const [step,level,from,to] of [['minus','1',16,8],['plus','3',8,16]]) {
+    const sweep = await js(`
+      const icon = document.querySelector('#depth-icon');
+      const width = () => parseFloat(getComputedStyle(icon).maskSize);
+      const start = width();
+      const button = document.querySelector('#depth-${step}');
+      button.focus();
+      button.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true}));
+      button.querySelector('rect').getAnimations()[0].finish();
+      button.dispatchEvent(new KeyboardEvent('keyup',{key:' ',bubbles:true}));
+      const mask = icon.getAnimations().find(a => a.transitionProperty === 'mask-size');
+      if (mask) mask.currentTime = mask.effect.getTiming().duration / 2;
+      const middle = width();
+      mask?.finish();
+      return {level:icon.dataset.level,start,middle,end:width(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
+    `);
+    assert.deepEqual([sweep.level,sweep.start,sweep.end],[level,from,to]);
+    if (sweep.reduced) assert.equal(sweep.middle,to);
+    else assert.ok(Math.abs(sweep.middle-(from+to)/2)<0.1,JSON.stringify(sweep));
+    await delay(350);
+  }
+  console.log('OK profondeur · maintien et dégradé dans les deux sens');
+  const formatAction = () => query("document.querySelector('#source-format').dataset.action");
+  if (await formatAction() === 'indent') await click('#source-format');
+  assert.equal(await formatAction(),'compact');
+  await click('#source-format');
+  const compact = await query("document.querySelector('#json-input').value");
+  assert.ok(!compact.includes('\n'));
+  assert.deepEqual(JSON.parse(compact),JSON.parse(source));
+  assert.equal(await formatAction(),'indent');
+  // Complete a keyboard hold while already compact. Release must not re-indent.
+  await js(`const button = document.querySelector('#source-format');
+    button.focus();
+    button.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true}));
+    button.querySelector('rect').getAnimations()[0].finish();
+    button.dispatchEvent(new KeyboardEvent('keyup',{key:' ',bubbles:true}));`);
+  assert.equal(await query("document.querySelector('#json-input').value"),compact);
+  assert.equal(await query("document.getElementById('toast').hidden"),false);
+  await click('#source-format');
+  assert.equal(await formatAction(),'compact');
+  assert.equal(await query("document.querySelector('#preview').textContent"),expandedText);
   await click('#settings-tab');
   await until(() => displayed('#settings'),'paramètres');
   assert.match(await query("document.querySelector('#config-link').href"),/^https:\/\/jsonpastel\.net\//);
@@ -314,7 +356,10 @@ async function checkPaletteIcon() {
     : [[227,97,144,255],[81,146,223,255],[50,160,139,255],[221,169,30,255]]);
   console.log('OK logo à quatre traits et couleurs de la favicon à 16 px');
   assert.equal(await js("return document.getElementById('palette-hex').value"),initial);
-  await click('#theme-toggle');
+  assert.equal(await js("return !!document.querySelector('.preview-actions .theme-toggle')"),false);
+  assert.ok(await js("return document.querySelector('#source-actions').hidden"));
+  assert.equal(await js("return document.querySelector('#settings-theme-toggle').title"),await js("return document.querySelector('#theme-toggle').title"));
+  await click('#settings-theme-toggle');
   assert.equal(await js("return document.documentElement.dataset.theme"),'light');
   const lightIcon = await js("return getComputedStyle(document.querySelector('.mode-graphic'),'::after').backgroundImage");
   assert.match(lightIcon,/rgb\(0, 24, 179\).*rgb\(0, 179, 121\)/);
@@ -352,6 +397,37 @@ async function checkAutomatic(path, label, type) {
     assert.equal(await js("return document.querySelector('#format-status').className"),failed?'invalid':'valid');
     assert.ok(await js("return document.body.classList.contains('workspace-fullscreen')"));
     if (!failed) assert.ok(await js("return !!document.querySelector('#preview.graphic .graphic-root')"));
+    if (path === 'invalide') {
+      await until(() => js("return !document.querySelector('.source-error').hidden"),'repère dans la source');
+      assert.equal(await js("return document.querySelector('.source-lines').textContent"),'1');
+      await js("document.querySelector('#error-message button').focus()");
+      await until(() => js("return ['.source-highlight','.source-error mark'].every(s => getComputedStyle(document.querySelector(s)).opacity === '1')"),'ligne et caractère en erreur');
+      // The panel slides in from the left. Wait until its gutter is on screen.
+      await until(() => js(`const marker = document.querySelector('.source-marker');
+        const rect = marker.getBoundingClientRect();
+        return marker.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));`),'triangle accessible');
+      await click('.source-marker');
+      assert.equal(await js("return document.activeElement.id"),'json-input');
+      assert.equal(await js("return document.activeElement.selectionStart"),raw.indexOf('}'));
+      assert.equal(await js("return document.activeElement.value"),raw);
+      await click('#clear');
+      assert.equal(await js("return document.querySelector('#json-input').value"),raw);
+      const clear = await js(`
+        const button = document.querySelector('#clear');
+        const input = document.querySelector('#json-input');
+        const hint = document.getElementById('toast').textContent;
+        button.focus();
+        const key = type => button.dispatchEvent(new KeyboardEvent(type,{key:' ',bubbles:true}));
+        key('keydown');
+        const ring = button.querySelector('rect').getAnimations()[0];
+        const {delay,duration} = ring.effect.getTiming();
+        ring.finish();
+        key('keyup');
+        return [hint === button.title,delay,duration,input.value,button.disabled,document.activeElement === input];
+      `);
+      assert.deepEqual(clear,[true,0,1000,'',true,true]);
+      console.log('OK Effacer · clic sans effet sur la source, contour immédiat et maintien au clavier');
+    }
     if (path === 'api/mission') {
       const levels = () => js("return ['#max-level','#depth-minus','#depth-plus'].map((s,i)=>i?document.querySelector(s).disabled:document.querySelector(s).value)");
       const crew = () => js("return document.querySelector('#preview').textContent.includes('Hana')");

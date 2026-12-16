@@ -21,6 +21,7 @@ export class JsonError extends Error {
     this.name = "JsonError";
     this.detail = detail;
     this.location = location;
+    this.line = line;
     this.position = position;
   }
 }

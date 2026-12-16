@@ -10,7 +10,11 @@ Select **?** to start a 14-step guided tour using the example document. Explore 
 
 Use **Next** and **Previous** at your own pace. On animated steps, **Replay** restarts the current demonstration. Automatic animations respect your device’s reduced motion preference. Press **Esc** or select **Exit tour** to return to your document with your settings and scroll position intact.
 
-Once a document is loaded, pasting in the preview never replaces it. In **Source**, paste at the cursor or over the selection. Use **Open** to choose another file. **Clear** keeps the editor open and ready for typing.
+Once a document is loaded, pasting in the preview never replaces it. In **Source**, paste at the cursor or over the selection. Click the folder icon to open another file. To empty the source, hold **Clear** for one second as the red outline fills. A quick click leaves the text intact. The editor stays open and ready for typing.
+
+Click the staggered lines to the left of the folder to indent the JSON using the **Indentation** setting. When the source is already indented, the button shows two chevrons. Click to compact the JSON onto one line. Holding the button always compacts the JSON. The outline fills even if the source is already compact. Use **Space** or **Enter** on the keyboard. The button is disabled for empty or invalid input.
+
+Formatting preserves key order, duplicate keys, numeric spelling and spaces inside strings. Sorting, search and folds in the preview stay in place. On narrow screens the tabs may show icons only.
 
 Dragging a file over the page reveals the drop area in the preview when the panel is closed, or in **Source** when the panel is open. Cancelling restores the previous view.
 
@@ -22,7 +26,9 @@ In the source field, **Tab** inserts one indentation step. **Shift+Tab** moves t
 
 JSON pastel defaults to French if your browser’s primary language is French (for example, `fr-FR` or `fr-CA`) and to English otherwise. Select **EN / FR** in the header to change languages while editing. The browser remembers the choice when storage is available. The URL parameters `lang=en` and `lang=fr` override that preference. Only explicit language choices carry over into the configuration link.
 
-When an error message gives a line and column, click the message to move the cursor there. The editor opens the **Source** panel if needed. With the message focused, press **Enter** or **Space** to do the same.
+In **Source**, each line of the document has one number, even when it wraps on screen. Blank lines count too.
+
+A triangle points to the line where JSON Pastel detected a syntax error. Hover over the triangle or the error message to highlight the line and the character. Hovering over the message brings the error into view if needed. For an incomplete document, the marker may point to the end of the text. Click the triangle or the message to move the cursor there, or focus either control and press **Enter** or **Space**.
 
 ## Hover paths
 
@@ -60,7 +66,7 @@ The **Transparency** slider controls how much background color remains visible. 
 
 The **Saturation**, **Brightness** and **Transparency** checkboxes enable each adjustment independently. Unchecking uses **100% at every level** and disables the corresponding fields and sliders, while preserving the Start/End values. Checking again restores those values. Links preserve disabled settings.
 
-The theme follows the system by default. The initial palette runs from periwinkle (`#8695F5`) to mint (`#60D6B0`). The top brushstroke shows the palette colors and the second shows the shades between them. Click the brushstrokes to open palette settings. The header button cycles through dark, light, and system. **Graphic** places values beside keys or array indices. **Colored** displays indented JSON with hierarchical backgrounds. **Raw** keeps indentation and syntax highlighting on a neutral background. All three modes support folding.
+The theme follows the system by default. The initial palette runs from periwinkle (`#8695F5`) to mint (`#60D6B0`). The top brushstroke shows the palette colors and the second shows the shades between them. Click the brushstrokes to open palette settings. Click the theme button in the site header or on the right of the **Settings** tab to switch between light and dark. Hold to follow the system theme again. In full screen, use the button in **Settings**. **Graphic** places values beside keys or array indices. **Colored** displays indented JSON with hierarchical backgrounds. **Raw** keeps indentation and syntax highlighting on a neutral background. All three modes support folding.
 
 Use **A-Z** next to the mode selector to sort keys in every object, including objects inside arrays. Click again to reverse the order and a third time to restore the original order. Copies and exports follow the displayed order. The source text and array element order stay unchanged.
 
@@ -126,6 +132,8 @@ Search is a case-insensitive literal match across the complete document, includi
 Use **− / +** or enter a whole number under **Depth**. Level **1** shows the root properties or items. Each subsequent level expands one layer of nonempty objects and arrays. Deeper containers appear as `{ … }` or `[ … ]`. Simple values and empty containers stay visible without adding a step. When there is nothing to expand, the control stays at **1** and is disabled.
 
 The counter shows the deepest expanded level. If two branches reach level 6, the counter and color scale change only when the last one folds. Search uses the levels visible in its results.
+
+The depth icon shows one, two or three levels of branches. Beyond three levels, the icon stays the same and the counter shows the exact depth.
 
 By default, depth follows the document: new levels stay expanded as you type, including after incomplete JSON. Choosing a lower depth keeps that limit across edits, even if the document temporarily becomes shallower. Returning to the document’s maximum depth resumes automatic expansion.
 

@@ -47,8 +47,9 @@
           <div class="topbar-tools">
             <select id="language" class="language-select" aria-label="Langue" title="Langue"><option value="en" lang="en" aria-label="English">EN</option><option selected value="fr" lang="fr" aria-label="Français">FR</option></select>
             <button id="tour-replay" class="icon-button" type="button" aria-label="Lancer le tour guidé" title="Lancer le tour guidé" aria-haspopup="dialog" aria-controls="guided-tour">?</button>
-            <button id="theme-toggle" class="icon-button" type="button" aria-label="Thème sombre. Passer au thème clair." title="Thème sombre. Passer au thème clair.">
+            <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="Thème sombre. Cliquez pour passer au clair. Maintenez pour suivre le thème du système." title="Thème sombre. Cliquez pour passer au clair. Maintenez pour suivre le thème du système.">
               <svg id="theme-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
+              <svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
             </button>
           </div>
           <!-- site-only -->
@@ -120,9 +121,18 @@
                   <span>Paramètres</span>
                 </button>
               </div>
-              <button id="source-open" class="text-button open-file" type="button" title="Ouvrir un fichier" aria-label="Ouvrir un fichier">
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M2 15V4h6l2 2h6v3M2 16l2.5-7H19l-2.5 7Z"/></svg>
-                <span>Ouvrir</span>
+              <div id="source-actions" class="sidebar-actions">
+                <button id="source-format" class="icon-button" type="button" aria-label="Indenter le JSON. Maintenez pour le compacter." title="Indenter le JSON. Maintenez pour le compacter." aria-controls="json-input" disabled>
+                  <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2.5h7M6 6.8h10M6 11.2h7M2 15.5h7"/><path d="M1.8 9h14.4M6 2.2l3 3 3-3M6 15.8l3-3 3 3"/></svg>
+                  <svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
+                </button>
+                <button id="source-open" class="icon-button open-file" type="button" title="Ouvrir un fichier" aria-label="Ouvrir un fichier">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M2 15V4h6l2 2h6v3M2 16l2.5-7H19l-2.5 7Z"/></svg>
+                </button>
+              </div>
+              <button id="settings-theme-toggle" class="icon-button theme-toggle" type="button" aria-label="Thème sombre. Cliquez pour passer au clair. Maintenez pour suivre le thème du système." title="Thème sombre. Cliquez pour passer au clair. Maintenez pour suivre le thème du système." hidden>
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
+                <svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
               </button>
             </div>
             <div id="source-view" class="source-view" role="tabpanel" aria-labelledby="source-tab">
@@ -130,6 +140,17 @@
                 <label class="sr-only" for="json-input">Écrivez, collez, déposez ou chargez votre JSON ici.</label>
                 <div class="scroll-frame">
                   <textarea id="json-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="local-privacy input-hint keyboard-hint error-message"></textarea>
+                  <div class="source-overlay" hidden>
+                    <div class="source-measure" aria-hidden="true"></div>
+                    <div class="source-lines" aria-hidden="true"></div>
+                    <div class="source-error" hidden>
+                      <button type="button" class="source-marker" aria-label="Aller à l’erreur" aria-controls="json-input" aria-describedby="error-message">
+                        <span class="search-marker" aria-hidden="true"></span>
+                      </button>
+                      <div class="source-highlight"></div>
+                      <mark aria-current="true"></mark>
+                    </div>
+                  </div>
                 </div>
                 <textarea id="tour-source" readonly hidden tabindex="-1" aria-hidden="true"></textarea>
                 <span id="keyboard-hint" class="sr-only">Tab insère une indentation. Maj+Tab revient au contrôle précédent. Échap puis Tab passe au contrôle suivant.</span>
@@ -144,7 +165,9 @@
               </div>
               <div class="source-footer" id="input-hint">
                 <span class="source-shortcut" title="Tab indente. Maj+Tab sort vers l’arrière ; Échap puis Tab sort vers l’avant."><kbd>Ctrl</kbd> + <kbd>V</kbd> · <kbd>Échap</kbd> puis <kbd>Tab</kbd> pour sortir</span>
-                <button id="clear" class="text-button" type="button">Effacer</button>
+                <button id="clear" class="text-button" type="button" title="Maintenez le bouton enfoncé pour effacer la source." aria-controls="json-input">
+                  Effacer<svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
+                </button>
                 <span id="input-size">0 octet</span>
               </div>
             </div>
@@ -381,17 +404,37 @@
               <div class="preview-actions">
                 <div class="depth-control" role="group" aria-label="Niveau maximal de dépliage">
                   <label for="max-level" title="Niveau maximal de dépliage">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M9.5 2.5h-8v5h13m-9 0v6h9"/>
+                    <svg id="depth-icon" data-level="1" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+                      <g data-level="1">
+                        <rect x="1" y="0" width="1" height="15"/>
+                        <rect x="2" y="1" width="3" height="1"/>
+                        <rect x="2" y="7" width="5" height="1"/>
+                        <rect x="2" y="13" width="3" height="1"/>
+                      </g>
+                      <g data-level="2">
+                        <rect x="7" y="3" width="1" height="9"/>
+                        <rect x="8" y="3" width="3" height="1"/>
+                        <rect x="8" y="11" width="3" height="1"/>
+                      </g>
+                      <g data-level="3">
+                        <rect x="11" y="3" width="1" height="1"/>
+                        <rect x="12" y="1" width="1" height="5"/>
+                        <rect x="13" y="1" width="2" height="1"/>
+                        <rect x="13" y="5" width="2" height="1"/>
+                        <rect x="11" y="11" width="1" height="1"/>
+                        <rect x="12" y="9" width="1" height="5"/>
+                        <rect x="13" y="9" width="2" height="1"/>
+                        <rect x="13" y="13" width="2" height="1"/>
+                      </g>
                     </svg>
                     <span class="sr-only">Profondeur</span>
                   </label>
                   <button id="depth-minus" type="button" aria-label="Réduire le niveau maximal" title="Réduire le niveau maximal. Maintenir pour tout replier." disabled>
-                    −<svg aria-hidden="true"><rect pathLength="1"/></svg>
+                    −<svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
                   </button>
                   <input id="max-level" type="number" min="1" max="100" step="1" placeholder="—" disabled>
                   <button id="depth-plus" type="button" aria-label="Augmenter le niveau maximal" title="Augmenter le niveau maximal. Maintenir pour tout déplier." disabled>
-                    +<svg aria-hidden="true"><rect pathLength="1"/></svg>
+                    +<svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
                   </button>
                 </div>
               </div>
