@@ -117,7 +117,7 @@ L’adresse d’accueil reprend les préférences du navigateur (**localStorage*
 
 En haut de **Paramètres → Partager votre configuration**, le lien reprend vos choix. **Ouvrir le lien en plein écran** est coché pour les nouvelles configurations ; décochez cette option pour créer un lien qui ouvre la disposition normale. Les liens de configuration existants conservent leur mode d’ouverture ; revenir à l’adresse d’accueil ouvre toujours la disposition normale. Cliquez sur **Copier** pour enregistrer le lien dans vos favoris ou le coller dans le navigateur d’un autre appareil. Cliquez directement sur le lien pour l’essayer dans un nouvel onglet.
 
-Le fragment `#cfg=A` conserve les anciens réglages à cinq couleurs. Le préréglage à deux couleurs correspond à `#cfg=GDZccUrw3oMJpvGaHDSvrYNaw`. Les anciens liens JP1 à JP14 restent lisibles et leur somme de contrôle est ignorée. Si le décodage échoue, l’application signale l’erreur et utilise les réglages par défaut pour cette visite.
+Le fragment `#cfg=A` conserve les anciens réglages à cinq couleurs. Le préréglage à deux couleurs correspond à `#cfg=HDZccUrw3oMJpvGaHDSvrYNawASBaP7kjB6yn8O`. Les anciens liens JP1 à JP14 restent lisibles et leur somme de contrôle est ignorée. Si le décodage échoue, l’application signale l’erreur et utilise les réglages par défaut pour cette visite.
 
 La langue (`lang=fr` ou `lang=en`), le plein écran (`fs=1`) et la vue (`view=c` pour Coloré ou `view=r` pour Brut) sont indépendants du code. Sans indication de vue, le lien s’ouvre en **Graphique**.
 
