@@ -718,6 +718,23 @@ try {
   // Keep the original tab open while a second one inherits the new preferences.
   await switchFrame(0);
   const readStyle = () => js("return ['palette-hex','fontSize','lineHeight'].map(id=>document.getElementById(id).value).concat(document.getElementById('radial-gradients').checked)");
+  async function resetSettings() {
+    const before = await readStyle();
+    await js("document.getElementById('reset-settings').click()");
+    assert.deepEqual(await readStyle(), before);
+    const timing = await js(`
+      const button = document.getElementById('reset-settings');
+      const hint = document.getElementById('toast').textContent;
+      const key = type => button.dispatchEvent(new KeyboardEvent(type,{key:'Enter',bubbles:true}));
+      key('keydown');
+      const ring = button.querySelector('rect').getAnimations()[0];
+      const {delay,duration} = ring.effect.getTiming();
+      ring.finish();
+      key('keyup');
+      return [hint === button.title,delay,duration];
+    `);
+    assert.deepEqual(timing,[true,0,1000]);
+  }
   const initialStyle = await readStyle();
   await js(`document.getElementById('palette-hex').value='#127AAC, #DDCC99';
     document.getElementById('apply-palette').click();
@@ -728,7 +745,7 @@ try {
   const chosenStyle = await readStyle();
   assert.deepEqual(chosenStyle, ['#127AAC, #DDCC99','16', initialStyle[2], !initialStyle[3]]);
   const code = await js("return document.getElementById('config-code').value");
-  await js("document.getElementById('reset-settings').click()");
+  await resetSettings();
   const editCode = value => js(`const field=document.getElementById('config-code');
     field.value=${JSON.stringify(value)};
     field.dispatchEvent(new Event('input',{bubbles:true}));
@@ -749,7 +766,7 @@ try {
   await checkDefaults('graphic','dark');
   await switchFrame(0);
   assert.deepEqual(await readStyle(),chosenStyle);
-  await js("document.getElementById('reset-settings').click()");
+  await resetSettings();
   assert.deepEqual(await readStyle(),initialStyle);
   await switchFrame(null);
   await navigate('nombre-json');
@@ -768,7 +785,7 @@ try {
   await switchFrame(0);
   assert.deepEqual(await readStyle(),chosenStyle);
   // Restore the original tab before testing the stock icon in the options legend.
-  await js("document.getElementById('reset-settings').click()");
+  await resetSettings();
   assert.deepEqual(await readStyle(),initialStyle);
   await switchFrame(null);
   await send('WebDriver:SwitchToWindow',{handle:second.handle});

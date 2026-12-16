@@ -41,6 +41,36 @@ test("preferences survive a new session, including disabled settings and the sha
   assert.deepEqual(Object.keys(JSON.parse([...storage.entries.values()][0])), ["version", "code", "linkFullscreen"]);
 });
 
+test("About changes only the palette, keeping the latest settings from other tabs", () => {
+  const storage = memoryStorage();
+  const about = createConfigStorage(() => storage);
+  const editor = createConfigStorage(() => storage);
+  const palette = ["#AA8833", "#88BB77"];
+  about.writePalette(palette);
+  assert.deepEqual(editor.read(), { config: { ...freshConfig(), palette }, linkFullscreen: true });
+  const changed = { ...freshConfig(), fontSize: 17, themeMode: "light", paletteMode: "hybrid" };
+  editor.write(changed, false);
+  about.writePalette(palette);
+  assert.deepEqual(editor.read(), { config: { ...changed, palette }, linkFullscreen: false });
+});
+
+test("palette updates read current storage across tabs and on history restoration", () => {
+  const storage = memoryStorage();
+  const preferences = createConfigStorage(() => storage);
+  const target = new EventTarget();
+  const received = [];
+  preferences.watchPalette(palette => received.push(palette), target);
+  preferences.writePalette(["#008888"]);
+  const [key] = storage.entries.keys();
+  target.dispatchEvent(Object.assign(new Event("storage"), { key: "json-pastel-language" }));
+  target.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: false }));
+  assert.deepEqual(received, []);
+  target.dispatchEvent(Object.assign(new Event("storage"), { key }));
+  preferences.writePalette(["#AA4477"]);
+  target.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+  assert.deepEqual(received, [["#008888"], ["#AA4477"]]);
+});
+
 test("reset defaults replace saved preferences", () => {
   const storage = memoryStorage();
   const preferences = createConfigStorage(() => storage);
