@@ -213,6 +213,35 @@ h1 > span:last-child { color: var(--muted); }
 .source-area > .scroll-frame { position: absolute; inset: 0; }
 textarea { resize: none; width: 100%; height: 100%; border: 0; padding: 22px 23px; background: transparent; color: var(--muted); font: 12px/1.95 var(--code-font); tab-size: 2; }
 textarea:focus { color: var(--text); }
+.source-area .scroll-frame {
+  --code-line-height: 23px;
+  --gutter-action-width: 20px;
+  --line-number-width: 20px;
+  --source-inset: calc(var(--gutter-action-width) + var(--line-number-width) + 10px);
+}
+#json-input, .source-overlay {
+  font: 12px/var(--code-line-height) var(--code-font);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  tab-size: 2;
+}
+#json-input, .source-measure { padding: 22px 23px 22px var(--source-inset); }
+#json-input:has(+ .source-overlay[hidden]) { padding-left: 23px; }
+.source-overlay { position: relative; grid-area: 1 / 1; overflow: clip; pointer-events: none; user-select: none; }
+.source-measure { position: absolute; inset: 0; visibility: hidden; }
+.source-lines .line-number { position: absolute; left: var(--gutter-action-width); }
+.source-error .source-marker {
+  position: absolute; left: 0; width: var(--gutter-action-width); height: var(--code-line-height);
+  border: 0; padding: 0; background: transparent; pointer-events: auto; outline-offset: -2px; white-space: normal;
+}
+.source-marker .search-marker { left: 50%; background: var(--error); }
+.source-highlight, .source-error mark { position: absolute; opacity: 0; transition: opacity 140ms ease-out; }
+.source-highlight { left: calc(var(--source-inset) - 5px); right: 3px; border-radius: 3px; background: var(--copy-light); }
+.source-error:has(.source-marker:is(:hover, :focus-visible, :active)) :is(.source-highlight, mark),
+.workspace:has(#error-message:is(:hover, :focus-within)) .source-error :is(.source-highlight, mark) { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .source-highlight, .source-error mark { transition: none; }
+}
 .source-footer, .settings-footer, .preview-footer { height: 40px; padding: 0 var(--panel-inset); display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); font-size: 10px; color: var(--faint); flex-shrink: 0; gap: 12px; }
 .settings-footer { min-width: 0; }
 .settings-footer > #reset-settings { flex-shrink: 0; margin-left: calc(-1 * var(--action-inset)); }
@@ -242,7 +271,8 @@ textarea:focus { color: var(--text); }
     .scroll-frame > :first-child { scrollbar-width: none; }
     .scroll-track { display: block; }
     /* Preserve line wrapping and the caret position as the source grows. */
-    textarea:has(+ .vertical:not([hidden])) { padding-right: calc(23px - var(--track-size)); }
+    #json-input:has(~ .vertical:not([hidden])),
+    .source-overlay:has(~ .vertical:not([hidden])) .source-measure { padding-right: calc(23px - var(--track-size)); }
     /* Measure the card margin up to the visible thumb, including its transparent inset. */
     .settings:has(+ .vertical:not([hidden])) { padding-right: calc(var(--card-gap) - var(--thumb-inset)); }
   }
@@ -325,8 +355,8 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .graphic .branch-copy:is(:hover, :focus-visible, .is-copied) .system-text { opacity: 0; }
 .graphic .branch-copy > .graphic-index { transition: opacity 140ms ease-out, color 120ms ease-out, text-shadow 120ms ease-out; }
 .graphic-index:is(.path-parent, .path-current) { opacity: 1; }
-.json-preview mark { color: inherit; background: color-mix(in srgb, var(--accent-ui) 30%, transparent); border-radius: 3px; box-decoration-break: clone; }
-.json-preview mark[aria-current] { outline: 1px solid var(--accent-ui); outline-offset: 1px; }
+.json-preview mark, .source-error mark { color: inherit; background: color-mix(in srgb, var(--accent-ui) 30%, transparent); border-radius: 3px; box-decoration-break: clone; }
+.json-preview mark[aria-current], .source-error mark[aria-current] { outline: 1px solid var(--accent-ui); outline-offset: 1px; }
 .graphic-label > .search-marker { left: -3px; top: 50%; }
 .graphic-root > .search-marker { left: 5px; top: 50%; }
 .json-row { display: flex; padding-left: var(--gutter-action-width); min-height: var(--code-line-height); position: relative; }
@@ -357,7 +387,7 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .has-branch-copy:has(.branch-copy:is(:hover, :focus-visible, .is-copied)) .line-number::before,
 .has-branch-copy:has(.branch-copy:is(:hover, :focus-visible, .is-copied)) .line-number::after,
 .has-branch-copy:has(.branch-copy:is(:hover, :focus-visible, .is-copied)) .search-marker { opacity: 0; animation: none; }
-.json-preview { --copy-light: color-mix(in srgb, var(--accent-ui) 12%, transparent); }
+.json-preview, .source-overlay { --copy-light: color-mix(in srgb, var(--accent-ui) 12%, transparent); }
 .line-code::before, .graphic-row.graphic-block::after {
   content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
   border-radius: inherit; background: var(--copy-light); opacity: 0; transition: opacity 140ms ease-out;
@@ -366,7 +396,7 @@ kbd { font: 9px "Segoe UI", sans-serif; border: 1px solid var(--border); padding
 .branch-highlight .line-code::before, .graphic-row.branch-highlight::after { opacity: 1; }
 @media (forced-colors: active) {
   .line-number::before, .line-number::after, .search-marker { forced-color-adjust: none; background: Highlight; }
-  .branch-highlight .line-code::before, .graphic-row.branch-highlight::after { outline: 1px solid Highlight; outline-offset: -1px; }
+  .branch-highlight .line-code::before, .graphic-row.branch-highlight::after, .source-highlight { outline: 1px solid Highlight; outline-offset: -1px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .line-number::before, .line-number::after, .branch-copy, .branch-copy .copy-symbol, .branch-copy .copied-symbol { transition: none; }

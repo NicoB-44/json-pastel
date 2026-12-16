@@ -22,7 +22,9 @@ In the source field, **Tab** inserts one indentation step. **Shift+Tab** moves t
 
 JSON pastel defaults to French if your browser’s primary language is French (for example, `fr-FR` or `fr-CA`) and to English otherwise. Select **EN / FR** in the header to change languages while editing. The browser remembers the choice when storage is available. The URL parameters `lang=en` and `lang=fr` override that preference. Only explicit language choices carry over into the configuration link.
 
-When an error message gives a line and column, click the message to move the cursor there. The editor opens the **Source** panel if needed. With the message focused, press **Enter** or **Space** to do the same.
+In **Source**, each line of the document has one number, even when it wraps on screen. Blank lines count too.
+
+A triangle points to the line where JSON Pastel detected a syntax error. Hover over the triangle or the error message to highlight the line and the character. Hovering over the message brings the error into view if needed. For an incomplete document, the marker may point to the end of the text. Click the triangle or the message to move the cursor there, or focus either control and press **Enter** or **Space**.
 
 ## Hover paths
 

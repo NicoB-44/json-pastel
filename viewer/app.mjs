@@ -14,6 +14,7 @@ import { blockCount, createGraphicLabels, graphicShadow, paintGraphicBlock, rend
 import { graphicHtml } from "./graphic-export.mjs";
 import { createColorPicker } from "./color-picker.mjs";
 import { bindScrollbars } from "./scrollbars.mjs";
+import { bindSourceLines, lineNumberWidth } from "./source.mjs";
 import { createBreadcrumb } from "./breadcrumb.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -44,6 +45,7 @@ const maxLevelInput = $("max-level");
 const mobileLayout = window.matchMedia("(max-width: 700px)");
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 const refreshSourceScroll = bindScrollbars(input);
+const sourceLines = bindSourceLines(input, $("error-message"), goToError);
 bindScrollbars($("settings"));
 bindScrollbars($("preview-scroll"));
 input.addEventListener("input", refreshSourceScroll);
@@ -286,7 +288,7 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
     return;
   }
   const actionWidth = 20;
-  const numberWidth = Math.max(actionWidth, String(fullModel.lines.length).length * 6 + 2);
+  const numberWidth = lineNumberWidth(fullModel.lines.length);
   const gutterWidth = 2 * actionWidth + numberWidth;
   preview.style.setProperty("--gutter-action-width", `${actionWidth}px`);
   preview.style.setProperty("--line-number-width", `${numberWidth}px`);
@@ -445,12 +447,14 @@ function goToError(position) {
   }
   input.setSelectionRange(position, position);
   input.focus();
+  sourceLines.reveal();
   input.scrollIntoView({ block: "nearest" });
 }
 
 function showError(error) {
   const message = $("error-message");
   if (error instanceof JsonError) {
+    sourceLines.mark(error);
     const jump = document.createElement("button");
     jump.type = "button";
     jump.title = t("Go to error");
@@ -464,10 +468,11 @@ function showError(error) {
   message.hidden = false;
 }
 
-function update({ loadedDocument = false } = {}) {
+function update({ loadedDocument = false, linesReady = false } = {}) {
   refreshSourceScroll();
   clearTimeout(formatTimer);
   const source = input.value;
+  if (!linesReady) sourceLines.reset(source);
   emptySource = source.trim().length === 0;
   if (emptySource || loadedDocument) {
     setKeyOrder("source");
@@ -1243,8 +1248,9 @@ input.addEventListener("input", (event) => {
     $("error-message").hidden = true;
     $("depth-status").textContent = "";
     updateAvailability();
+    sourceLines.reset(input.value);
     setStatus("Formatting…");
-    formatTimer = setTimeout(() => update({ loadedDocument }), 100);
+    formatTimer = setTimeout(() => update({ loadedDocument, linesReady: true }), 100);
   }
 });
 input.addEventListener("keydown", (event) => {

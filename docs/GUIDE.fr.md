@@ -26,7 +26,9 @@ Un fichier de plus de **3 Mo** est refusé avant lecture. Après décodage UTF-8
 
 Dans la zone JSON, **Tab** insère une indentation. **Maj+Tab** revient au contrôle précédent ; **Échap puis Tab** passe au contrôle suivant. Les autres contrôles utilisent la navigation habituelle du navigateur.
 
-Quand un message d’erreur indique une ligne et une colonne, cliquez sur le message pour placer le curseur à cet endroit. L’éditeur ouvre le panneau **Source** si nécessaire. Au clavier, utilisez **Entrée** ou **Espace** sur le message.
+Dans **Source**, chaque ligne du document porte un numéro, même si elle occupe plusieurs lignes à l’écran. Les lignes vides comptent aussi.
+
+Un triangle indique la ligne où JSON Pastel a détecté une erreur de syntaxe. Survolez le triangle ou le message d’erreur pour éclairer la ligne et surligner le caractère concerné. Si la ligne est hors champ, survolez le message pour la faire apparaître. Quand le document est incomplet, le repère peut indiquer la fin du texte. Cliquez sur le triangle ou le message pour placer le curseur à cet endroit. Au clavier, utilisez **Entrée** ou **Espace**.
 
 ## Chemin au survol
 

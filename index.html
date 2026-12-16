@@ -129,6 +129,17 @@
                 <label class="sr-only" for="json-input">Type, paste, drop or load your JSON here.</label>
                 <div class="scroll-frame">
                   <textarea id="json-input" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="local-privacy input-hint keyboard-hint error-message"></textarea>
+                  <div class="source-overlay" hidden>
+                    <div class="source-measure" aria-hidden="true"></div>
+                    <div class="source-lines" aria-hidden="true"></div>
+                    <div class="source-error" hidden>
+                      <button type="button" class="source-marker" aria-label="Go to error" aria-controls="json-input" aria-describedby="error-message">
+                        <span class="search-marker" aria-hidden="true"></span>
+                      </button>
+                      <div class="source-highlight"></div>
+                      <mark aria-current="true"></mark>
+                    </div>
+                  </div>
                 </div>
                 <textarea id="tour-source" readonly hidden tabindex="-1" aria-hidden="true"></textarea>
                 <span id="keyboard-hint" class="sr-only">Tab indents. Shift+Tab moves to the previous control. Press Esc then Tab to move to the next control.</span>

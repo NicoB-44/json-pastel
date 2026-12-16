@@ -352,6 +352,16 @@ async function checkAutomatic(path, label, type) {
     assert.equal(await js("return document.querySelector('#format-status').className"),failed?'invalid':'valid');
     assert.ok(await js("return document.body.classList.contains('workspace-fullscreen')"));
     if (!failed) assert.ok(await js("return !!document.querySelector('#preview.graphic .graphic-root')"));
+    if (path === 'invalide') {
+      await until(() => js("return !document.querySelector('.source-error').hidden"),'repère dans la source');
+      assert.equal(await js("return document.querySelector('.source-lines').textContent"),'1');
+      await js("document.querySelector('#error-message button').focus()");
+      await until(() => js("return ['.source-highlight','.source-error mark'].every(s => getComputedStyle(document.querySelector(s)).opacity === '1')"),'ligne et caractère en erreur');
+      await click('.source-marker');
+      assert.equal(await js("return document.activeElement.id"),'json-input');
+      assert.equal(await js("return document.activeElement.selectionStart"),raw.indexOf('}'));
+      assert.equal(await js("return document.activeElement.value"),raw);
+    }
     if (path === 'api/mission') {
       const levels = () => js("return ['#max-level','#depth-minus','#depth-plus'].map((s,i)=>i?document.querySelector(s).disabled:document.querySelector(s).value)");
       const crew = () => js("return document.querySelector('#preview').textContent.includes('Hana')");
