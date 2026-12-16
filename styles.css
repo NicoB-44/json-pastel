@@ -3,6 +3,7 @@
   --page: #111316;
   /* Keep the swatch's hue, but limit the tint even for vivid palettes. */
   --tint-lightness: 22.4%;
+  --title-lightness: 79%;
   --tint-chroma: .020;
   --panel: #191c20;
   --source: #15171b;
@@ -38,6 +39,7 @@
   color-scheme: light;
   --page: #f8f8fa;
   --tint-lightness: 95.25%;
+  --title-lightness: 55%;
   --tint-chroma: .0155;
   --panel: #ffffff;
   --source: #fcfcfe;
@@ -142,7 +144,7 @@ h1 > span:last-child { color: var(--muted); }
   @supports (background-clip: text) {
     .title-gradient {
       background-color: var(--accent-ui);
-      background-image: radial-gradient(ellipse farthest-corner at left bottom in oklab, var(--title-center), var(--accent-ui));
+      background-image: var(--title-gradient, none);
       background-clip: text;
       color: transparent;
     }

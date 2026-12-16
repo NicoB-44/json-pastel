@@ -34,16 +34,23 @@ test("the radial wash handles one swatch and the full 24-swatch range", () => {
   }
 });
 
-test("the title runs from the last swatch at its center to the first accent in both themes", () => {
+test("the title follows the full palette from the bottom right and gives the middle hues more space", () => {
   const vars = {};
   const style = { setProperty: (name, value) => { vars[name] = value; } };
-  for (const palette of [["#F7C8D8", "#CFE6FF", "#FFF1C9"], ["#FFF1C9", "#F7C8D8"], ["#123456"]]) {
+  for (const n of [1, 2, 5, 24]) {
+    const palette = Array.from({ length: n }, (_, i) => "#" + i.toString(16).padStart(6, "0"));
+    const expected = [...palette].reverse();
     applyInterfacePalette(style, palette);
-    const first = deriveAccent(palette[0]);
-    const last = deriveAccent(palette.at(-1));
-    assert.equal(vars["--title-center"], `light-dark(${last.lightAccent}, ${last.darkInk})`);
-    assert.equal(vars["--accent-ui-light"], first.lightAccent);
-    assert.equal(vars["--accent-ink-dark"], first.darkInk);
+    const title = vars["--title-gradient"];
+    assert.match(title, /^radial-gradient\(ellipse farthest-corner at 100% 100% in oklab,/);
+    assert.deepEqual(title.match(/#[0-9a-f]{6}/g), n === 1 ? [...expected, ...expected] : expected);
+    const radii = Array.from(title.matchAll(/\) ([\d.]+)%/g), m => Number(m[1]));
+    assert.equal(radii.length, Math.max(2, n));
+    assert.ok(radii.every((r, i) => r >= 0 && r <= 100 && (!i || r > radii[i - 1])));
+    if (n === 5) {
+      assert.ok(radii[2] - radii[1] > radii[1] - radii[0]);
+      assert.ok(radii[3] - radii[2] > radii[4] - radii[3]);
+    }
   }
 });
 

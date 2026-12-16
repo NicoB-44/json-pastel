@@ -121,6 +121,19 @@ export function paletteBackdrop(palette) {
   return `radial-gradient(ellipse farthest-corner at 100% 100% in oklab, ${stops.join(", ")}, var(--page) 100%)`;
 }
 
+// As on the page, the last swatch is at the center. Keep both ends inside
+// the visible letters and use smoothstep to give the middle hues more room.
+function titleGradient(palette) {
+  const colors = palette.length === 1 ? [palette[0], palette[0]] : palette;
+  const stops = colors.map((color, index) => {
+    const t = 1 - index / (colors.length - 1);
+    const radius = 20 + 64 * t * t * (3 - 2 * t);
+    const ink = `oklch(from ${color} var(--title-lightness) min(c * 2.5, 0.14) h)`;
+    return `${ink} ${radius.toFixed(3)}%`;
+  }).reverse();
+  return `radial-gradient(ellipse farthest-corner at 100% 100% in oklab, ${stops.join(", ")})`;
+}
+
 export function applyInterfacePalette(style, palette) {
   const accent = deriveAccent(palette[0]);
   const [first, last] = iconColors(palette);
@@ -128,8 +141,7 @@ export function applyInterfacePalette(style, palette) {
   style.setProperty("--accent-ink-light", accent.lightInk);
   style.setProperty("--accent-ui-light", accent.lightAccent);
   style.setProperty("--accent-ink-dark", accent.darkInk);
-  const center = deriveAccent(palette.at(-1));
-  style.setProperty("--title-center", `light-dark(${center.lightAccent}, ${center.darkInk})`);
+  style.setProperty("--title-gradient", titleGradient(palette));
   style.setProperty("--palette-backdrop", paletteBackdrop(palette));
   style.setProperty("--mode-gradient", `linear-gradient(135deg, ${first}, ${last})`);
 }
