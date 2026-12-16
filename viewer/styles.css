@@ -743,7 +743,7 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
 /* Project links and the About page share the editor's theme tokens. */
 .site-footer p { margin: 0; }
 .site-footer p > span { margin: 0 8px; color: var(--faint); }
-.site-credit img { margin-right: 9px; vertical-align: middle; }
+.site-credit a:first-child { display: inline-flex; align-items: center; min-height: var(--touch-size); padding-right: 9px; vertical-align: middle; }
 .workspace-fullscreen .site-footer { display: none; }
 .contact-link { padding: 0; border: 0; background: none; font: inherit; text-underline-offset: 4px; }
 .contact-link:hover { color: var(--text); text-decoration: underline; }

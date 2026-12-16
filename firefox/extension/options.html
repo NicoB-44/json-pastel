@@ -11,7 +11,7 @@
 <body>
 <main hidden>
   <header>
-    <img data-active-icon src="favicon.svg" width="40" height="40" alt="">
+    <a class="home-logo" target="_blank" rel="noopener noreferrer" data-label="openSite"><img data-active-icon src="favicon.svg" width="40" height="40" alt=""></a>
     JSON Pastel <small data-msg="firefoxExtension"></small>
   </header>
   <h1 data-msg="settings"></h1>
@@ -70,7 +70,14 @@
   </div>
   <p><span data-msg="shortcutLead"></span> <kbd>Alt</kbd> + <kbd data-msg="shift"></kbd> + <kbd>J</kbd>.</p>
   <h2 data-msg="privacy"></h2>
-  <p data-msg="privacyText"></p>
+  <p><strong data-msg="privacyLead"></strong> <span data-msg="privacyText"></span></p>
+  <p data-msg="privacyUsage"></p>
+
+  <h2 data-msg="feedbackTitle"></h2>
+  <p data-msg="feedbackInvite"></p>
+  <a id="contact" target="_blank" rel="noopener noreferrer" data-label="feedbackLabel">
+    <span data-msg="feedbackAction"></span><span aria-hidden="true">↗</span>
+  </a>
   <footer class="site-footer">
     <a id="site" target="_blank" rel="noopener noreferrer" data-label="openSite"><img src="favicon.svg" width="20" height="20" alt=""></a>
     <nav data-label="projectLinks">

@@ -44,8 +44,26 @@
   "privacy": {
     "message": "Confidentialité et usage"
   },
+  "privacyLead": {
+    "message": "Vos données restent chez vous."
+  },
   "privacyText": {
-    "message": "Les compteurs indiquent le nombre de documents JSON affichés pendant la session et depuis l’installation. Vos préférences et le compteur total restent dans votre profil Firefox. JSON Pastel ne conserve ni vos documents ni les adresses consultées."
+    "message": "JSON Pastel traite vos documents dans votre navigateur, sans compte et sans envoyer leur contenu à un serveur. L’extension ne conserve ni vos documents, ni votre historique de navigation, ni aucune donnée personnelle."
+  },
+  "privacyUsage": {
+    "message": "Vos préférences et vos compteurs d’utilisation restent dans votre navigateur. L’extension n’intègre aucun outil de mesure d’audience."
+  },
+  "feedbackTitle": {
+    "message": "Avis et suggestions"
+  },
+  "feedbackInvite": {
+    "message": "Une idée pour améliorer JSON Pastel ? Un problème à signaler ? Vos retours sont les bienvenus."
+  },
+  "feedbackAction": {
+    "message": "Donner mon avis"
+  },
+  "feedbackLabel": {
+    "message": "Donner mon avis sur le site de JSON Pastel (nouvel onglet)"
   },
   "defaultView": {
     "message": "Mode d’ouverture"
@@ -204,7 +222,7 @@
     "message": "Pour reconnaître les documents JSON au chargement, JSON Pastel a besoin de votre autorisation pour lire et modifier les données de tous les sites web."
   },
   "welcomePrivacy": {
-    "message": "Tout est traité dans Firefox. Aucune donnée n’est envoyée à un serveur."
+    "message": "Vos documents restent dans votre navigateur. Leur contenu n’est envoyé à aucun serveur."
   },
   "welcomeChoice": {
     "message": "À vous de choisir. Vous pouvez aussi activer JSON Pastel onglet par onglet."

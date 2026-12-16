@@ -1,9 +1,13 @@
-import { localize, message } from './locale.mjs';
+import { language, localize, message } from './locale.mjs';
 import { readDefaults, access, readDetection } from './preferences.mjs';
 import { applyInterfacePalette } from './viewer/accent.mjs';
 import { DEFAULT_CONFIG } from './viewer/config.mjs';
 
 localize();
+const contactUrl = new URL(document.getElementById('about').href);
+if (language === 'en') contactUrl.searchParams.set('lang', 'en');
+contactUrl.hash = 'contact';
+document.getElementById('contact').href = contactUrl.href;
 
 const firstOpen = await browser.runtime.sendMessage({action:'claimWelcome'}).catch(() => false);
 

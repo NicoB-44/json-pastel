@@ -44,8 +44,26 @@
   "privacy": {
     "message": "Privacy and usage"
   },
+  "privacyLead": {
+    "message": "Your data stays on your device."
+  },
   "privacyText": {
-    "message": "The counters show how many JSON documents you’ve viewed this session and since installation. Your preferences and total stay in your Firefox profile. JSON Pastel doesn’t save your documents or browsing history."
+    "message": "JSON Pastel processes your documents in your browser without sending their contents to a server. No account is required. The extension doesn’t store your documents, browsing history or personal data."
+  },
+  "privacyUsage": {
+    "message": "Your preferences and usage counters stay in your browser. The extension doesn’t include any analytics tools."
+  },
+  "feedbackTitle": {
+    "message": "Feedback and suggestions"
+  },
+  "feedbackInvite": {
+    "message": "Have an idea to improve JSON Pastel or a bug to report? We’d love to hear from you."
+  },
+  "feedbackAction": {
+    "message": "Share feedback"
+  },
+  "feedbackLabel": {
+    "message": "Share feedback on the JSON Pastel website (new tab)"
   },
   "defaultView": {
     "message": "Default view"
@@ -198,13 +216,13 @@
     "message": "automatic detection"
   },
   "welcomeBenefit": {
-    "message": ". Open a JSON document in Firefox and explore it in color, without an extra click."
+    "message": ". Open a JSON document and explore it in color, without an extra click."
   },
   "welcomeAccess": {
     "message": "To recognize JSON documents as they load, JSON Pastel needs your permission to read and change data on all websites."
   },
   "welcomePrivacy": {
-    "message": "Your documents stay in Firefox. No data is sent to a server."
+    "message": "Your documents stay in your browser. Their contents are never sent to a server."
   },
   "welcomeChoice": {
     "message": "It’s up to you. You can also turn on JSON Pastel one tab at a time."

@@ -6,6 +6,8 @@ body {
   color: var(--text);
   background: var(--page) var(--palette-backdrop, none) no-repeat;
 }
+.home-logo { display:flex; border-radius:var(--compact-radius); }
+.home-logo:hover { background:var(--hover); }
 button { font-family: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .4; }
 svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }

@@ -57,6 +57,14 @@ legend { margin:0; padding:0; }
 .icons { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(246px,100%),1fr)); gap:10px; margin:12px 0; }
 .icons div { padding:12px 14px; background:var(--panel); border:1px solid var(--border); border-radius:10px; font-size:14px; font-weight:600; }
 kbd { padding:2px 5px; background:var(--source); border:1px solid var(--border); border-radius:5px; font-size:12px; }
+#contact {
+  display:inline-flex; align-items:center; gap:9px; min-height:var(--touch-size);
+  padding:8px 15px; margin-top:4px; border-radius:var(--control-radius);
+  border:1px solid var(--accent-ui); color:var(--text); text-decoration:none;
+  font-size:14px; font-weight:600;
+}
+#contact:hover { background:color-mix(in srgb,var(--accent) 12%,transparent); }
+#contact:active { background:color-mix(in srgb,var(--accent) 20%,transparent); }
 .site-footer { margin-top:24px; padding:12px 0 16px; gap:8px; }
 .site-footer #site { display:flex; align-items:center; width:var(--touch-size); min-height:var(--touch-size); }
 @container (max-width:530px) {
