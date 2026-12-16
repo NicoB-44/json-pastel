@@ -91,6 +91,19 @@ async function checkUI() {
   for (const [order, expected] of [['asc', sorted], ['desc', [...sorted].reverse()], ['source', original]]) {
     await click('#key-sort');
     assert.equal(await query("document.querySelector('#key-sort').dataset.order"), order);
+    const geometry = await js(`
+      const sort = document.querySelector('#key-sort');
+      const mode = document.querySelector('.preview-modes');
+      const face = getComputedStyle(sort, '::before');
+      const letters = getComputedStyle(sort.querySelector('.sort-letters'), '::before');
+      return [
+        sort.offsetWidth, sort.offsetHeight, getComputedStyle(sort).borderTopWidth,
+        getComputedStyle(sort).borderColor === getComputedStyle(mode).borderColor,
+        face.width, face.height, mode.querySelector('label').offsetHeight, letters.height
+      ];
+    `);
+    assert.deepEqual(geometry.slice(0,7),[32,32,'1px',true,'26px','26px',26]);
+    if (order !== 'source') assert.equal(geometry[7],'20px');
     assert.deepEqual(await keys(), expected);
     assert.equal(await query("document.querySelector('#json-input').value"), source);
   }
@@ -325,6 +338,10 @@ try {
   assert.equal(await open(),'other');
   assert.equal(await popup("return document.querySelector('#auto').checked"),false);
   assert.equal(await popup("return document.getElementById('why').hidden"),false);
+  assert.deepEqual(await popup(`
+    return ['#theme-toggle','#options','.choices','.choices span','.mode-graphic']
+      .map(selector => document.querySelector(selector).offsetHeight);
+  `),[32,32,38,32,14]);
   assert.equal(await popup("return document.querySelector('#session').textContent"),'0');
   assert.deepEqual(await popup("return Array.from(document.links,a=>a.href)"),['https://jsonpastel.net/fr/','https://jsonpastel.net/fr/about.html']);
   assert.ok(await popup("return !!document.querySelector('#theme-toggle + #options') && !document.querySelector('input[name=theme]')"));
@@ -471,6 +488,7 @@ try {
   await send('WebDriver:SwitchToWindow',{handle:first[0]});
   console.log('OK thème limité au visualiseur de l’onglet actif');
   await open();
+  const optionsAccent = await popup("return getComputedStyle(document.body).getPropertyValue('--accent')");
   await button('#options');
   await context('content');
   await delay(750);
@@ -479,6 +497,10 @@ try {
   assert.ok(handle);
   await send('WebDriver:SwitchToWindow',{handle});
   assert.equal(await js("return location.pathname"),'/options.html');
+  assert.equal(await js("return getComputedStyle(document.body).getPropertyValue('--accent')"),optionsAccent);
+  assert.deepEqual(await js(`
+    return ['.choices','.choices span','#toggle'].map(selector=>document.querySelector(selector).offsetHeight);
+  `),[44,38,44]);
   await toolbar(false);
   await send('WebDriver:SwitchToWindow',{handle:first[0]});
   await toolbar(true);

@@ -16,6 +16,8 @@ Les deux traits de l’icône reprennent les teintes de la première et de la de
 
 Dans la popup, la première couleur règle l’accent et toutes les couleurs participent au fond radial. Modifier uniquement une couleur intermédiaire change le fond et préserve le dégradé des icônes. Les modes Graphique et Coloré sélectionnés utilisent le fond du sélecteur à 85 % d’opacité derrière le pictogramme. Le même fond apparaît derrière les lettres du tri actif. Sur un onglet sans visualiseur, la popup reprend le nuancier par défaut.
 
+La popup et les options utilisent les couleurs, la police et les tailles de `viewer/theme.css`. Ouvrir les options depuis la popup leur transmet temporairement les couleurs du nuancier via le stockage de session. La page les retire du stockage dès leur lecture. Une ouverture directe utilise les couleurs par défaut. Dans le visualiseur, le tri conserve son contour de rang 2 dans les trois états. Son fond actif suit le retrait de 3 px du sélecteur de mode.
+
 ### Premier lancement et autorisations
 
 Une installation permanente ouvre la page de paramètres pour expliquer l’accès et proposer l’activation. Les installations temporaires du lanceur ouvrent directement le banc d’essai. L’accès facultatif se demande en cliquant sur le bouton d’activation dans les paramètres ou sur l’interrupteur de la popup. L’extension ne propose aucune action d’analyse à la demande.

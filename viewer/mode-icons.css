@@ -23,6 +23,8 @@ label:has(input:checked) .mode-icon::before,
   --letter-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath fill-rule='evenodd' d='M0 8 3 0h2l3 8H6.3l-.65-1.9h-3.3L1.7 8ZM2.85 4.7h2.3L4 1.4Z'/%3E%3C/svg%3E");
   --letter-z: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M.6 0h6.8v1.4L2.65 6.55H7.4V8H.6V6.6l4.75-5.15H.6Z'/%3E%3C/svg%3E");
 }
+/* The AZ glyphs are 18px high. Match the 20px backing of the 14px mode icons. */
+[aria-pressed="true"] .sort-letters::before { inset-block: -1px; }
 .sort-letters::after {
   mask: var(--letter-a) top / 8px 8px no-repeat, var(--letter-z) bottom / 8px 8px no-repeat;
 }
