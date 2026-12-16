@@ -119,7 +119,6 @@ export const french = {
   "Tab indents. Shift+Tab moves to the previous control. Press Esc then Tab to move to the next control.": "Tab insère une indentation. Maj+Tab revient au contrôle précédent. Échap puis Tab passe au contrôle suivant.",
   "Your JSON stays in this browser.": "Votre JSON reste dans ce navigateur.",
   "Try an example": "Essayer un exemple",
-  "Open": "Ouvrir",
   "Open a file": "Ouvrir un fichier",
   "Paste, drop or load your JSON here.": "Collez, déposez ou chargez votre JSON ici.",
   "Type, paste, drop or load your JSON here.": "Écrivez, collez, déposez ou chargez votre JSON ici.",

@@ -10,11 +10,11 @@ Select **?** to start a 14-step guided tour using the example document. Explore 
 
 Use **Next** and **Previous** at your own pace. On animated steps, **Replay** restarts the current demonstration. Automatic animations respect your device’s reduced motion preference. Press **Esc** or select **Exit tour** to return to your document with your settings and scroll position intact.
 
-Once a document is loaded, pasting in the preview never replaces it. In **Source**, paste at the cursor or over the selection. Use **Open** to choose another file. To empty the source, hold **Clear** for one second as the red outline fills. A quick click leaves the text intact. The editor stays open and ready for typing.
+Once a document is loaded, pasting in the preview never replaces it. In **Source**, paste at the cursor or over the selection. Click the folder icon to open another file. To empty the source, hold **Clear** for one second as the red outline fills. A quick click leaves the text intact. The editor stays open and ready for typing.
 
-Next to **Open**, click the staggered lines to indent the JSON using the **Indentation** setting. When the source is already indented, the button shows two chevrons. Click to compact the JSON onto one line. Holding the button always compacts the JSON. The outline fills even if the source is already compact. Use **Space** or **Enter** on the keyboard. The button is disabled for empty or invalid input.
+Click the staggered lines to the left of the folder to indent the JSON using the **Indentation** setting. When the source is already indented, the button shows two chevrons. Click to compact the JSON onto one line. Holding the button always compacts the JSON. The outline fills even if the source is already compact. Use **Space** or **Enter** on the keyboard. The button is disabled for empty or invalid input.
 
-Formatting preserves key order, duplicate keys, numeric spelling and spaces inside strings. Sorting, search and folds in the preview stay in place. On narrow screens the file button and tabs may show icons only.
+Formatting preserves key order, duplicate keys, numeric spelling and spaces inside strings. Sorting, search and folds in the preview stay in place. On narrow screens the tabs may show icons only.
 
 Dragging a file over the page reveals the drop area in the preview when the panel is closed, or in **Source** when the panel is open. Cancelling restores the previous view.
 

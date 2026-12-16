@@ -16,11 +16,11 @@ Le bouton **?** lance un tour guidé de 14 étapes sur le document d’exemple. 
 
 Avancez à votre rythme avec **Suivant** et **Précédent**. Sur les étapes animées, **Rejouer** relance la démonstration en cours. Les animations automatiques respectent la préférence de réduction des mouvements de votre appareil. **Échap** ou **Quitter le tour** vous ramène à votre document, avec vos réglages et votre position de lecture.
 
-Une fois le document chargé, un collage dans l’aperçu ne le remplace jamais. Dans **Source**, le collage s’effectue au curseur ou sur la sélection. **Ouvrir** permet de choisir un autre fichier. Pour vider la source, maintenez **Effacer** pendant une seconde, le temps que le contour rouge se remplisse. Un clic bref conserve le texte. L’éditeur reste ouvert, prêt pour la saisie.
+Une fois le document chargé, un collage dans l’aperçu ne le remplace jamais. Dans **Source**, le collage s’effectue au curseur ou sur la sélection. Cliquez sur l’icône de dossier pour ouvrir un autre fichier. Pour vider la source, maintenez **Effacer** pendant une seconde, le temps que le contour rouge se remplisse. Un clic bref conserve le texte. L’éditeur reste ouvert, prêt pour la saisie.
 
-À gauche d’**Ouvrir**, cliquez sur les lignes décalées pour indenter le JSON selon le réglage **Indentation**. Si la source est déjà indentée, le bouton affiche deux chevrons et un clic la compacte sur une ligne. Un appui long compacte toujours le JSON. Le contour se remplit même si le texte est déjà compact. Au clavier, utilisez **Espace** ou **Entrée**. Le bouton est désactivé tant que la source est vide ou invalide.
+Cliquez sur les lignes décalées à gauche du dossier pour indenter le JSON selon le réglage **Indentation**. Si la source est déjà indentée, le bouton affiche deux chevrons et un clic la compacte sur une ligne. Un appui long compacte toujours le JSON. Le contour se remplit même si le texte est déjà compact. Au clavier, utilisez **Espace** ou **Entrée**. Le bouton est désactivé tant que la source est vide ou invalide.
 
-Ces commandes conservent l’ordre et les doublons des clés, les chiffres et les espaces dans les chaînes. Le tri, la recherche et les replis de l’aperçu restent en place. Sur un écran étroit, le dossier et les icônes des onglets peuvent apparaître seuls.
+Ces commandes conservent l’ordre et les doublons des clés, les chiffres et les espaces dans les chaînes. Le tri, la recherche et les replis de l’aperçu restent en place. Sur un écran étroit, les onglets peuvent afficher uniquement leurs icônes.
 
 Glisser un fichier sur la page affiche la zone de dépôt dans l’aperçu si le panneau est fermé, ou dans **Source** s’il est ouvert. Annuler le glisser rétablit la vue précédente.
 
