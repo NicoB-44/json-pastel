@@ -4,6 +4,7 @@ export const viewerAssets = [
   "viewer/app.mjs",
   "viewer/brand.mjs",
   "viewer/breadcrumb.mjs",
+  "viewer/brush.mjs",
   "viewer/color-picker.mjs",
   "viewer/config-storage.mjs",
   "viewer/config.mjs",

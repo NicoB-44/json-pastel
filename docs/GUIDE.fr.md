@@ -60,13 +60,13 @@ Le premier élément coloré utilise la première teinte du nuancier. Trois mode
 
 Les modes Interpolé et Hybride calculent les nuances intermédiaires en mélangeant les couleurs voisines dans l’espace OKLab. Les réglages de profondeur s’appliquent ensuite.
 
-Dans les trois modes, **Profondeur** calcule l’intensité sur toutes les branches visibles, jusqu’au niveau le plus profond actuellement déplié, en excluant les niveaux neutres du début. La saturation passe par défaut de 100 % à 50 % et la luminosité de 100 % à 200 %. La luminosité est adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
+Dans les trois modes, **Profondeur** calcule l’intensité sur toutes les branches visibles, jusqu’au niveau le plus profond actuellement déplié, en excluant les niveaux neutres du début. La saturation passe par défaut de 100 % à 165 % et la luminosité de 120 % à 200 %. La luminosité est adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
 
-Le double curseur **Transparence** règle la part de couleur visible. À 0 %, les fonds deviennent neutres ; les ombres conservent leur intensité et leur flou. À 100 %, les couleurs restent intactes. **Départ** et **Fin** valent 100 % par défaut. La valeur varie linéairement entre le premier niveau coloré et le niveau le plus profond encore visible. S’il n’y a qu’un niveau coloré, seule la valeur de départ s’applique. Les ombres sont indépendantes de cette transparence dans l’aperçu et les exports HTML/PNG.
+Le double curseur **Transparence** règle la part de couleur visible. À 0 %, les fonds deviennent neutres ; les ombres conservent leur intensité et leur flou. À 100 %, les couleurs restent intactes. **Départ** vaut 55 % et **Fin** vaut 80 % par défaut. La valeur varie linéairement entre le premier niveau coloré et le niveau le plus profond encore visible. S’il n’y a qu’un niveau coloré, seule la valeur de départ s’applique. Les ombres sont indépendantes de cette transparence dans l’aperçu et les exports HTML/PNG.
 
 Les coches **Saturation**, **Luminosité** et **Transparence** activent chaque réglage séparément. Décocher utilise **100 % à tous les niveaux** et grise les champs et curseurs correspondants, tout en mémorisant les valeurs Départ/Fin. Recocher retrouve ces valeurs. Les liens conservent les réglages désactivés.
 
-Le thème est sombre par défaut. Le bouton alterne sombre, clair et automatique (réagit au système). Le lien de configuration reprend ce choix.
+Le thème suit le système par défaut. Le nuancier initial va du bleu pervenche (`#8695F5`) au vert menthe (`#60D6B0`). En haut de page, le premier trait montre les couleurs du nuancier et le second leurs nuances intermédiaires. Un clic ouvre les paramètres du nuancier. Le bouton alterne sombre, clair et automatique (réagit au système). Le lien de configuration reprend ce choix.
 
 Le mode **Graphique** place les valeurs à droite des clés ou des index. **Coloré** affiche le JSON indenté sur des fonds hiérarchiques. **Brut** conserve l’indentation et la coloration syntaxique sur un fond neutre. Les trois modes permettent de replier les branches.
 
@@ -92,13 +92,13 @@ La saturation et la luminosité ont chacune deux valeurs indépendantes **Dépar
 
 L’amplitude des nuances enfants est fixe à **100 %** et n’apparaît plus dans les réglages. L’interpolation reste limitée au segment attribué à chaque bloc ; elle ne repart jamais sur le nuancier complet. Les anciens codes de configuration restent compatibles : leur ancien champ `hueSpread` est normalisé à 100 au chargement comme à la sauvegarde.
 
-Indentation (1 à 8 espaces), taille de texte, interligne, arrondi (0 à 12 px, 5 px par défaut), couleurs syntaxiques de chaque thème, thème et rétraction automatique sont également réglables dans **Affichage**. Un retrait fixe de 4 px sépare la couleur du premier caractère, y compris à la racine. L’arrondi suit le bord d’indentation des lignes ; les angles ne sont appliqués qu’aux limites extérieures des groupes de frères, jamais entre deux éléments du même niveau. Les creux prennent la couleur du parent et le bord droit reste carré. Un arrondi de 0 donne des coins droits. La valeur choisie est reprise dans les exports HTML et PNG.
+Indentation (1 à 8 espaces), taille de texte (11 px par défaut), hauteur de ligne (20 px par défaut), arrondi (0 à 12 px, 6 px par défaut), couleurs syntaxiques de chaque thème, thème et rétraction automatique sont également réglables dans **Affichage**. Un retrait fixe de 4 px sépare la couleur du premier caractère, y compris à la racine. L’arrondi suit le bord d’indentation des lignes ; les angles ne sont appliqués qu’aux limites extérieures des groupes de frères, jamais entre deux éléments du même niveau. Les creux prennent la couleur du parent et le bord droit reste carré. Un arrondi de 0 donne des coins droits. La valeur choisie est reprise dans les exports HTML et PNG.
 
 La réduction automatique est désactivée par défaut. Les liens existants conservent leur choix. Si vous l’activez, le panneau se ferme après un import valide par fichier, exemple ou collage dans une zone vide. Sur mobile, l’aperçu passe alors en plein écran. Le panneau reste ouvert pendant l’édition. Un JSON invalide ouvre **Source** pour correction. Le bouton à gauche de la barre d’aperçu permet de masquer ou de rouvrir le panneau, même en plein écran. L’animation respecte la préférence système de réduction des animations.
 
 ### Ombres et dégradés
 
-Le bloc **Ombres et dégradés**, avant **Affichage**, regroupe deux options indépendantes, activées par défaut avec une intensité de **50 % pour les ombres** et de **80 % pour les dégradés** :
+Le bloc **Ombres et dégradés**, avant **Affichage**, regroupe deux options indépendantes, activées par défaut avec une intensité de **55 % pour les ombres** et de **70 % pour les dégradés** :
 
 - **Ombres extérieures par niveau** : une ombre tout autour de chaque surface continue, y compris à droite. Les éléments consécutifs du même niveau restent jointifs, même si leurs couleurs diffèrent.
 - **Dégradés radiaux de couleur** — Chaque bloc garde sa couleur principale à gauche. Le dégradé la mélange en OKLab avec la couleur suivante en bas à droite, sur toute la hauteur du bloc. En mode Alterné, la couleur suivante est celle du nuancier, avec retour au début après la dernière. En modes Interpolé et Hybride, elle correspond à la fin de la plage attribuée au bloc.
@@ -107,7 +107,7 @@ Les arrondis et les ombres partagent le même contour fermé ; le fond du parent
 
 Chaque effet possède une coche, un curseur et un champ numérique de **0 à 100 %**. À 0 %, l’effet est invisible. À 100 %, il atteint sa pleine intensité. Décocher désactive l’effet et grise le curseur ainsi que le champ numérique, tout en conservant la valeur choisie. Recocher réactive l’effet à cette valeur.
 
-Le **Flou des ombres** possède son propre curseur et champ numérique, de **1 à 24 px** : une petite valeur donne un bord net, une grande valeur une ombre diffuse. La valeur par défaut est **16 px**. Le réglage est indépendant de l’intensité, grisé lorsque les ombres sont décochées et conservé pour leur prochaine activation. Il est repris dans les exports HTML et PNG.
+Le **Flou des ombres** possède son propre curseur et champ numérique, de **1 à 24 px** : une petite valeur donne un bord net, une grande valeur une ombre diffuse. La valeur par défaut est **14 px**. Le réglage est indépendant de l’intensité, grisé lorsque les ombres sont décochées et conservé pour leur prochaine activation. Il est repris dans les exports HTML et PNG.
 
 Les liens conservent les intensités et le flou, même pour les effets désactivés.
 
@@ -117,7 +117,7 @@ L’adresse d’accueil reprend les préférences du navigateur (**localStorage*
 
 En haut de **Paramètres → Partager votre configuration**, le lien reprend vos choix. **Ouvrir le lien en plein écran** est coché pour les nouvelles configurations ; décochez cette option pour créer un lien qui ouvre la disposition normale. Les liens de configuration existants conservent leur mode d’ouverture ; revenir à l’adresse d’accueil ouvre toujours la disposition normale. Cliquez sur **Copier** pour enregistrer le lien dans vos favoris ou le coller dans le navigateur d’un autre appareil. Cliquez directement sur le lien pour l’essayer dans un nouvel onglet.
 
-Le fragment compact `#cfg=A` désigne les valeurs par défaut. Le code s’allonge pour les réglages personnalisés. Les anciens liens JP1 à JP14 restent lisibles et leur somme de contrôle est ignorée. Si le décodage échoue, l’application signale l’erreur et utilise les réglages par défaut pour cette visite.
+Le fragment `#cfg=A` conserve les anciens réglages à cinq couleurs. Le préréglage à deux couleurs correspond à `#cfg=GDZccUrw3oMJpvGaHDSvrYNaw`. Les anciens liens JP1 à JP14 restent lisibles et leur somme de contrôle est ignorée. Si le décodage échoue, l’application signale l’erreur et utilise les réglages par défaut pour cette visite.
 
 La langue (`lang=fr` ou `lang=en`), le plein écran (`fs=1`) et la vue (`view=c` pour Coloré ou `view=r` pour Brut) sont indépendants du code. Sans indication de vue, le lien s’ouvre en **Graphique**.
 

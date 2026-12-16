@@ -4,7 +4,7 @@ import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConf
 import { parseJson, formatTree, richHtml, randomPalette, intensityAt, backgroundColor, paletteAt, hexToHsl } from "./engine.mjs";
 
 // Published formats keep their original effect defaults when the editor changes.
-const legacyConfig = () => ({ ...freshConfig(), levelShadows: false, radialGradients: false,
+const legacyConfig = () => ({ ...decodeConfig("A"), levelShadows: false, radialGradients: false,
   shadowIntensity: 100, gradientIntensity: 100, shadowBlur: 6 });
 
 function legacyCode(version, value) {
@@ -214,7 +214,7 @@ test("configuration codes discard deeply nested overrides from current and legac
   const prefix = "0" + ".0".repeat(99);
   config.collapsed = Array.from({ length: 4000 }, (_, index) => [`${prefix}.${index}`, index % 2 === 0]);
   const code = encodeConfig(config);
-  assert.equal(code, "A");
+  assert.equal(code, encodeConfig(freshConfig()));
   assert.deepEqual(decodeConfig(legacyCode(7, { collapsed: config.collapsed })).collapsed, []);
 });
 
@@ -307,7 +307,7 @@ test("compact encoding restores randomized settings, all palette sizes and bound
   }
   const bounds = { cornerRadius: [2, 12], indent: [1, 8], fontSize: [10, 24], lineHeight: [14, 44] };
   for (const [field, values] of Object.entries(bounds)) for (const value of values) {
-    const config = { ...freshConfig(), [field]: value };
+    const config = { ...freshConfig(), lineHeight: 24, [field]: value };
     assert.deepEqual(decodeConfig(encodeConfig(config)), config);
   }
 });
@@ -415,7 +415,7 @@ test("every link format migrates low brightness without altering its other setti
     legacyCode(7, { brightnessStart: 0, brightnessEnd: 49 }),
   ];
   for (let version = 1; version <= 6; version++) {
-    const config = { ...freshConfig(), version, brightnessStart: 0, brightnessEnd: 49 };
+    const config = { ...legacyConfig(), version, brightnessStart: 0, brightnessEnd: 49 };
     if (version <= 2) delete config.depthMode;
     if (version === 1) {
       config.contrastStart = config.saturationStart;
@@ -540,8 +540,17 @@ test("legacy neutral-level opt-outs normalize to the always-enabled behavior", (
   assert.equal(legacy.neutralSingleLevels, false, "validation does not mutate its input");
 });
 
+test("the two-color default matches the shared preset without reinterpreting earlier links", () => {
+  const code = "GDZccUrw3oMJpvGaHDSvrYNaw";
+  assert.deepEqual(freshConfig(), decodeConfig(code));
+  assert.equal(encodeConfig(freshConfig()), code);
+  const published = decodeConfig("A");
+  assert.deepEqual(published.palette, ["#F7C8D8", "#FAD7F0", "#CFE6FF", "#D7F7F0", "#FFF1C9"]);
+  assert.deepEqual([published.fontSize, published.lineHeight, published.themeMode], [13, 24, "dark"]);
+});
+
 test("short preference codes have no view state, separators or checksum", () => {
-  const config = freshConfig();
+  const config = decodeConfig("A");
   assert.equal(encodeConfig(config), "A");
   assert.equal(encodeConfig({ ...config, hierarchicalColors: false, maxLevel: 0,
     collapsed: [["0.0", true]], sourceHidden: true }), "A");

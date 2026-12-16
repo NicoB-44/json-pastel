@@ -54,13 +54,13 @@ The first colored item uses the first palette color. Three modes control how col
 
 Interpolated and Hybrid blend neighboring palette colors in OKLab to produce intermediate shades. Depth settings apply after blending.
 
-In all three modes, **Depth** scales intensity across all visible branches using the deepest expanded level minus the initial neutral levels. The default saturation range is 100% to 50% and the brightness range is 100% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
+In all three modes, **Depth** scales intensity across all visible branches using the deepest expanded level minus the initial neutral levels. The default saturation range is 100% to 165% and the brightness range is 120% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
 
-The **Transparency** slider controls how much background color remains visible. At 0% backgrounds become neutral; shadow intensity and blur remain unchanged. At 100% the colors are unchanged. **Start** and **End** both default to 100%. The value varies linearly from the first colored level to the deepest visible level. A single colored level uses the start value. Shadows are independent of this transparency in the preview and HTML/PNG exports.
+The **Transparency** slider controls how much background color remains visible. At 0% backgrounds become neutral; shadow intensity and blur remain unchanged. At 100% the colors are unchanged. **Start** defaults to 55% and **End** to 80%. The value varies linearly from the first colored level to the deepest visible level. A single colored level uses the start value. Shadows are independent of this transparency in the preview and HTML/PNG exports.
 
 The **Saturation**, **Brightness** and **Transparency** checkboxes enable each adjustment independently. Unchecking uses **100% at every level** and disables the corresponding fields and sliders, while preserving the Start/End values. Checking again restores those values. Links preserve disabled settings.
 
-The default theme is dark. The header button cycles through dark, light, and system. **Graphic** places values beside keys or array indices. **Colored** displays indented JSON with hierarchical backgrounds. **Raw** keeps indentation and syntax highlighting on a neutral background. All three modes support folding.
+The theme follows the system by default. The initial palette runs from periwinkle (`#8695F5`) to mint (`#60D6B0`). The top brushstroke shows the palette colors and the second shows the shades between them. Click the brushstrokes to open palette settings. The header button cycles through dark, light, and system. **Graphic** places values beside keys or array indices. **Colored** displays indented JSON with hierarchical backgrounds. **Raw** keeps indentation and syntax highlighting on a neutral background. All three modes support folding.
 
 Use **A-Z** next to the mode selector to sort keys in every object, including objects inside arrays. Click again to reverse the order and a third time to restore the original order. Copies and exports follow the displayed order. The source text and array element order stay unchanged.
 
@@ -84,13 +84,13 @@ The fixed Settings footer keeps **Reset** on the left and a configuration-copy b
 
 ### Display and the source panel
 
-Adjust indentation (1–8 spaces), text size, line height, corner radius (0–12 px, default 5), syntax colors for each theme, and automatic source hiding. Set the radius to 0 for square corners. A 4 px inset separates the colored block’s left edge from its first character, including at the root. Only the outer left corners of a group are rounded. The parent color shows through those corners, and right edges stay square. PNG and HTML exports include the chosen radius.
+Adjust indentation (1–8 spaces), text size (default 11 px), line height (default 20 px), corner radius (0–12 px, default 6), syntax colors for each theme, and automatic source hiding. Set the radius to 0 for square corners. A 4 px inset separates the colored block’s left edge from its first character, including at the root. Only the outer left corners of a group are rounded. The parent color shows through those corners, and right edges stay square. PNG and HTML exports include the chosen radius.
 
 Automatic source hiding is off by default. Existing links retain their choice. When enabled, it closes the side panel after a valid file import, example load or paste into an empty editor. On mobile, the preview then opens in full screen. The panel stays open while editing. Invalid JSON opens **Source** for correction. Use the button at the left of the preview toolbar to hide or reopen the panel, even in full screen. The animation respects the system’s reduced-motion preference.
 
 ### Shadows and gradients
 
-The **Shadows and gradients** card before **Display** contains two independent options, on by default with **50% shadow intensity** and **80% gradient intensity**:
+The **Shadows and gradients** card before **Display** contains two independent options, on by default with **55% shadow intensity** and **70% gradient intensity**:
 
 - **Outer shadows by level** draws a shadow around each continuous surface, including its right edge. Consecutive siblings stay joined even when their colors differ.
 - **Radial color gradients** blend the main color on the left with the next color at the bottom right in OKLab. Each gradient spans the full height of its block. Alternating mode uses the next palette swatch, wrapping at the end. Interpolated and Hybrid modes use the end of the block’s assigned range.
@@ -99,7 +99,7 @@ Corners and shadows share the same closed contour, with the actual parent backgr
 
 Each effect has a checkbox, a slider and a numeric field from **0 to 100%**. At 0% the effect is invisible. At 100% it reaches full intensity. Unchecking turns off the effect and disables and dims both controls while retaining the chosen intensity. Checking restores that intensity.
 
-**Shadow blur** has its own slider and numeric field from **1 to 24 px**: low values give a sharp edge, high values a diffuse shadow. The default is **16 px**. Blur is independent of intensity, disabled while shadows are unchecked and retained for the next activation. HTML and PNG exports also retain it.
+**Shadow blur** has its own slider and numeric field from **1 to 24 px**: low values give a sharp edge, high values a diffuse shadow. The default is **14 px**. Blur is independent of intensity, disabled while shadows are unchecked and retained for the next activation. HTML and PNG exports also retain it.
 
 Links preserve intensities and blur even when effects are disabled.
 
@@ -109,7 +109,7 @@ The base address restores this browser’s preferences from **localStorage**. A 
 
 At the top of **Settings → Share your configuration**, **Open the link in full screen** is checked for new configurations. Uncheck it to create a link that opens in the normal layout. Existing configuration links retain their opening mode; visiting the base address still opens the normal layout. Copy the link with the clipboard button, bookmark it, or open it in a new tab to try it. The document stays in the original tab.
 
-The compact fragment `#cfg=A` selects the defaults. Custom settings extend the code. Older JP1 through JP14 links remain readable and their checksums are ignored. If decoding fails, the app displays a message and uses the defaults for this visit.
+The fragment `#cfg=A` preserves the previous five-color settings. The new two-color preset uses `#cfg=GDZccUrw3oMJpvGaHDSvrYNaw`. Older JP1 through JP14 links remain readable and their checksums are ignored. If decoding fails, the app displays a message and uses the defaults for this visit.
 
 Language (`lang=fr` or `lang=en`), full screen (`fs=1`) and preview mode (`view=c` for Colored or `view=r` for Raw) are independent of the code. Links without a mode open in **Graphic**.
 
