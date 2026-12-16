@@ -18,6 +18,10 @@ Avancez à votre rythme avec **Suivant** et **Précédent**. Sur les étapes ani
 
 Une fois le document chargé, un collage dans l’aperçu ne le remplace jamais. Dans **Source**, le collage s’effectue au curseur ou sur la sélection. **Ouvrir** permet de choisir un autre fichier. **Effacer** laisse l’éditeur ouvert, prêt pour la saisie.
 
+À gauche d’**Ouvrir**, cliquez sur les lignes décalées pour indenter le JSON selon le réglage **Indentation**. Si la source est déjà indentée, le bouton affiche deux chevrons et un clic la compacte sur une ligne. Un appui long compacte toujours le JSON. Le contour se remplit même si le texte est déjà compact. Au clavier, utilisez **Espace** ou **Entrée**. Le bouton est désactivé tant que la source est vide ou invalide.
+
+Ces commandes conservent l’ordre et les doublons des clés, les chiffres et les espaces dans les chaînes. Le tri, la recherche et les replis de l’aperçu restent en place. Sur un écran étroit, le dossier et les icônes des onglets peuvent apparaître seuls.
+
 Glisser un fichier sur la page affiche la zone de dépôt dans l’aperçu si le panneau est fermé, ou dans **Source** s’il est ouvert. Annuler le glisser rétablit la vue précédente.
 
 Sans document, **Paramètres** affiche des données fictives pour visualiser les réglages en direct. Cet aperçu temporaire disparaît en quittant l’onglet. Refermez le panneau vide pour retrouver l’accueil.
@@ -68,7 +72,7 @@ Le double curseur **Transparence** règle la part de couleur visible. À 0 %, le
 
 Les coches **Saturation**, **Luminosité** et **Transparence** activent chaque réglage séparément. Décocher utilise **100 % à tous les niveaux** et grise les champs et curseurs correspondants, tout en mémorisant les valeurs Départ/Fin. Recocher retrouve ces valeurs. Les liens conservent les réglages désactivés.
 
-Le thème suit le système par défaut. Le nuancier initial va du bleu pervenche (`#8695F5`) au vert menthe (`#60D6B0`). En haut de page, le premier trait montre les couleurs du nuancier et le second leurs nuances intermédiaires. Un clic ouvre les paramètres du nuancier. Le bouton alterne sombre, clair et automatique (réagit au système). Le lien de configuration reprend ce choix.
+Le thème suit le système par défaut. Le nuancier initial va du bleu pervenche (`#8695F5`) au vert menthe (`#60D6B0`). En haut de page, le premier trait montre les couleurs du nuancier et le second leurs nuances intermédiaires. Un clic ouvre les paramètres du nuancier. Dans l’en-tête du site et à droite de l’onglet **Paramètres**, cliquez sur le bouton de thème pour alterner entre clair et sombre. Maintenez-le pour suivre à nouveau le thème du système. En plein écran, utilisez le bouton des **Paramètres**. Le lien de configuration reprend ce choix.
 
 Le mode **Graphique** place les valeurs à droite des clés ou des index. **Coloré** affiche le JSON indenté sur des fonds hiérarchiques. **Brut** conserve l’indentation et la coloration syntaxique sur un fond neutre. Les trois modes permettent de replier les branches.
 
@@ -136,6 +140,8 @@ Le champ de recherche dans l’en-tête de l’aperçu filtre les lignes sur une
 Utilisez **− / +** ou saisissez un entier dans **Profondeur**. Le niveau **1** affiche les propriétés ou les éléments de la racine. Chaque niveau suivant déplie une couche d’objets et de tableaux non vides. Les blocs plus profonds apparaissent sous la forme `{ … }` ou `[ … ]`. Les valeurs simples et les blocs vides restent visibles et n’ajoutent aucun cran. Lorsqu’il n’y a rien à déplier, le compteur reste à **1** et les commandes sont désactivées.
 
 Le compteur indique la profondeur réellement dépliée. Si deux branches atteignent le niveau 6, le compteur et l’échelle de couleurs changent seulement au repli de la dernière. La recherche suit les niveaux visibles dans ses résultats.
+
+Le pictogramme de profondeur affiche un, deux ou trois étages de branches. À partir du troisième niveau, le pictogramme reste identique et le compteur indique la profondeur exacte.
 
 Par défaut, la profondeur suit le document : les nouveaux niveaux restent ouverts pendant la saisie, même après un JSON incomplet. Choisir une profondeur inférieure conserve cette limite au fil des modifications, même si le document devient temporairement moins profond. Revenir à la profondeur maximale du document réactive le dépliage automatique.
 

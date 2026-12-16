@@ -167,6 +167,26 @@ async function checkUI() {
   await click('#source-toggle');
   await delay(400);
   assert.equal(await query("document.querySelector('#source-panel').inert"),false);
+  assert.equal(await query("document.querySelector('#depth-icon').dataset.level"),'3');
+  const formatAction = () => query("document.querySelector('#source-format').dataset.action");
+  if (await formatAction() === 'indent') await click('#source-format');
+  assert.equal(await formatAction(),'compact');
+  await click('#source-format');
+  const compact = await query("document.querySelector('#json-input').value");
+  assert.ok(!compact.includes('\n'));
+  assert.deepEqual(JSON.parse(compact),JSON.parse(source));
+  assert.equal(await formatAction(),'indent');
+  // Complete a keyboard hold while already compact. Release must not re-indent.
+  await js(`const button = document.querySelector('#source-format');
+    button.focus();
+    button.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true}));
+    button.querySelector('rect').getAnimations()[0].finish();
+    button.dispatchEvent(new KeyboardEvent('keyup',{key:' ',bubbles:true}));`);
+  assert.equal(await query("document.querySelector('#json-input').value"),compact);
+  assert.equal(await query("document.getElementById('toast').hidden"),false);
+  await click('#source-format');
+  assert.equal(await formatAction(),'compact');
+  assert.equal(await query("document.querySelector('#preview').textContent"),expandedText);
   await click('#settings-tab');
   await until(() => displayed('#settings'),'paramètres');
   assert.match(await query("document.querySelector('#config-link').href"),/^https:\/\/jsonpastel\.net\//);
@@ -314,7 +334,10 @@ async function checkPaletteIcon() {
     : [[227,97,144,255],[81,146,223,255],[50,160,139,255],[221,169,30,255]]);
   console.log('OK logo à quatre traits et couleurs de la favicon à 16 px');
   assert.equal(await js("return document.getElementById('palette-hex').value"),initial);
-  await click('#theme-toggle');
+  assert.equal(await js("return !!document.querySelector('.preview-actions .theme-toggle')"),false);
+  assert.ok(await js("return document.querySelector('#source-actions').hidden"));
+  assert.equal(await js("return document.querySelector('#settings-theme-toggle').title"),await js("return document.querySelector('#theme-toggle').title"));
+  await click('#settings-theme-toggle');
   assert.equal(await js("return document.documentElement.dataset.theme"),'light');
   const lightIcon = await js("return getComputedStyle(document.querySelector('.mode-graphic'),'::after').backgroundImage");
   assert.match(lightIcon,/rgb\(0, 24, 179\).*rgb\(0, 179, 121\)/);

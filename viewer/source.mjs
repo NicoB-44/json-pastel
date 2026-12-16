@@ -1,5 +1,35 @@
 import { MAX_LENGTH } from "./engine.mjs";
 
+// Walk the original tree, independently of sorting, folding and search.
+// A zero indent removes only whitespace between JSON tokens.
+export function formatSource(root, indent) {
+  const parts = [];
+  let length = 0;
+  function append(text) {
+    length += text.length;
+    if (length > MAX_LENGTH) throw new RangeError("Indentation would exceed the 1,000,000-character limit.");
+    parts.push(text);
+  }
+  function visit(node, depth) {
+    if (!node.children) return append(node.text);
+    const object = node.type === "object";
+    append(object ? "{" : "[");
+    node.children.forEach(({ key, node: child }, index) => {
+      if (index) append(",");
+      if (indent) append("\n" + " ".repeat(indent * (depth + 1)));
+      if (object) {
+        append(key);
+        append(indent ? ": " : ":");
+      }
+      visit(child, depth + 1);
+    });
+    if (indent && node.children.length) append("\n" + " ".repeat(indent * depth));
+    append(object ? "}" : "]");
+  }
+  visit(root, 0);
+  return parts.join("");
+}
+
 export function lineNumberWidth(count) {
   return Math.max(20, String(count).length * 6 + 2);
 }

@@ -47,8 +47,9 @@
           <div class="topbar-tools">
             <select id="language" class="language-select" aria-label="Langue" title="Langue"><option value="en" lang="en" aria-label="English">EN</option><option selected value="fr" lang="fr" aria-label="Français">FR</option></select>
             <button id="tour-replay" class="icon-button" type="button" aria-label="Lancer le tour guidé" title="Lancer le tour guidé" aria-haspopup="dialog" aria-controls="guided-tour">?</button>
-            <button id="theme-toggle" class="icon-button" type="button" aria-label="Thème sombre. Passer au thème clair." title="Thème sombre. Passer au thème clair.">
+            <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="Thème sombre. Cliquez pour passer au clair. Maintenez pour suivre le thème du système." title="Thème sombre. Cliquez pour passer au clair. Maintenez pour suivre le thème du système.">
               <svg id="theme-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
+              <svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
             </button>
           </div>
           <!-- site-only -->
@@ -120,9 +121,19 @@
                   <span>Paramètres</span>
                 </button>
               </div>
-              <button id="source-open" class="text-button open-file" type="button" title="Ouvrir un fichier" aria-label="Ouvrir un fichier">
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M2 15V4h6l2 2h6v3M2 16l2.5-7H19l-2.5 7Z"/></svg>
-                <span>Ouvrir</span>
+              <div id="source-actions" class="sidebar-actions">
+                <button id="source-format" class="icon-button" type="button" aria-label="Indenter le JSON. Maintenez pour le compacter." title="Indenter le JSON. Maintenez pour le compacter." aria-controls="json-input" disabled>
+                  <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2.5h7M6 6.8h10M6 11.2h7M2 15.5h7"/><path d="M1.8 9h14.4M6 2.2l3 3 3-3M6 15.8l3-3 3 3"/></svg>
+                  <svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
+                </button>
+                <button id="source-open" class="text-button open-file" type="button" title="Ouvrir un fichier" aria-label="Ouvrir un fichier">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M2 15V4h6l2 2h6v3M2 16l2.5-7H19l-2.5 7Z"/></svg>
+                  <span>Ouvrir</span>
+                </button>
+              </div>
+              <button id="settings-theme-toggle" class="icon-button theme-toggle" type="button" aria-label="Thème sombre. Cliquez pour passer au clair. Maintenez pour suivre le thème du système." title="Thème sombre. Cliquez pour passer au clair. Maintenez pour suivre le thème du système." hidden>
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
+                <svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
               </button>
             </div>
             <div id="source-view" class="source-view" role="tabpanel" aria-labelledby="source-tab">
@@ -392,17 +403,19 @@
               <div class="preview-actions">
                 <div class="depth-control" role="group" aria-label="Niveau maximal de dépliage">
                   <label for="max-level" title="Niveau maximal de dépliage">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M9.5 2.5h-8v5h13m-9 0v6h9"/>
+                    <svg id="depth-icon" data-level="1" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path data-level="1" d="M1.5 1.5v13m0-13h5m-5 8h5m-5 5h5"/>
+                      <path data-level="2" d="M6.5 1.5v3h4m-4-3h4m-4 8v3h4m-4-3h4"/>
+                      <path data-level="3" d="M10.5 4.5v3h4m-4-3h4"/>
                     </svg>
                     <span class="sr-only">Profondeur</span>
                   </label>
                   <button id="depth-minus" type="button" aria-label="Réduire le niveau maximal" title="Réduire le niveau maximal. Maintenir pour tout replier." disabled>
-                    −<svg aria-hidden="true"><rect pathLength="1"/></svg>
+                    −<svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
                   </button>
                   <input id="max-level" type="number" min="1" max="100" step="1" placeholder="—" disabled>
                   <button id="depth-plus" type="button" aria-label="Augmenter le niveau maximal" title="Augmenter le niveau maximal. Maintenir pour tout déplier." disabled>
-                    +<svg aria-hidden="true"><rect pathLength="1"/></svg>
+                    +<svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
                   </button>
                 </div>
               </div>

@@ -14,7 +14,7 @@ import { blockCount, createGraphicLabels, graphicShadow, paintGraphicBlock, rend
 import { graphicHtml } from "./graphic-export.mjs";
 import { createColorPicker } from "./color-picker.mjs";
 import { bindScrollbars } from "./scrollbars.mjs";
-import { bindSourceLines, lineNumberWidth } from "./source.mjs";
+import { bindSourceLines, formatSource, lineNumberWidth } from "./source.mjs";
 import { createBreadcrumb } from "./breadcrumb.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -34,7 +34,8 @@ let graphic = modes.querySelector('[value="graphic"]').checked;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const colorPicker = createColorPicker();
 const lineSearch = $("line-search");
-const themeToggle = $("theme-toggle");
+const themeButtons = document.querySelectorAll(".theme-toggle");
+const sourceFormat = $("source-format");
 const fullscreenToggle = $("workspace-fullscreen");
 const exportToggle = $("export-toggle");
 const exportControl = document.querySelector(".export-control");
@@ -117,12 +118,15 @@ function updateAvailability(view = null) {
   $("copy-json").disabled = !available;
   menu.querySelectorAll("button").forEach((button) => { button.disabled = !available; });
   maxLevelInput.value = view?.visibleDepth ?? "";
+  $("depth-icon").dataset.level = Math.min(3, view?.visibleDepth ?? 1);
+  sourceFormat.disabled = !available;
+  if (!available) updateFormatButton();
   depthSteps = available ? expansionSteps(view, view.visibleDepth, fullModel.depth)
     : { minus: null, plus: null };
   $("depth-minus").disabled = depthSteps.minus === null;
   $("depth-plus").disabled = depthSteps.plus === null;
   maxLevelInput.disabled = depthSteps.minus === null && depthSteps.plus === null;
-  if (!available) cancelDepthPress();
+  if (!available && activePress?.button.disabled) cancelPress();
 }
 
 function setButtonLabel(button, label) {
@@ -224,7 +228,7 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
   const query = sample ? "" : lineSearch.value.trim();
   const searching = query.length > 0;
   if (query !== previousQuery) {
-    cancelDepthPress();
+    if (activePress?.button.closest(".depth-control")) cancelPress();
     previousQuery = query;
     searchIndex = -1;
     searchFolds.clear();
@@ -417,7 +421,10 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
   }
   // Keep the colored layer ready so toggling it never rebuilds the text or interrupts a fold.
   const previewConfig = { ...config, hierarchicalColors: true };
-  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig, graphic, keyOrder });
+  if (rebuildFullModel || !fullModel) {
+    fullModel = formatTree(tree, theme, { config: previewConfig, graphic, keyOrder });
+    updateFormatButton();
+  }
   // Clamp for display only, so a temporarily shallower edit preserves a manual limit.
   const visibleMaxLevel = Math.min(maxLevel ?? fullModel.depth, fullModel.depth);
   model = visibleMaxLevel === fullModel.depth && collapsed.size === 0
@@ -520,17 +527,19 @@ function applyTheme() {
   theme = themeMode === "system" ? systemTheme.matches ? "dark" : "light" : themeMode;
   document.documentElement.dataset.theme = theme;
   const labels = {
-    dark: "Dark theme. Switch to light theme.",
-    light: "Light theme. Switch to system theme.",
-    system: theme === "dark" ? "System theme (dark). Switch to dark theme." : "System theme (light). Switch to dark theme.",
+    dark: "Dark theme. Click for light. Hold to follow the system theme.",
+    light: "Light theme. Click for dark. Hold to follow the system theme.",
+    system: theme === "dark" ? "System theme (dark). Click for light. Hold to follow the system theme." : "System theme (light). Click for dark. Hold to follow the system theme.",
   };
-  setButtonLabel(themeToggle, t(labels[themeMode]));
   const paths = {
     dark: '<path stroke-linejoin="round" d="M9.5 1.75a7.25 7.25 0 1 0 5.5 11.5 6.4 6.4 0 0 1-5.5-11.5Z"/>',
     light: '<circle cx="9" cy="9" r="3.5"/><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.5 3.5 5 5m8 8 1.5 1.5M3.5 14.5 5 13m8-8 1.5-1.5"/>',
     system: '<path stroke-linecap="round" d="M13 4.5h2A1.5 1.5 0 0 1 16.5 6v7a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 13v-1M10 14.5v2.25m-3 0h6"/><circle cx="6.5" cy="6.5" r="2.4" stroke-width="1.4"/><path stroke-width="1.4" stroke-linecap="round" d="M6.5 1v1.25m0 8.5V12M1 6.5h1.25m8.5 0H12M2.7 2.7l.8.8m6 6 .8.8M2.7 10.3l.8-.8m6-6 .8-.8"/>',
   };
-  $("theme-icon").innerHTML = paths[themeMode];
+  for (const button of themeButtons) {
+    setButtonLabel(button, t(labels[themeMode]));
+    button.querySelector("svg").innerHTML = paths[themeMode];
+  }
   $("about-link").href = localizedUrl(new URL("./about.html", siteUrl)).href;
   $("about-link").hash = themeMode === "dark" ? "" : "theme=" + themeMode;
   $("settings-theme").value = themeMode;
@@ -966,7 +975,8 @@ function setSidebarMode(mode, { focusTab = false, focusEditor = false, animate =
     sidebarMode = mode;
     $("source-view").hidden = mode !== "source";
     $("settings-view").hidden = mode !== "settings";
-    $("source-open").hidden = mode !== "source";
+    $("source-actions").hidden = mode !== "source";
+    $("settings-theme-toggle").hidden = mode !== "settings";
     syncEmptyView();
     const scroller = mode === "source" ? input : $("settings");
     scroller.scrollTop = resetScroll ? 0 : sidebarScroll[mode];
@@ -1036,12 +1046,11 @@ function setWorkspaceFullscreen(enabled) {
   clearPaletteDrag();
   document.body.classList.toggle("workspace-fullscreen", enabled);
   if (enabled) {
-    previewActions.append(themeToggle, exportControl);
+    previewActions.append(exportControl);
     if (fullscreenToggle) previewActions.append(fullscreenToggle);
     fullscreenSourceHidden = true;
     applySourcePanelVisibility(true);
   } else {
-    topbarTools.append(themeToggle);
     topbarTools.after(fullscreenToggle, exportControl);
     applySourcePanelVisibility(sourceHidden);
   }
@@ -1231,7 +1240,53 @@ document.addEventListener("drop", event => {
   }
   fileLoader.load(files[0]);
 });
+let formattingSource = false;
+function updateFormatButton() {
+  // Sorting changes only the preview. Its length stays the same, but only
+  // source-order text can determine which action the button should offer.
+  const indented = tree && fullModel && fullModel.lines.length > 1 &&
+    fullModel.text.length === input.value.length &&
+    input.value === (keyOrder === "source" ? fullModel.text : formatSource(tree, config.indent));
+  sourceFormat.dataset.action = indented ? "compact" : "indent";
+  setButtonLabel(sourceFormat, t(indented ? "Compact the JSON. Holding also compacts it." : "Indent the JSON. Hold to compact it."));
+}
+
+function reformatSource(held) {
+  if (!tree || !fullModel || tourSnapshot || sourceFormat.disabled) return;
+  const compact = held || sourceFormat.dataset.action === "compact";
+  let next;
+  try {
+    next = formatSource(tree, compact ? 0 : config.indent);
+  } catch (error) {
+    notify(error.message, true);
+    return;
+  }
+  if (next === input.value) {
+    notify(compact ? "JSON is already compact." : "JSON is already indented.");
+    return;
+  }
+  fileLoader.cancel();
+  // One native edit keeps Ctrl+Z available. A whitespace-only change needs
+  // no new preview, so sorting, folds, search and scroll remain untouched.
+  formattingSource = true;
+  try {
+    input.focus({ preventScroll: true });
+    input.select();
+    if (!document.execCommand?.("insertText", false, next)) input.value = next;
+    input.setSelectionRange(0, 0);
+    input.scrollTop = input.scrollLeft = 0;
+    sourceFormat.focus({ preventScroll: true });
+  } finally {
+    formattingSource = false;
+  }
+  sourceLines.reset(input.value);
+  updateSize(input.value);
+  refreshSourceScroll();
+  updateFormatButton();
+}
+
 input.addEventListener("input", (event) => {
+  if (formattingSource) return;
   fileLoader.cancel();
   const loadedDocument = event.inputType === "insertFromPaste" && (emptySource || event.data === input.value);
   clearTimeout(formatTimer);
@@ -1475,62 +1530,55 @@ maxLevelInput.addEventListener("change", () => {
   if (!maxLevelInput.checkValidity()) maxLevelInput.reportValidity();
 });
 
-let depthPress = null;
-function cancelDepthPress() {
-  depthPress?.animation.cancel();
-  depthPress = null;
+let activePress = null;
+function cancelPress() {
+  activePress?.animation.cancel();
+  activePress = null;
 }
 
-function animateDepthPress(button) {
-  return button.querySelector("rect").animate(
+function animatePress(button) {
+  return button.querySelector(".hold-ring rect").animate(
     { strokeDashoffset: [1, 0], opacity: [1, 1] },
     { delay: 150, duration: 500, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
   );
 }
 
-function bindDepthButton(button, step) {
-  function applyDepth(held) {
-    if (!tree || button.disabled) return;
-    const limit = step < 0 ? 1 : fullModel.depth;
-    const next = step < 0 ? depthSteps.minus : depthSteps.plus;
-    setMaxLevel(held ? limit : next);
-  }
-
+function bindHoldButton(button, apply) {
   function start(source) {
-    if (button.disabled || depthPress) return;
+    if (button.disabled || activePress) return;
     // The animation is also the hold timer. A quick tap never flashes the ring.
-    const animation = animateDepthPress(button);
+    const animation = animatePress(button);
     const press = { button, source, animation, applied: false };
-    depthPress = press;
+    activePress = press;
     animation.onfinish = () => {
-      if (depthPress !== press) return;
+      if (activePress !== press) return;
       press.applied = true;
-      applyDepth(true);
+      apply(true);
     };
   }
 
   function release(source) {
-    if (depthPress?.button !== button || depthPress.source !== source) return;
+    if (activePress?.button !== button || activePress.source !== source) return;
     // Release can fall between the last animation frame and its finish event.
-    const { applied, animation } = depthPress;
+    const { applied, animation } = activePress;
     const held = animation.playState === "finished";
-    cancelDepthPress();
-    if (!applied) applyDepth(held);
+    cancelPress();
+    if (!applied) apply(held);
   }
 
   button.addEventListener("pointerdown", event => {
-    if (!event.isPrimary || event.button !== 0 || depthPress) return;
+    if (!event.isPrimary || event.button !== 0 || activePress) return;
     button.setPointerCapture(event.pointerId);
     start(event.pointerId);
   });
   button.addEventListener("pointermove", event => {
-    if (depthPress?.source !== event.pointerId) return;
+    if (activePress?.source !== event.pointerId) return;
     const { left, right, top, bottom } = button.getBoundingClientRect();
-    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) cancelDepthPress();
+    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) cancelPress();
   });
   button.addEventListener("pointerup", event => release(event.pointerId));
   function cancelPointer(event) {
-    if (depthPress?.source === event.pointerId) cancelDepthPress();
+    if (activePress?.source === event.pointerId) cancelPress();
   }
   button.addEventListener("pointercancel", cancelPointer);
   button.addEventListener("lostpointercapture", cancelPointer);
@@ -1542,14 +1590,23 @@ function bindDepthButton(button, step) {
   });
   button.addEventListener("keyup", event => release(event.key));
   button.addEventListener("blur", () => {
-    if (depthPress?.button === button) cancelDepthPress();
+    if (activePress?.button === button && !formattingSource) cancelPress();
   });
   // Assistive technology can activate the button without any down/up events.
-  button.addEventListener("click", event => { if (!event.detail) applyDepth(false); });
+  button.addEventListener("click", event => { if (!event.detail) apply(false); });
+}
+function bindDepthButton(button, step) {
+  function applyDepth(held) {
+    if (!tree || button.disabled) return;
+    const limit = step < 0 ? 1 : fullModel.depth;
+    const next = step < 0 ? depthSteps.minus : depthSteps.plus;
+    setMaxLevel(held ? limit : next);
+  }
+  bindHoldButton(button, applyDepth);
 }
 bindDepthButton($("depth-minus"), -1);
 bindDepthButton($("depth-plus"), 1);
-window.addEventListener("blur", cancelDepthPress);
+window.addEventListener("blur", cancelPress);
 
 preview.addEventListener("click", event => {
   const copy = event.target.closest("[data-copy-path]");
@@ -1580,12 +1637,14 @@ bindFoldActions(preview, (button, { fromAnotherLine }) => {
   }
   next?.focus({ preventScroll: true });
 });
-themeToggle.addEventListener("click", () => {
-  themeMode = themeMode === "dark" ? "light" : themeMode === "light" ? "system" : "dark";
+bindHoldButton(sourceFormat, reformatSource);
+function changeTheme(held) {
+  themeMode = held ? "system" : theme === "dark" ? "light" : "dark";
   applyTheme();
   saveSettings();
   notify(themeMode === "system" ? "Using your system theme." : themeMode === "dark" ? "Dark theme." : "Light theme.");
-});
+}
+for (const button of themeButtons) bindHoldButton(button, changeTheme);
 systemTheme.addEventListener("change", () => { if (themeMode === "system") applyTheme(); });
 exportToggle.addEventListener("click", () => {
   menu.hidden = !menu.hidden;
@@ -1604,8 +1663,8 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     return;
   }
-  if (depthPress) {
-    cancelDepthPress();
+  if (activePress) {
+    cancelPress();
     event.preventDefault();
     return;
   }
@@ -2750,7 +2809,7 @@ function startTour() {
   previewFade.commit();
   // Finish a debounced edit before borrowing the preview for the example.
   if (!tree && !emptySource && $("error-message").hidden) update();
-  cancelDepthPress();
+  cancelPress();
   const example = language === "fr" ? EXAMPLE_JSON_FR : EXAMPLE_JSON;
   $("tour-source").value = example;
   $("tour-source").hidden = false;

@@ -12,6 +12,10 @@ Use **Next** and **Previous** at your own pace. On animated steps, **Replay** re
 
 Once a document is loaded, pasting in the preview never replaces it. In **Source**, paste at the cursor or over the selection. Use **Open** to choose another file. **Clear** keeps the editor open and ready for typing.
 
+Next to **Open**, click the staggered lines to indent the JSON using the **Indentation** setting. When the source is already indented, the button shows two chevrons. Click to compact the JSON onto one line. Holding the button always compacts the JSON. The outline fills even if the source is already compact. Use **Space** or **Enter** on the keyboard. The button is disabled for empty or invalid input.
+
+Formatting preserves key order, duplicate keys, numeric spelling and spaces inside strings. Sorting, search and folds in the preview stay in place. On narrow screens the file button and tabs may show icons only.
+
 Dragging a file over the page reveals the drop area in the preview when the panel is closed, or in **Source** when the panel is open. Cancelling restores the previous view.
 
 When the editor is empty, **Settings** shows a live preview with sample data. The sample disappears when you leave the tab. Close the empty panel to return to the welcome screen.
@@ -62,7 +66,7 @@ The **Transparency** slider controls how much background color remains visible. 
 
 The **Saturation**, **Brightness** and **Transparency** checkboxes enable each adjustment independently. Unchecking uses **100% at every level** and disables the corresponding fields and sliders, while preserving the Start/End values. Checking again restores those values. Links preserve disabled settings.
 
-The theme follows the system by default. The initial palette runs from periwinkle (`#8695F5`) to mint (`#60D6B0`). The top brushstroke shows the palette colors and the second shows the shades between them. Click the brushstrokes to open palette settings. The header button cycles through dark, light, and system. **Graphic** places values beside keys or array indices. **Colored** displays indented JSON with hierarchical backgrounds. **Raw** keeps indentation and syntax highlighting on a neutral background. All three modes support folding.
+The theme follows the system by default. The initial palette runs from periwinkle (`#8695F5`) to mint (`#60D6B0`). The top brushstroke shows the palette colors and the second shows the shades between them. Click the brushstrokes to open palette settings. Click the theme button in the site header or on the right of the **Settings** tab to switch between light and dark. Hold to follow the system theme again. In full screen, use the button in **Settings**. **Graphic** places values beside keys or array indices. **Colored** displays indented JSON with hierarchical backgrounds. **Raw** keeps indentation and syntax highlighting on a neutral background. All three modes support folding.
 
 Use **A-Z** next to the mode selector to sort keys in every object, including objects inside arrays. Click again to reverse the order and a third time to restore the original order. Copies and exports follow the displayed order. The source text and array element order stay unchanged.
 
@@ -128,6 +132,8 @@ Search is a case-insensitive literal match across the complete document, includi
 Use **− / +** or enter a whole number under **Depth**. Level **1** shows the root properties or items. Each subsequent level expands one layer of nonempty objects and arrays. Deeper containers appear as `{ … }` or `[ … ]`. Simple values and empty containers stay visible without adding a step. When there is nothing to expand, the control stays at **1** and is disabled.
 
 The counter shows the deepest expanded level. If two branches reach level 6, the counter and color scale change only when the last one folds. Search uses the levels visible in its results.
+
+The depth icon shows one, two or three levels of branches. Beyond three levels, the icon stays the same and the counter shows the exact depth.
 
 By default, depth follows the document: new levels stay expanded as you type, including after incomplete JSON. Choosing a lower depth keeps that limit across edits, even if the document temporarily becomes shallower. Returning to the document’s maximum depth resumes automatic expansion.
 
