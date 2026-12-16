@@ -537,11 +537,11 @@ test("search respects visible escapes, exact numeric text, literal punctuation a
 
 test("dark exports use the four logo colors shared by the site and Firefox", async () => {
   const css = await readFile(new URL("./theme.css", import.meta.url), "utf8");
-  const tiles = ["pink", "blue", "mint", "yellow"].map(name =>
+  const colors = ["pink", "blue", "mint", "yellow"].map(name =>
     css.match(new RegExp(`--brand-${name}: light-dark\\([^,]+, (#[a-f0-9]{6})\\)`))[1]);
   const html = richHtml(formatTree(parseJson("null")), "dark");
   const logo = html.match(/<footer>.*?<\/svg>/)[0];
-  assert.deepEqual([...logo.matchAll(/fill="(#[a-f0-9]{6})"/g)].map(match => match[1]), tiles);
+  assert.deepEqual([...logo.matchAll(/fill="(#[a-f0-9]{6})"/g)].map(match => match[1]), colors);
 });
 
 test("HTML is standalone, escaped, interactive and includes all backgrounds and syntax colors", () => {
@@ -563,7 +563,7 @@ test("HTML is standalone, escaped, interactive and includes all backgrounds and 
     const link = page.match(/<footer>(<a .*?<\/a>)/)[1];
     assert.ok(link.includes('href="https://jsonpastel.net/" target="_blank" rel="noopener noreferrer"'));
     assert.match(link, /<svg [^>]*aria-hidden="true"/);
-    assert.equal(link.match(/<rect /g).length, 4);
+    assert.deepEqual([...link.matchAll(/<rect x="(\d+)"/g)].map(match => Number(match[1])), [0, 4, 7, 0]);
     assert.ok(link.includes(`fill="${pink}"`));
     assert.equal(link.replace(/<[^>]+>/g, ""), "json pastel.");
     assert.ok(page.includes(`color:${ink};`));

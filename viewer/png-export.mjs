@@ -51,17 +51,13 @@ export async function pngBlob(view) {
 
 function drawLogo(context, footer, x, baseline) {
   context.save();
-  context.translate(x + 8, baseline - 6);
-  context.rotate(-8 * Math.PI / 180);
-  footer.tiles.forEach((color, i) => {
-    context.fillStyle = color;
+  for (const line of footer.logo) {
+    context.fillStyle = line.color;
     context.beginPath();
-    context.roundRect(i % 2 * 9 - 8, i < 2 ? -8 : 1, 7, 7, 1.5);
+    context.roundRect(x + line.x, baseline - 15 + line.y, line.width, 3, 1.5);
     context.fill();
-  });
-  context.restore();
+  }
 
-  context.save();
   context.letterSpacing = "-0.7px";
   context.fillStyle = footer.ink;
   const bold = '700 18px "Segoe UI", sans-serif';
@@ -73,7 +69,7 @@ function drawLogo(context, footer, x, baseline) {
   context.fillText(" pastel", x, baseline);
   x += context.measureText(" pastel").width;
   context.font = bold;
-  context.fillStyle = footer.tiles[0];
+  context.fillStyle = footer.logo[0].color;
   context.fillText(".", x, baseline);
   context.restore();
 }

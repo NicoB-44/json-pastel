@@ -300,7 +300,7 @@ test("PNG preserves attribution and paints independent shadows even with fully t
       return { addColorStop(offset, color) { calls.push({ type: "stop", offset, color }); } };
     },
   };
-  for (const name of ["beginPath", "moveTo", "lineTo", "arcTo", "closePath", "clip", "rect", "fillRect", "translate", "rotate", "roundRect"]) {
+  for (const name of ["beginPath", "moveTo", "lineTo", "arcTo", "closePath", "clip", "rect", "fillRect", "translate", "roundRect"]) {
     context[name] = (...args) => { calls.push({ type: name, args }); };
   }
   const canvas = { getContext: () => context, toBlob: callback => callback(new Blob([canvasPng], { type: "image/png" })) };
@@ -330,14 +330,14 @@ test("PNG preserves attribution and paints independent shadows even with fully t
     assert.notEqual(brand.font, pastel.font);
     assert.equal(brand.color, "#242731");
     assert.equal(dot.color, "#e68ba9");
-    assert.equal(calls.filter(call => call.type === "roundRect").length, 4);
+    const logo = calls.filter(call => call.type === "roundRect").map(call => call.args);
+    assert.deepEqual(logo.map(([x, y, width, height]) => [x - 32, width, height]), [[0, 12, 3], [4, 14, 3], [7, 8, 3], [0, 8, 3]]);
     assert.deepEqual(calls.filter(call => call.type === "fill").map(call => call.color), ["#e68ba9", "#8abcea", "#78cdbd", "#efc264"]);
     assert.equal(summary.text, `${model.lines.length} lines · ${model.depth} levels`);
     assert.equal(brand.y, summary.y);
     assert.ok(brand.y > 32 + model.lines.length * model.lineHeight);
-    const [centerX, centerY] = calls.findLast(call => call.type === "translate").args;
-    assert.equal(centerX - 8, canvas.width / 2 - summary.x);
-    assert.ok(centerY < brand.y && centerX < brand.x && dot.x < summary.x);
+    assert.equal(logo[0][0], canvas.width / 2 - summary.x);
+    assert.ok(logo[0][1] < brand.y && logo[1][0] + logo[1][2] < brand.x && dot.x < summary.x);
     assert.equal(stack.length, 0);
   } finally {
     if (oldDocument === undefined) delete globalThis.document;
