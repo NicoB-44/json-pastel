@@ -187,8 +187,8 @@ h1 > span:last-child { color: var(--muted); }
 .depth-control button { width: 25px; padding: 0; font-size: 14px; }
 /* Leave the mask clear of the pixel-aligned tips at rest, including at fractional zoom. */
 #depth-icon { clip-path: inset(-1px); }
-#depth-icon[data-level="1"] { clip-path: inset(-1px 8px -1px -1px); }
-#depth-icon[data-level="2"] { clip-path: inset(-1px 4px -1px -1px); }
+#depth-icon[data-level="1"] { clip-path: inset(-1px 7px -1px -1px); }
+#depth-icon[data-level="2"] { clip-path: inset(-1px 3px -1px -1px); }
 #depth-icon[data-level="1"] g:not([data-level="1"]),
 #depth-icon[data-level="2"] g[data-level="3"] { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
