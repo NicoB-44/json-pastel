@@ -121,17 +121,15 @@ export function paletteBackdrop(palette) {
   return `radial-gradient(ellipse farthest-corner at 100% 100% in oklab, ${stops.join(", ")}, var(--page) 100%)`;
 }
 
-// As on the page, the last swatch is at the center. Keep both ends inside
-// the visible letters and use smoothstep to give the middle hues more room.
+// The bottom-right quarter ellipse covers about a third of the visible ink.
+// Outside it the first swatch stays solid, and the last reaches the period.
 function titleGradient(palette) {
-  const colors = palette.length === 1 ? [palette[0], palette[0]] : palette;
-  const stops = colors.map((color, index) => {
-    const t = 1 - index / (colors.length - 1);
-    const radius = 20 + 64 * t * t * (3 - 2 * t);
-    const ink = `oklch(from ${color} var(--title-lightness) min(c * 2.5, 0.14) h)`;
-    return `${ink} ${radius.toFixed(3)}%`;
-  }).reverse();
-  return `radial-gradient(ellipse farthest-corner at 100% 100% in oklab, ${stops.join(", ")})`;
+  const stops = palette.map(color =>
+    `oklch(from ${color} var(--title-lightness) min(c * 2.5, 0.14) h)`
+  ).reverse();
+  if (stops.length === 1) stops.push(stops[0]);
+  stops[0] += " 40%";
+  return `radial-gradient(ellipse 42% 75% at 100% 100% in oklab, ${stops.join(", ")})`;
 }
 
 export function applyInterfacePalette(style, palette) {
