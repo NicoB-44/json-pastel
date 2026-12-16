@@ -257,6 +257,9 @@ button .hold-ring {
 .source-area > .scroll-frame { position: absolute; inset: 0; }
 textarea { resize: none; width: 100%; height: 100%; border: 0; padding: 22px 23px; background: transparent; color: var(--muted); font: 12px/1.95 var(--code-font); tab-size: 2; }
 textarea:focus { color: var(--text); }
+@media (forced-colors: none) {
+  #json-input:focus-visible { outline: none; }
+}
 .source-area .scroll-frame {
   --code-line-height: 23px;
   --gutter-action-width: 12px;
