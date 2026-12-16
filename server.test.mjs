@@ -3,7 +3,28 @@ import assert from "node:assert/strict";
 import { viewerAssets } from "./viewer-assets.mjs";
 import http from "node:http";
 import { once } from "node:events";
-import { createPreviewServer, startPreview } from "./server.mjs";
+import { createPreviewServer, previewRange, startPreview } from "./server.mjs";
+
+test("only release branches get 4170, even when Git is unavailable", () => {
+  assert.deepEqual(previewRange("release/1.1.0"), { port: 4170, attempts: 1 });
+  for (const branch of ["feature/sort", "fix/release/typo", "main", ""]) {
+    assert.deepEqual(previewRange(branch), { port: 4171, attempts: 9 });
+    assert.throws(() => previewRange(branch, "4170"), /reserved/);
+  }
+  assert.throws(() => previewRange("release/1.1.0", "4179"), /reserved/);
+  assert.deepEqual(previewRange("feature/sort", "4174"), { port: 4174, attempts: 1 });
+  assert.deepEqual(previewRange("release/1.1.0", "4180"), { port: 4180, attempts: 1 });
+  assert.deepEqual(previewRange("", "0"), { port: 0, attempts: 1 });
+});
+
+test("a running preview keeps its URL when a lower port becomes free", async (t) => {
+  const { url, server } = await startPreview(0);
+  t.after(() => server.close());
+  const port = server.address().port;
+  const result = await startPreview(port - 1, 2);
+  t.after(() => result.server?.close());
+  assert.deepEqual(result, { url, server: null });
+});
 
 test("the launcher returns a verified loopback URL and reuses the same project", async (t) => {
   const { url, server } = await startPreview(0);

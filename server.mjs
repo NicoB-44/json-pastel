@@ -1,7 +1,7 @@
 import http from "node:http";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -84,12 +84,41 @@ async function servesThisProject(url) {
   }
 }
 
-export async function startPreview(port = 4173, attempts = 10) {
+function currentBranch() {
+  try {
+    return execFileSync("git", ["branch", "--show-current"], {
+      cwd: root, encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return ""; // A source archive or a machine without Git can still run the preview.
+  }
+}
+
+export function previewRange(branch, override) {
+  const release = branch.startsWith("release/");
+  if (!override) return release ? { port: 4170, attempts: 1 } : { port: 4171, attempts: 9 };
+
+  const port = Number(override);
+  if (port >= 4170 && port <= 4179 && release !== (port === 4170)) {
+    throw new Error("Port 4170 is reserved for release branches and 4171–4179 for development. Unset PORT for automatic selection.");
+  }
+  return { port, attempts: 1 };
+}
+
+export async function startPreview(port, attempts = 10) {
+  if (port === undefined) ({ port, attempts } = previewRange(currentBranch(), process.env.PORT));
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new Error("PORT must be an integer between 0 and 65535.");
   }
-  for (let offset = 0; offset < attempts && port + offset <= 65535; offset++) {
-    const candidate = port + offset;
+  const last = Math.min(port + attempts - 1, 65535);
+  // Look for this worktree across the whole range before claiming a newly freed lower port.
+  if (last > port && port !== 0) {
+    const urls = Array.from({ length: last - port + 1 }, (_, i) => `http://${host}:${port + i}/`);
+    const matches = await Promise.all(urls.map(servesThisProject));
+    const existing = urls[matches.indexOf(true)];
+    if (existing) return { url: existing, server: null };
+  }
+  for (let candidate = port; candidate <= last; candidate++) {
     const server = createPreviewServer();
     try {
       server.listen(candidate, host);
@@ -105,14 +134,17 @@ export async function startPreview(port = 4173, attempts = 10) {
     server.close();
     throw new Error(`The preview did not respond at ${url}`);
   }
-  throw new Error(`No available preview port between ${port} and ${Math.min(port + attempts - 1, 65535)}.`);
+  const range = port === last ? `at ${port}` : `between ${port} and ${last}`;
+  throw new Error(`No available preview port ${range}. Stop an unused preview and retry.`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const open = process.argv.includes("--open");
-    const { url: address, server } = await startPreview(Number(process.env.PORT || 4173), process.env.PORT ? 1 : 10);
-    console.log(`JSON pastel: ${address}`);
+    const branch = currentBranch();
+    const { port, attempts } = previewRange(branch, process.env.PORT);
+    const { url: address, server } = await startPreview(port, attempts);
+    console.log(`JSON Pastel [${branch || "local"}] ${server ? "started" : "reused"}: ${address}`);
     if (server) console.log("Ctrl+C to stop the preview.");
     if (open && process.platform === "win32") {
       const browser = spawn("explorer.exe", [address], { windowsHide: true, stdio: "ignore" });
