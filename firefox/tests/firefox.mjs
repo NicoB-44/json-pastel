@@ -167,7 +167,29 @@ async function checkUI() {
   await click('#source-toggle');
   await delay(400);
   assert.equal(await query("document.querySelector('#source-panel').inert"),false);
-  assert.equal(await query("document.querySelector('#depth-icon').dataset.level"),'3');
+  // A hold skips the intermediate depth but the gradient still traverses it.
+  for (const [step,level,from,to] of [['minus','1',16,8],['plus','3',8,16]]) {
+    const sweep = await js(`
+      const icon = document.querySelector('#depth-icon');
+      const width = () => parseFloat(getComputedStyle(icon).maskSize);
+      const start = width();
+      const button = document.querySelector('#depth-${step}');
+      button.focus();
+      button.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true}));
+      button.querySelector('rect').getAnimations()[0].finish();
+      button.dispatchEvent(new KeyboardEvent('keyup',{key:' ',bubbles:true}));
+      const mask = icon.getAnimations().find(a => a.transitionProperty === 'mask-size');
+      if (mask) mask.currentTime = mask.effect.getTiming().duration / 2;
+      const middle = width();
+      mask?.finish();
+      return {level:icon.dataset.level,start,middle,end:width(),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
+    `);
+    assert.deepEqual([sweep.level,sweep.start,sweep.end],[level,from,to]);
+    if (sweep.reduced) assert.equal(sweep.middle,to);
+    else assert.ok(Math.abs(sweep.middle-(from+to)/2)<0.1,JSON.stringify(sweep));
+    await delay(350);
+  }
+  console.log('OK profondeur · maintien et dégradé dans les deux sens');
   const formatAction = () => query("document.querySelector('#source-format').dataset.action");
   if (await formatAction() === 'indent') await click('#source-format');
   assert.equal(await formatAction(),'compact');

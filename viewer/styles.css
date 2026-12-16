@@ -185,14 +185,18 @@ h1 > span:last-child { color: var(--muted); }
 .depth-control label svg { display: block; width: 16px; height: 16px; }
 .depth-control button, .depth-control input { height: var(--toolbar-size); border: 1px solid var(--border); border-radius: var(--compact-radius); background: transparent; }
 .depth-control button { width: 25px; padding: 0; font-size: 14px; }
-/* Leave the mask clear of the pixel-aligned tips at rest, including at fractional zoom. */
-#depth-icon { clip-path: inset(-1px); }
-#depth-icon[data-level="1"] { clip-path: inset(-1px 8px -1px -1px); }
-#depth-icon[data-level="2"] { clip-path: inset(-1px 4px -1px -1px); }
+/* Keep the fade aligned with the pixel centres of the trunk and the last visible tip. */
+#depth-icon {
+  mask-image: linear-gradient(to right, #000 1.5px, rgb(0 0 0 / 50%) calc(100% - 1.5px));
+  mask-size: 16px 100%;
+  mask-repeat: no-repeat;
+}
+#depth-icon[data-level="1"] { mask-size: 8px 100%; }
+#depth-icon[data-level="2"] { mask-size: 12px 100%; }
 #depth-icon[data-level="1"] g:not([data-level="1"]),
 #depth-icon[data-level="2"] g[data-level="3"] { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  #depth-icon { transition: clip-path 200ms ease-in-out; }
+  #depth-icon { transition: mask-size 200ms ease-in-out; }
   #depth-icon g { transition: visibility 200ms; }
 }
 button:has(> .hold-ring) { position: relative; touch-action: none; user-select: none; -webkit-touch-callout: none; }
