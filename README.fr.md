@@ -55,7 +55,7 @@ try { node server.mjs } finally { Remove-Item Env:PORT }
 
 ## Prototype Firefox
 
-Sous Windows, lancez [test-firefox.cmd](test-firefox.cmd) pour assembler l’extension et ouvrir les 26 scénarios dans un profil temporaire. Le site et l’extension utilisent le même [visualiseur](viewer/). Le [guide Firefox](firefox/README.md) détaille les autorisations, les résultats attendus et les essais automatisés.
+Sous Windows, lancez [test-firefox.cmd](test-firefox.cmd) pour tester le premier usage dans un profil Firefox temporaire. Les paramètres s’ouvrent au premier plan et les 26 scénarios restent disponibles dans l’autre onglet. Le site et l’extension utilisent le même [visualiseur](viewer/). Le [guide Firefox](firefox/README.md) détaille les autorisations, les résultats attendus et les essais automatisés.
 
 ## Tests et contributions
 

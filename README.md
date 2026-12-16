@@ -60,7 +60,7 @@ try { node server.mjs } finally { Remove-Item Env:PORT }
 
 ## Firefox prototype
 
-On Windows, run [test-firefox.cmd](test-firefox.cmd) to build the extension and open 26 test scenarios in a temporary profile. The website and extension use the same [viewer](viewer/). The [Firefox guide in French](firefox/README.md) covers permissions, expected results, and automated checks.
+On Windows, run [test-firefox.cmd](test-firefox.cmd) to try the first-run experience in a fresh temporary Firefox profile. Settings open in the foreground with 26 test scenarios available in the other tab. The website and extension use the same [viewer](viewer/). The [Firefox guide in French](firefox/README.md) covers permissions, expected results, and automated checks.
 
 ## Tests and contributions
 

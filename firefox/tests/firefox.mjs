@@ -9,7 +9,7 @@ import {httpsFixture} from './https.mjs';
 
 const tls = await httpsFixture();
 const server = await serve();
-const ff = await launch({headless:true,testTLS:!!tls}).catch(e => {server.close();tls?.close();throw e;});
+const ff = await launch({scenariosUrl:server.url,headless:true,testTLS:!!tls}).catch(e => {server.close();tls?.close();throw e;});
 const {send} = ff;
 const context = value => send('Marionette:SetContext',{value});
 const js = async script => (await send('WebDriver:ExecuteScript',{script,args:[]})).value;
@@ -341,8 +341,34 @@ async function checkAutomatic(path, label, type) {
   console.log('OK', path, path === 'volumineux' ? 'limite dépassée' : label || 'ignoré', '· une requête');
 }
 try {
-  await navigate('');
+  await context('chrome');
+  await until(() => js("return window.gBrowser.selectedBrowser.currentURI.spec.endsWith('/options.html')"),'paramètres au premier plan');
+  await context('content');
+  const tabs = await send('WebDriver:GetWindowHandles');
+  assert.equal(tabs.length,2);
+  const [bench, settings] = tabs;
+  await send('WebDriver:SwitchToWindow',{handle:settings});
+  await until(() => js("return location.pathname === '/options.html' && document.querySelector('#toggle:enabled') !== null"),'premier usage');
+  const detectionEnabled = () => js("return document.querySelector('section').dataset.enabled");
+  assert.equal(await detectionEnabled(),'false');
+  await click('#toggle');
+  await context('chrome');
+  await permission(false);
+  await context('content');
+  await until(() => js("return !!document.querySelector('#feedback').textContent"),'refus de l’accès');
+  assert.equal(await detectionEnabled(),'false');
+  await click('#toggle');
+  await context('chrome');
+  await permission();
+  await context('content');
+  await until(async () => await detectionEnabled() === 'true','activation après refus');
+  await click('#toggle');
+  await until(async () => await detectionEnabled() === 'false','retrait de l’accès');
+  await send('WebDriver:CloseWindow');
+  await send('WebDriver:SwitchToWindow',{handle:bench});
+  assert.equal(await js("return location.href"),server.url);
   assert.equal(await js("return document.links.length"),cases.length);
+  console.log('OK premier usage, refus, nouvel accord, retrait et retour aux scénarios');
   neutralMask = await js(`const c = document.createElement('canvas');
     c.width = c.height = 16;
     const ctx = c.getContext('2d');

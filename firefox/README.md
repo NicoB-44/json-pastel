@@ -2,10 +2,10 @@
 
 ## Essai en deux minutes
 
-Double-cliquer sur [test-firefox.cmd](../test-firefox.cmd) à la racine du dépôt. Le lanceur assemble l’extension puis ouvre un Firefox de test avec un profil temporaire neuf et une page de 26 scénarios. Chaque ligne précise la réponse HTTP, le cas testé, le résultat attendu et le nombre de requêtes reçues.
+Double-cliquer sur [test-firefox.cmd](../test-firefox.cmd) à la racine du dépôt. Le lanceur crée un profil Firefox temporaire neuf et installe l’extension localement. Les paramètres de JSON Pastel s’ouvrent au premier plan. L’autre onglet contient les 26 scénarios, avec le résultat attendu et le nombre de requêtes reçues pour chacun.
 
-1. Ouvrir **/texte** avant de donner l’accès. Cliquer sur l’icône ou utiliser **Alt + Maj + J** ouvre uniquement les réglages. Le document reste en texte brut.
-2. Sur la page de tests, activer **Détection automatique** dans la popup. Elle se ferme pour laisser la demande de Firefox visible. Un refus laisse le document intact. Un accord couvre tous les sites HTTP et HTTPS.
+1. Vérifier que la détection est désactivée. Cliquer sur **Activer sur tous les sites**. Firefox demande l’accès aux sites HTTP et HTTPS. Pour tester un refus, refuser puis ouvrir **/texte** dans le banc d’essai. Le document reste en texte brut.
+2. En cas de refus, revenir aux paramètres et réessayer ou activer **Détection automatique** dans la popup avec **Alt + Maj + J**. Après avoir accepté, ouvrir **/texte** depuis le banc d’essai pour vérifier que JSON Pastel s’affiche.
 3. Comparer **/nombre** et **/nombre-json**. Les deux renvoient 42. Seul le second, déclaré JSON, ouvre le visualiseur. Vérifier également **/objet-vide** et **/tableau-vide**. Les deux structures suffisent en texte brut.
 4. Essayer **/exploration**. La vue graphique s’ouvre en plein écran, panneau fermé. Chercher **Aurore**, replier une branche, parcourir les modes Coloré et Brut puis ouvrir les paramètres du rendu en haut à gauche.
 5. Passer d’un onglet à l’autre. Les accolades seules indiquent que le visualiseur est fermé. Les deux traits colorés entre les accolades indiquent qu’il est ouvert, y compris sur une erreur. Dans les paramètres du rendu, appliquer `#FF0000, #00FF00, #0000FF`. Le dégradé passe du rouge en haut à gauche au bleu en bas à droite. Avec une seule couleur, il devient uni. La palette reste propre à cet onglet.
@@ -20,7 +20,9 @@ La popup et les options utilisent les couleurs, la police et les tailles de `vie
 
 ### Premier lancement et autorisations
 
-Une installation permanente ouvre la page de paramètres pour expliquer l’accès et proposer l’activation. Les installations temporaires du lanceur ouvrent directement le banc d’essai. L’accès facultatif se demande en cliquant sur le bouton d’activation dans les paramètres ou sur l’interrupteur de la popup. L’extension ne propose aucune action d’analyse à la demande.
+Depuis [Firefox Add-ons](https://support.mozilla.org/fr/kb/trouver-installer-modules-firefox), l’utilisateur choisit « Ajouter à Firefox » puis confirme l’installation. Le lanceur saute la fiche du store, le téléchargement et la confirmation d’ajout. Le parcours commun commence quand Firefox signale la première installation à l’extension. JSON Pastel ouvre alors ses paramètres, y compris pour une installation temporaire. Une mise à jour ne déclenche pas cette ouverture.
+
+Aucun accès aux sites n’est accordé par le lanceur. L’accès facultatif se demande en cliquant sur le bouton d’activation dans les paramètres ou sur l’interrupteur de la popup. L’extension ne propose aucune action d’analyse à la demande.
 
 Lors de l’activation depuis la popup, si le lecteur Firefox protège le JSON déjà ouvert, l’extension recharge une fois l’onglet. Cette opération répète la requête HTTP. Sur une API réelle, privilégier l’activation avant de charger le document. Une fois la détection activée, chaque ouverture d’un cas de test entraîne une seule requête.
 

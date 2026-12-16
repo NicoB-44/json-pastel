@@ -50,14 +50,14 @@ async function inspect(id, type) {
   }
 }
 
-browser.runtime.onInstalled.addListener(async ({reason, temporary}) => {
+browser.runtime.onInstalled.addListener(async ({reason}) => {
   // Retirer les anciennes autorisations ponctuelles lors d'une mise à jour.
   const legacy = (await browser.permissions.getAll()).origins.filter(origin =>
     /^https?:\/\//.test(origin) && !globalAccess.origins.includes(origin));
   if (legacy.length) await browser.permissions.remove({origins:legacy});
   const keys = Object.keys(await browser.storage.local.get(null)).filter(k => /^https?:\/\//.test(k));
   if (keys.length) await browser.storage.local.remove(keys);
-  if (reason === 'install' && !temporary) await browser.runtime.openOptionsPage();
+  if (reason === 'install') await browser.runtime.openOptionsPage();
 });
 
 // Le lecteur natif protège les documents JSON. Les présenter en texte à Firefox
