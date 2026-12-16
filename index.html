@@ -42,9 +42,17 @@
           <span>json<span class="brand-soft">pastel</span><span class="brand-dot">.</span></span>
         </a>
         <div class="topbar-actions">
-          <span class="local-badge"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="9" height="6" rx="1.5"/><path d="M4.5 6.5V4a2.5 2.5 0 0 1 5 0v2.5M7 9v1"/></svg>Your JSON stays in your browser</span>
           <div class="topbar-tools">
-            <select id="language" class="language-select" aria-label="Language" title="Language"><option value="en" lang="en" aria-label="English">EN</option><option value="fr" lang="fr" aria-label="French">FR</option></select>
+            <div class="language-picker">
+              <button type="button" id="language" class="language-select" aria-haspopup="menu" aria-controls="language-menu" aria-expanded="false" title="Language">
+                <span class="sr-only">Language</span><span id="language-code">EN</span>
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>
+              </button>
+              <div id="language-menu" class="language-menu" role="menu" aria-label="Language" hidden>
+                <button type="button" role="menuitemradio" lang="en" tabindex="-1">English</button>
+                <button type="button" role="menuitemradio" lang="fr" tabindex="-1">Français</button>
+              </div>
+            </div>
             <button id="tour-replay" class="icon-button" type="button" aria-label="Start the guided tour" title="Start the guided tour" aria-haspopup="dialog" aria-controls="guided-tour">?</button>
             <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="Dark theme. Click for light. Hold to follow the system theme." title="Dark theme. Click for light. Hold to follow the system theme.">
               <svg id="theme-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
@@ -52,7 +60,7 @@
             </button>
           </div>
           <!-- site-only -->
-          <button id="workspace-fullscreen" class="button fullscreen-toggle" type="button" title="Enter full screen" aria-label="Enter full screen" aria-pressed="false" aria-controls="workspace">
+          <button id="workspace-fullscreen" class="button outline fullscreen-toggle" type="button" title="Enter full screen" aria-label="Enter full screen" aria-pressed="false" aria-controls="workspace">
             <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 2.5h-4v4m9-4h4v4m-13 5v4h4m5 0h4v-4"/></svg>
             <svg hidden viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h4v-4m5 0v4h4m-9 9v-4h-4m13 0h-4v4"/></svg>
             <span>Full screen</span>
