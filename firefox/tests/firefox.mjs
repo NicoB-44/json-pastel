@@ -357,6 +357,10 @@ async function checkAutomatic(path, label, type) {
       assert.equal(await js("return document.querySelector('.source-lines').textContent"),'1');
       await js("document.querySelector('#error-message button').focus()");
       await until(() => js("return ['.source-highlight','.source-error mark'].every(s => getComputedStyle(document.querySelector(s)).opacity === '1')"),'ligne et caractère en erreur');
+      // The panel slides in from the left. Wait until its gutter is on screen.
+      await until(() => js(`const marker = document.querySelector('.source-marker');
+        const rect = marker.getBoundingClientRect();
+        return marker.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));`),'triangle accessible');
       await click('.source-marker');
       assert.equal(await js("return document.activeElement.id"),'json-input');
       assert.equal(await js("return document.activeElement.selectionStart"),raw.indexOf('}'));
