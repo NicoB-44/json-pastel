@@ -34,6 +34,19 @@ test("the radial wash handles one swatch and the full 24-swatch range", () => {
   }
 });
 
+test("the title runs from the last swatch at its center to the first accent in both themes", () => {
+  const vars = {};
+  const style = { setProperty: (name, value) => { vars[name] = value; } };
+  for (const palette of [["#F7C8D8", "#CFE6FF", "#FFF1C9"], ["#FFF1C9", "#F7C8D8"], ["#123456"]]) {
+    applyInterfacePalette(style, palette);
+    const first = deriveAccent(palette[0]);
+    const last = deriveAccent(palette.at(-1));
+    assert.equal(vars["--title-center"], `light-dark(${last.lightAccent}, ${last.darkInk})`);
+    assert.equal(vars["--accent-ui-light"], first.lightAccent);
+    assert.equal(vars["--accent-ink-dark"], first.darkInk);
+  }
+});
+
 function contrast(first, second) {
   const luminances = [first, second].map((hex) => {
     return [.2126, .7152, .0722].reduce((sum, weight, index) => {

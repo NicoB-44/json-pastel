@@ -128,6 +128,8 @@ export function applyInterfacePalette(style, palette) {
   style.setProperty("--accent-ink-light", accent.lightInk);
   style.setProperty("--accent-ui-light", accent.lightAccent);
   style.setProperty("--accent-ink-dark", accent.darkInk);
+  const center = deriveAccent(palette.at(-1));
+  style.setProperty("--title-center", `light-dark(${center.lightAccent}, ${center.darkInk})`);
   style.setProperty("--palette-backdrop", paletteBackdrop(palette));
   style.setProperty("--mode-gradient", `linear-gradient(135deg, ${first}, ${last})`);
 }
