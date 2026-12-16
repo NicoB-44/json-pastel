@@ -48,9 +48,11 @@ The last block keeps its color even when it is alone or empty. In `{"outer":{"a"
 
 The first colored item uses the first palette color. Three modes control how colors are assigned.
 
-- **Interpolated** (default). Each parent divides its color range into equal segments, one per child. Each child takes the starting color of its segment and subdivides it in turn. Intermediate hues follow a red–yellow–blue wheel where the path from yellow to blue passes through green. Saturation and brightness interpolate linearly.
+- **Interpolated** (default). Each parent divides its color range into equal segments, one per child. Each child takes the starting color of its segment and subdivides it in turn.
 - **Alternating**. Each object or array cycles through the palette from the first color, without blending. With three colors, the first five children use positions 1, 2, 3, 1, 2.
 - **Hybrid**. The first level with multiple siblings cycles through the palette, skipping any leading single-child wrappers. Each branch receives the range from its color to the next palette color, wrapping from the last to the first. Descendants recursively subdivide that range without restarting the palette.
+
+Interpolated and Hybrid blend neighboring palette colors in OKLab to produce intermediate shades. Depth settings apply after blending.
 
 In all three modes, **Depth** scales intensity across all branches using the maximum document depth minus the initial neutral levels. The default saturation range is 100% to 50% and the brightness range is 100% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
 
