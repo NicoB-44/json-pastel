@@ -143,6 +143,9 @@ h1 > span:last-child { color: var(--muted); }
 @media screen and (forced-colors: none) {
   @supports (background-clip: text) {
     .title-gradient {
+      /* Size the gradient to the capitals, independently of the heading's line spacing. */
+      display: inline-block;
+      line-height: 1.2cap;
       background-color: var(--accent-ui);
       background-image: var(--title-gradient, none);
       background-clip: text;

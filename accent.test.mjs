@@ -34,7 +34,7 @@ test("the radial wash handles one swatch and the full 24-swatch range", () => {
   }
 });
 
-test("the first swatch dominates the title with the full palette in the lower-right third", () => {
+test("the title transitions from 30% to the half-size ellipse on both axes", () => {
   const vars = {};
   const style = { setProperty: (name, value) => { vars[name] = value; } };
   for (const n of [1, 2, 5, 24]) {
@@ -42,9 +42,10 @@ test("the first swatch dominates the title with the full palette in the lower-ri
     const expected = [...palette].reverse();
     applyInterfacePalette(style, palette);
     const title = vars["--title-gradient"];
-    assert.match(title, /^radial-gradient\(ellipse 42% 75% at 100% 100% in oklab,/);
+    assert.match(title, /^radial-gradient\(ellipse 50% 50% at 100% 100% in oklab,/);
     assert.deepEqual(title.match(/#[0-9a-f]{6}/g), n === 1 ? [...expected, ...expected] : expected);
-    assert.match(title, / h\) 40%, oklch\(/);
+    const radii = Array.from(title.matchAll(/ h\) (\d+)%/g), match => Number(match[1]));
+    assert.deepEqual(radii, n > 2 ? [30, 100, 140] : [30, 140]);
   }
 });
 

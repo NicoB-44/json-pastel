@@ -121,15 +121,17 @@ export function paletteBackdrop(palette) {
   return `radial-gradient(ellipse farthest-corner at 100% 100% in oklab, ${stops.join(", ")}, var(--page) 100%)`;
 }
 
-// The bottom-right quarter ellipse covers about a third of the visible ink.
-// Outside it the first swatch stays solid, and the last reaches the period.
 function titleGradient(palette) {
   const stops = palette.map(color =>
     `oklch(from ${color} var(--title-lightness) min(c * 2.5, 0.14) h)`
   ).reverse();
   if (stops.length === 1) stops.push(stops[0]);
-  stops[0] += " 40%";
-  return `radial-gradient(ellipse 42% 75% at 100% 100% in oklab, ${stops.join(", ")})`;
+  // Keep the period in the last color. On either axis the half-size ellipse
+  // reaches the second swatch at 50% and fades to the first at 30% (1 - .5 × 1.4).
+  stops[0] += " 30%";
+  if (stops.length > 2) stops[stops.length - 2] += " 100%";
+  stops[stops.length - 1] += " 140%";
+  return `radial-gradient(ellipse 50% 50% at 100% 100% in oklab, ${stops.join(", ")})`;
 }
 
 export function applyInterfacePalette(style, palette) {
