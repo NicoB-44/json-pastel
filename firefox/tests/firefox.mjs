@@ -420,12 +420,12 @@ async function checkAutomatic(path, label, type) {
         const key = type => button.dispatchEvent(new KeyboardEvent(type,{key:' ',bubbles:true}));
         key('keydown');
         const ring = button.querySelector('rect').getAnimations()[0];
-        const delay = ring.effect.getTiming().delay;
+        const {delay,duration} = ring.effect.getTiming();
         ring.finish();
         key('keyup');
-        return [hint === button.title,delay,input.value,button.disabled,document.activeElement === input];
+        return [hint === button.title,delay,duration,input.value,button.disabled,document.activeElement === input];
       `);
-      assert.deepEqual(clear,[true,0,'',true,true]);
+      assert.deepEqual(clear,[true,0,1000,'',true,true]);
       console.log('OK Effacer · clic sans effet sur la source, contour immédiat et maintien au clavier');
     }
     if (path === 'api/mission') {

@@ -208,6 +208,8 @@ button .hold-ring {
   rx: calc(var(--compact-radius) - 1px); fill: none; stroke: var(--accent-ink); stroke-width: 2;
   stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0;
 }
+#clear:enabled:is(:hover, :focus-visible, [data-holding]) { color: var(--error); outline-color: currentColor; }
+#clear .hold-ring rect { stroke: var(--error); }
 .depth-control input { width: 34px; margin: 0 2px; color: var(--text); font: 11px Consolas, monospace; text-align: center; appearance: textfield; }
 .depth-control input::-webkit-inner-spin-button, .depth-control input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .depth-control input:disabled { opacity: .4; }

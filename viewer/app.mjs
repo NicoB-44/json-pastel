@@ -1337,7 +1337,7 @@ bindHoldButton($("clear"), held => {
   loadDocument("");
   input.focus({ preventScroll: true });
   notify("Source cleared.");
-}, { immediate: true });
+}, { delay: 0, duration: 1000 });
 function loadExample() {
   loadDocument(language === "fr" ? EXAMPLE_JSON_FR : EXAMPLE_JSON);
   if (!$("source-panel").inert) input.focus();
@@ -1535,24 +1535,26 @@ maxLevelInput.addEventListener("change", () => {
 
 let activePress = null;
 function cancelPress() {
+  activePress?.button.removeAttribute("data-holding");
   activePress?.animation.cancel();
   activePress = null;
 }
 
-function animatePress(button, immediate = false) {
-  // Start with a visible segment for hold-only actions, keeping the same total hold time.
-  const delay = immediate ? 0 : 150;
+function animatePress(button, { delay = 150, duration = 500 } = {}) {
+  // Show a short segment from the first frame when progress starts immediately.
   return button.querySelector(".hold-ring rect").animate(
-    { strokeDashoffset: [immediate ? 0.94 : 1, 0], opacity: [1, 1] },
-    { delay, duration: 650 - delay, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
+    { strokeDashoffset: [delay === 0 ? 0.94 : 1, 0], opacity: [1, 1] },
+    { delay, duration, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
   );
 }
 
-function bindHoldButton(button, apply, { immediate = false } = {}) {
+function bindHoldButton(button, apply, timing) {
   function start(source) {
     if (button.disabled || activePress) return;
     // The animation is also the hold timer.
-    const animation = animatePress(button, immediate);
+    // Touch browsers may delay :active until after the ring starts.
+    button.setAttribute("data-holding", "");
+    const animation = animatePress(button, timing);
     const press = { button, source, animation, applied: false };
     activePress = press;
     animation.onfinish = () => {
