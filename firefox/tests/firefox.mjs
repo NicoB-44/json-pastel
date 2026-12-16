@@ -189,6 +189,19 @@ async function checkUI() {
     console.log('OK export',kind,data.length,'octets');
   }
 }
+async function checkPrimaryAction(selector) {
+  const [fill, expected, border] = await js(`
+    const action = getComputedStyle(document.querySelector('${selector}'));
+    const sample = document.createElement('span');
+    sample.style.backgroundColor = 'oklch(from var(--accent) l calc(c * 1.15) h)';
+    document.body.append(sample);
+    const expected = getComputedStyle(sample).backgroundColor;
+    sample.remove();
+    return [action.backgroundColor, expected, action.borderTopColor];
+  `);
+  assert.equal(fill, expected, selector);
+  assert.equal(border, 'rgba(0, 0, 0, 0)', selector);
+}
 // Mesurer les quatre traits et les espaces du logo dans la barre à 16 px.
 async function checkPaletteIcon() {
   const initial = await js("return document.getElementById('palette-hex').value");
@@ -218,6 +231,7 @@ async function checkPaletteIcon() {
     return samples;
   }
   const gradient = await apply('#FF0000, #00FF00, #0000FF');
+  await checkPrimaryAction('#export-toggle');
   console.log('Couleurs de la barre',gradient);
   const darkToolbar = gradient.bars[0][1] === 77;
   assert.deepEqual(gradient.gaps,Array(7).fill(0));
@@ -518,6 +532,7 @@ try {
     ['JSON Pastel actif','favicon.svg',34,34]
   ]);
   assert.equal(await js("return getComputedStyle(document.body).getPropertyValue('--accent')"),optionsAccent);
+  await checkPrimaryAction('#toggle');
   assert.deepEqual(await js(`
     return ['.choices','.choices span','#toggle'].map(selector=>document.querySelector(selector).offsetHeight);
   `),[44,38,44]);

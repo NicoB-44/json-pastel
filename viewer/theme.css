@@ -18,6 +18,7 @@
   --brand-mint: light-dark(#32a08b, #6fe3cb);
   --brand-yellow: light-dark(#dda91e, #ffda77);
   --accent: #f7c8d8;
+  --primary-fill: var(--accent);
   --accent-text: #232026;
   --accent-ink-light: #8a616f;
   --accent-ui-light: #a67b8a;
@@ -40,6 +41,13 @@
   font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
   font-synthesis: none;
 }
+/* Only primary actions get the extra chroma. Selections keep the base accent. */
+@supports (color: oklch(from red l calc(c * 1.15) h)) {
+  :root { --primary-fill: oklch(from var(--accent) l calc(c * 1.15) h); }
+}
+.primary { background: var(--primary-fill); color: var(--accent-text); }
+.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-fill), var(--accent-text) 14%); }
+.primary:active:not(:disabled) { background: color-mix(in srgb, var(--primary-fill), var(--accent-text) 21%); }
 :root[data-theme="light"] {
   color-scheme: light;
   --tint-lightness: 95.25%;
