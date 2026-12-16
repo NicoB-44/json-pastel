@@ -93,19 +93,21 @@ export function deriveAccent(hex) {
   };
 }
 
-// Keep the toolbar's hue and increase saturation without whitening pastels.
-function iconColor(hex) {
+// At 100% HSL saturation, rescaling the RGB range around L preserves hue.
+// Achromatic swatches have no hue, so keep them neutral at the same L.
+function iconColor(hex, lightness) {
   const rgb = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-  const high = Math.max(...rgb);
-  const range = high - Math.min(...rgb);
-  const value = high + (255 - high) * .10 - Math.max(0, high - 160) * .24;
-  const saturation = high ? range / high : 0;
-  const boosted = saturation + Math.min(2.1 * saturation, (1 - saturation) * .48);
-  return toHex(rgb.map((channel) => value * (1 - boosted * (range ? (high - channel) / range : 0))));
+  const min = Math.min(...rgb);
+  const range = Math.max(...rgb) - min;
+  if (!range) return toHex(rgb.map(() => lightness * 255));
+  const low = Math.max(0, 2 * lightness - 1);
+  const high = Math.min(1, 2 * lightness);
+  return toHex(rgb.map(channel => 255 * (low + (high - low) * ((channel - min) / range))));
 }
 
-export function iconColors(palette) {
-  return [iconColor(palette[0]), iconColor(palette.at(-1))];
+export function iconColors(palette, theme) {
+  const lightness = theme === "light" ? .35 : .65;
+  return [iconColor(palette[0], lightness), iconColor(palette.at(-1), lightness)];
 }
 
 // CSS lists stops from the center out. The last swatch belongs at the
@@ -136,12 +138,14 @@ function titleGradient(palette) {
 
 export function applyInterfacePalette(style, palette) {
   const accent = deriveAccent(palette[0]);
-  const [first, last] = iconColors(palette);
+  const light = iconColors(palette, "light");
+  const dark = iconColors(palette, "dark");
+  const stops = light.map((color, i) => `light-dark(${color}, ${dark[i]})`);
   style.setProperty("--accent", accent.fill);
   style.setProperty("--accent-ink-light", accent.lightInk);
   style.setProperty("--accent-ui-light", accent.lightAccent);
   style.setProperty("--accent-ink-dark", accent.darkInk);
   style.setProperty("--title-gradient", titleGradient(palette));
   style.setProperty("--palette-backdrop", paletteBackdrop(palette));
-  style.setProperty("--mode-gradient", `linear-gradient(135deg, ${first}, ${last})`);
+  style.setProperty("--mode-gradient", `linear-gradient(135deg, ${stops.join(", ")})`);
 }

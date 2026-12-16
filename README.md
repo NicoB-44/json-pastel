@@ -58,6 +58,10 @@ $env:PORT = "4174"
 node server.mjs
 ```
 
+## Firefox prototype
+
+On Windows, run [test-firefox.cmd](test-firefox.cmd) to build the extension and open 26 test scenarios in a temporary profile. The website and extension use the same [viewer](viewer/). The [Firefox guide in French](firefox/README.md) covers permissions, expected results, and automated checks.
+
 ## Tests and contributions
 
 ```sh
@@ -70,7 +74,7 @@ Report bugs or suggestions in [GitHub Issues](https://github.com/NicoB-44/json-p
 
 ## GitHub Pages
 
-After changing `index.html`, `about.html` or `language.mjs`, run `node build-seo.mjs` and `node --test`. The script updates the SEO blocks and generates the static pages in `fr/`, the sitemap and `robots.txt`. Commit the generated files with the sources. The social cards `social.png` and `social.fr.png` are static 1200 × 630 images.
+After changing `index.html`, `about.html` or `viewer/language.mjs`, run `node build-seo.mjs` and `node --test`. The script updates the SEO blocks and generates the static pages in `fr/`, the sitemap and `robots.txt`. Commit the generated files with the sources. The social cards `social.png` and `social.fr.png` are static 1200 × 630 images.
 
 The `CNAME` file sets the production domain to `jsonpastel.net`. Keep the hostname in Cloudflare Web Analytics → Manage site in sync with this domain.
 

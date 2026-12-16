@@ -1,12 +1,11 @@
 import { language, t, localizedUrl, setupLanguage } from "./language.mjs";
-import { setupContact } from "./contact.mjs";
 import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
 import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, hasVisibleFoldOverrides, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig } from "./config.mjs";
-import { createConfigStorage, resolveConfigLink, configurationUrl } from "./config-storage.mjs";
+import { configurationUrl } from "./config-storage.mjs";
 import { applyInterfacePalette } from "./accent.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
 import { bindFoldActions, createFoldMotion, linkFoldSpace } from "./fold-motion.mjs";
@@ -27,6 +26,8 @@ const preview = $("preview");
 const replacePreview = createFoldMotion(preview);
 const graphicLabels = createGraphicLabels(preview, document.querySelector(".topbar"));
 const modes = document.querySelector(".preview-modes");
+const keySort = $("key-sort");
+let keyOrder = "source";
 let graphic = modes.querySelector('[value="graphic"]').checked;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const colorPicker = createColorPicker();
@@ -64,7 +65,9 @@ let previousQuery = "";
 const copyFeedbackTimers = new WeakMap();
 let toastTimer;
 let formatTimer;
-const configStorage = createConfigStorage();
+let configStorage;
+let siteUrl;
+let onPaletteChange;
 let activeSettingsCode;
 let sourceHidden = true;
 let sidebarMode = "source";
@@ -104,6 +107,7 @@ function updateAvailability(view = null) {
   const available = view !== null;
   lineSearch.disabled = $("search-toggle").disabled = !available;
   for (const radio of modes.querySelectorAll("input")) radio.disabled = !available && !showingSample();
+  keySort.disabled = !available && !showingSample();
   exportToggle.disabled = !available;
   $("copy-json").disabled = !available;
   menu.querySelectorAll("button").forEach((button) => { button.disabled = !available; });
@@ -235,11 +239,11 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
   });
   updateAvailability(sample ? null : result);
   const { lines, matchCount, hits, foldable } = withSearchContrast(result, theme);
-  const currentLine = searchMatches[searchIndex]?.lineNumber;
-  // A folded header replaces its original hit in the map. Navigate by source
-  // order, including results inside temporarily closed branches.
+  const currentLine = searchMatches[searchIndex];
+  // Follow display order, but keep the same hit selected when its line moves.
   searchMatches = [...hits.keys()].sort((a, b) => a.lineNumber - b.lineNumber);
-  searchIndex = currentLine == null ? -1 : searchMatches.findIndex(line => line.lineNumber === currentLine);
+  searchIndex = currentLine == null ? -1 : searchMatches.findIndex(line =>
+    line.path === currentLine.path && (line.kind === "close") === (currentLine.kind === "close"));
   const controlsFor = (row, line, node) => !sample && line.container && line.path !== "0" && (!searching || foldable.has(line.path))
     ? foldControls(row, line, node) : null;
   function searchMarker(row, host, line) {
@@ -394,7 +398,7 @@ function syncEmptyView() {
     const sampleTree = parseJson(language === "fr"
       ? '{"mission":"Aurore","équipage":[{"nom":"Luna","pilote":true},{"nom":"Orion","pilote":false}],"orbite":{"altitude":420,"cible":null}}'
       : '{"mission":"Aurora","crew":[{"name":"Luna","pilot":true},{"name":"Orion","pilot":false}],"orbit":{"altitude":420,"target":null}}');
-    const sampleModel = formatTree(sampleTree, theme, { config: { ...config, hierarchicalColors: true }, graphic });
+    const sampleModel = formatTree(sampleTree, theme, { config: { ...config, hierarchicalColors: true }, graphic, keyOrder });
     drawPreview({ tree: sampleTree, model: sampleModel, fullModel: sampleModel, sample: true });
     setStatus("Settings preview · Sample data");
   } else {
@@ -418,10 +422,10 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
   maxLevelInput.max = String(tree.height);
   // Keep the colored layer ready so toggling it never rebuilds the text or interrupts a fold.
   const previewConfig = { ...config, hierarchicalColors: true };
-  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig, graphic });
+  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig, graphic, keyOrder });
   model = visibleMaxLevel >= tree.height && collapsed.size === 0
     ? fullModel
-    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config: previewConfig, graphic });
+    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config: previewConfig, graphic, keyOrder });
   renderPreviewLines({ animateFolds, globalFold });
   $("depth-status").textContent = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   const lineCount = model.lines.length === fullModel.lines.length
@@ -471,6 +475,7 @@ function update({ loadedDocument = false } = {}) {
   const source = input.value;
   emptySource = source.trim().length === 0;
   if (emptySource || loadedDocument) {
+    setKeyOrder("source");
     maxLevel = null;
     lineSearch.value = "";
     updateSearchControl();
@@ -526,7 +531,7 @@ function applyTheme() {
     system: '<path stroke-linecap="round" stroke-linejoin="round" d="M7.5 5a4 4 0 0 0 0 8V5ZM7.5 1v1.5M7.5 15.5V17M.75 9H2M2.5 3.5l1 1m-1 10 1-1M13.5 3.5a6 6 0 0 0 3 10A5.4 5.4 0 1 1 13.5 3.5Z"/>',
   };
   $("theme-icon").innerHTML = paths[themeMode];
-  $("about-link").href = localizedUrl(new URL("./about.html", location.href)).href;
+  $("about-link").href = localizedUrl(new URL("./about.html", siteUrl)).href;
   $("about-link").hash = themeMode === "dark" ? "" : "theme=" + themeMode;
   $("settings-theme").value = themeMode;
   renderSyntaxEditor();
@@ -539,7 +544,7 @@ function currentConfig() {
 }
 
 function updateConfigLink() {
-  const url = localizedUrl(new URL(location.pathname, location.origin));
+  const url = localizedUrl(new URL(siteUrl));
   const code = encodeConfig(currentConfig());
   const href = configurationUrl(url, code, graphic, config.hierarchicalColors, $("link-fullscreen").checked);
   const link = $("config-link");
@@ -556,7 +561,7 @@ function saveSettings(reset = false) {
   const code = updateConfigLink();
   if (!reset && code === activeSettingsCode) return;
   activeSettingsCode = code;
-  configStorage.write(currentConfig(), $("link-fullscreen").checked);
+  configStorage?.write(currentConfig(), $("link-fullscreen").checked);
 }
 
 function fieldError(id, message = "") {
@@ -566,13 +571,15 @@ function fieldError(id, message = "") {
 
 function updatePalettePreview() {
   applyInterfacePalette(document.documentElement.style, config.palette);
+  onPaletteChange?.([...config.palette]);
+  // Keep the picker anchor mounted while its color changes.
   for (const id of ["hero-palette", "palette-preview"]) {
-    $(id).replaceChildren(...config.palette.map((color) => {
-      const swatch = document.createElement("i");
+    const swatches = $(id).children;
+    config.palette.forEach((color, index) => {
+      const swatch = swatches[index];
       swatch.style.backgroundColor = color;
       swatch.title = color;
-      return swatch;
-    }));
+    });
   }
   $("palette-card").setAttribute("aria-description", t("Palette: {colors}", { colors: config.palette.join(", ") }));
   $("palette-caption").textContent = t(config.palette.length === 1 ? "{n} color. Endless shades." : "{n} colors. Endless shades.", { n: config.palette.length });
@@ -581,10 +588,24 @@ function updatePalettePreview() {
   $("add-color").disabled = config.palette.length >= 24;
 }
 
+function paletteButton(index) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.paletteColor = String(index);
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-controls", "color-picker");
+  button.setAttribute("aria-label", t("Edit color {n}", { n: index + 1 }));
+  if (index === 0) button.setAttribute("aria-describedby", "palette-accent-help");
+  return button;
+}
+
 function renderPaletteEditor() {
   colorPicker.close();
   clearPaletteDrag();
   paletteTouch = null;
+  $("hero-palette").replaceChildren(...config.palette.map(() => document.createElement("i")));
+  $("palette-preview").replaceChildren(...config.palette.map((_, index) => paletteButton(index)));
   const items = config.palette.map((color, index) => {
     const item = document.createElement("div");
     item.className = "palette-item";
@@ -600,25 +621,16 @@ function renderPaletteEditor() {
     handle.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End");
     handle.title = t("Drag to move. Use the left and right arrow keys on the keyboard.");
     handle.innerHTML = '<svg viewBox="0 0 12 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1"/><circle cx="8" cy="4" r="1"/><circle cx="4" cy="9" r="1"/><circle cx="8" cy="9" r="1"/><circle cx="4" cy="14" r="1"/><circle cx="8" cy="14" r="1"/></svg>';
-    const picker = document.createElement("button");
-    picker.type = "button";
+    const picker = paletteButton(index);
     picker.className = "color-swatch";
     picker.style.setProperty("--swatch-color", color);
-    picker.setAttribute("aria-haspopup", "dialog");
-    picker.setAttribute("aria-expanded", "false");
-    picker.setAttribute("aria-controls", "color-picker");
-    picker.dataset.paletteColor = String(index);
-    picker.setAttribute("aria-label", t("Edit color {n}", { n: index + 1 }));
     const hex = document.createElement("input");
     hex.type = "text";
     hex.value = color;
     hex.className = "color-hex";
     hex.dataset.paletteHex = String(index);
     hex.setAttribute("aria-label", t("HEX value for color {n}", { n: index + 1 }));
-    if (index === 0) {
-      picker.setAttribute("aria-describedby", "palette-accent-help");
-      hex.setAttribute("aria-describedby", "palette-accent-help");
-    }
+    if (index === 0) hex.setAttribute("aria-describedby", "palette-accent-help");
     hex.spellcheck = false;
     const remove = document.createElement("button");
     remove.type = "button";
@@ -1017,6 +1029,7 @@ function showDocumentPreview() {
 }
 
 function setWorkspaceFullscreen(enabled) {
+  if (!fullscreenToggle) enabled = true;
   if (enabled === workspaceFullscreen) return;
   const restoreFocus = document.activeElement === fullscreenToggle;
   if (enabled) pageScroll = { left: window.scrollX, top: window.scrollY };
@@ -1026,7 +1039,8 @@ function setWorkspaceFullscreen(enabled) {
   clearPaletteDrag();
   document.body.classList.toggle("workspace-fullscreen", enabled);
   if (enabled) {
-    previewActions.append(themeToggle, exportControl, fullscreenToggle);
+    previewActions.append(themeToggle, exportControl);
+    if (fullscreenToggle) previewActions.append(fullscreenToggle);
     fullscreenSourceHidden = true;
     applySourcePanelVisibility(true);
   } else {
@@ -1040,6 +1054,7 @@ function setWorkspaceFullscreen(enabled) {
 }
 
 function updateFullscreenButton() {
+  if (!fullscreenToggle) return;
   const enabled = workspaceFullscreen;
   fullscreenToggle.setAttribute("aria-pressed", String(enabled));
   setButtonVariant(fullscreenToggle, t(enabled ? "Exit full screen (Esc)" : "Enter full screen"), enabled);
@@ -1118,6 +1133,7 @@ function loadDocument(text) {
   input.setSelectionRange(0, 0);
   input.scrollTop = 0;
   update({ loadedDocument: true });
+  return tree !== null;
 }
 
 function openEditor() {
@@ -1276,7 +1292,7 @@ $("source-toggle").addEventListener("click", () => {
   const hidden = workspaceFullscreen ? fullscreenSourceHidden : sourceHidden;
   setSourceHidden(!hidden, hidden);
 });
-fullscreenToggle.addEventListener("click", () => setWorkspaceFullscreen(!workspaceFullscreen));
+fullscreenToggle?.addEventListener("click", () => setWorkspaceFullscreen(!workspaceFullscreen));
 
 function applySearch() {
   updateSearchControl();
@@ -1387,6 +1403,23 @@ function changePreviewMode(mode) {
   previewFade.change(() => applyPreviewMode(mode), { animate: Boolean(tree), replace: (mode === "graphic") !== graphic });
 }
 modes.addEventListener("change", event => changePreviewMode(event.target.value));
+
+function setKeyOrder(order) {
+  keyOrder = order;
+  keySort.dataset.order = order;
+  keySort.setAttribute("aria-pressed", String(order !== "source"));
+  const label = {
+    source: "Sort keys from A to Z",
+    asc: "Keys sorted A to Z. Sort from Z to A",
+    desc: "Keys sorted Z to A. Restore source order",
+  };
+  setButtonLabel(keySort, t(label[order]));
+}
+
+keySort.addEventListener("click", () => {
+  setKeyOrder({ source: "asc", asc: "desc", desc: "source" }[keyOrder]);
+  render();
+});
 
 async function copyPreview(button, text, message) {
   try {
@@ -1522,7 +1555,7 @@ window.addEventListener("blur", cancelDepthPress);
 preview.addEventListener("click", event => {
   const copy = event.target.closest("[data-copy-path]");
   if (!copy || !tree || copy.closest("[inert]")) return;
-  const text = formatCopyTarget(tree, copy.dataset.copyPath, config);
+  const text = formatCopyTarget(tree, copy.dataset.copyPath, config, keyOrder);
   if (text !== null) copyPreview(copy, text, "JSON copied.");
 });
 bindFoldActions(preview, (button, { fromAnotherLine }) => {
@@ -1591,7 +1624,7 @@ document.addEventListener("keydown", (event) => {
   if (!menu.hidden) {
     closeMenu();
     exportToggle.focus();
-  } else if (workspaceFullscreen) {
+  } else if (workspaceFullscreen && fullscreenToggle) {
     event.preventDefault();
     setWorkspaceFullscreen(false);
     fullscreenToggle.focus({ preventScroll: true });
@@ -1772,32 +1805,31 @@ $("palette-editor").addEventListener("keydown", (event) => {
   event.preventDefault();
   if (slot >= 0 && slot <= config.palette.length) commitPaletteMove(from, slot);
 });
-$("palette-editor").addEventListener("click", (event) => {
+function setPaletteColor(index, color) {
+  config.palette[index] = color;
+  const editor = $("palette-editor");
+  editor.querySelector(`[data-palette-color="${index}"]`).style.setProperty("--swatch-color", color);
+  const hex = editor.querySelector(`[data-palette-hex="${index}"]`);
+  hex.value = color;
+  hex.removeAttribute("aria-invalid");
+  fieldError("palette-error");
+  settingsChanged({ palette: true });
+}
+
+function openPalettePicker(event) {
   const picker = event.target.closest("[data-palette-color]");
-  const index = picker?.dataset.paletteColor;
-  if (index === undefined) return;
+  if (!picker) return;
+  const index = Number(picker.dataset.paletteColor);
   closeHelp();
-  colorPicker.open(picker, config.palette[Number(index)], (color) => {
-    config.palette[Number(index)] = color;
-    picker.style.setProperty("--swatch-color", color);
-    const hex = $("palette-editor").querySelector(`[data-palette-hex="${index}"]`);
-    hex.value = color;
-    hex.removeAttribute("aria-invalid");
-    fieldError("palette-error");
-    settingsChanged({ palette: true });
-  });
-});
+  colorPicker.open(picker, config.palette[index], (color) => setPaletteColor(index, color));
+}
+$("palette-preview").addEventListener("click", openPalettePicker);
+$("palette-editor").addEventListener("click", openPalettePicker);
 $("palette-editor").addEventListener("change", (event) => {
   const index = event.target.dataset.paletteHex;
   if (index === undefined) return;
   try {
-    const color = normalizeHex(event.target.value);
-    config.palette[Number(index)] = color;
-    event.target.value = color;
-    event.target.removeAttribute("aria-invalid");
-    $("palette-editor").querySelector(`[data-palette-color="${index}"]`).style.setProperty("--swatch-color", color);
-    fieldError("palette-error");
-    settingsChanged({ palette: true });
+    setPaletteColor(Number(index), normalizeHex(event.target.value));
   } catch (error) {
     event.target.setAttribute("aria-invalid", "true");
     fieldError("palette-error", error.message);
@@ -1881,7 +1913,7 @@ function loadConfiguration(value) {
 }
 $("link-fullscreen").addEventListener("change", () => {
   updateConfigLink();
-  if (!tourSnapshot) configStorage.write(configStorage.read()?.config ?? freshConfig(), $("link-fullscreen").checked);
+  if (!tourSnapshot && configStorage) configStorage.write(configStorage.read()?.config ?? freshConfig(), $("link-fullscreen").checked);
 });
 let copyFeedbackTimer;
 function showCopyFeedback(copied) {
@@ -1909,9 +1941,9 @@ $("reset-settings").addEventListener("click", () => {
   notify("Settings reset.");
 });
 
-function openConfigLink() {
+function openConfiguration(linked) {
+  finishTour();
   previewFade.cancel();
-  const linked = resolveConfigLink(new URL(location.href), configStorage);
   graphic = linked.graphic;
   $("link-fullscreen").checked = linked.linkFullscreen;
   activeSettingsCode = encodeConfig(linked.config);
@@ -2618,6 +2650,7 @@ function prepareTourStep(step) {
   updateSearchControl();
   emptySource = step === "welcome";
   tree = emptySource ? null : tourSnapshot.example;
+  setKeyOrder("source");
   fullModel = model = null;
   renderPreviewLines();
   const hidden = emptySource || step === "workspace" && !reducedMotion.matches;
@@ -2685,6 +2718,7 @@ function finishTour() {
   ({ config, graphic, maxLevel, collapsed, tree, emptySource,
     previousQuery, searchFolds, searchDepth, searchMatches, searchIndex } = snapshot);
   lineSearch.value = snapshot.query;
+  setKeyOrder(snapshot.keyOrder);
   updateSearchControl();
   renderSettings();
   applySourcePanelVisibility(sourceHidden);
@@ -2724,6 +2758,7 @@ function startTour() {
   updateSize(example);
   tourSnapshot = {
     example: parseJson(example),
+    keyOrder,
     config, graphic, maxLevel, collapsed, tree, emptySource,
     previousQuery, searchFolds, searchDepth, searchMatches, searchIndex,
     query: lineSearch.value,
@@ -2778,8 +2813,8 @@ tourDialog.addEventListener("cancel", (event) => {
   finishTour();
 });
 
-setupContact();
-setupLanguage(() => {
+function refreshLanguage() {
+  setKeyOrder(keyOrder);
   $("toast").hidden = true;
   showCopyFeedback(false);
   renderSettings();
@@ -2792,10 +2827,21 @@ setupLanguage(() => {
     if (!$("error-message").hidden) update();
     else if (!emptySource) setStatus("Formatting…");
   }
-});
-update();
-openConfigLink();
-window.addEventListener("hashchange", () => {
-  finishTour();
-  openConfigLink();
-});
+}
+
+// Each page hosts one viewer. Only the site supplies persistent settings.
+export function startViewer(options) {
+  siteUrl = options.siteUrl;
+  configStorage = options.storage;
+  setupLanguage(refreshLanguage);
+  update();
+  return {
+    openConfiguration,
+    loadDocument,
+    setTheme(value) { themeMode = value; applyTheme(); },
+    watchPalette(callback) {
+      onPaletteChange = callback;
+      return [...config.palette];
+    },
+  };
+}

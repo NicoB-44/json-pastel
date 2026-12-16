@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { viewerAssets } from "./viewer-assets.mjs";
 import http from "node:http";
 import { once } from "node:events";
 import { createPreviewServer, startPreview } from "./server.mjs";
@@ -30,7 +31,7 @@ test("the launcher skips an unrelated server without following its redirects", a
   t.after(() => server?.close());
   assert.notEqual(Number(new URL(url).port), port);
   assert.equal(followed, false);
-  const response = await fetch(new URL("app.mjs", url), { method: "HEAD" });
+  const response = await fetch(new URL("site.mjs", url), { method: "HEAD" });
   assert.equal(response.status, 200);
 });
 
@@ -53,7 +54,7 @@ test("the preview server serves only public assets and survives malformed reques
     req.end();
   });
   try {
-    for (const asset of ["/", "/about.html", "/about.mjs", "/language.mjs", "/example.mjs", "/example.fr.mjs", "/file-input.mjs", "/png-export.mjs", "/surfaces.mjs", "/fold-motion.mjs", "/color-picker.mjs", "/breadcrumb.mjs", "/accent.mjs", "/LICENSE"]) {
+    for (const asset of ["/", "/about.html", "/about.mjs", ...viewerAssets.map(file => "/" + file), "/LICENSE"]) {
       assert.equal((await request(asset)).status, 200, asset);
     }
     const analytics = await request("/analytics.mjs");
@@ -70,10 +71,13 @@ test("the preview server serves only public assets and survives malformed reques
       assert.ok(headers["content-type"].startsWith(type));
     }
     assert.equal((await request("/build-seo.mjs")).status, 404);
+    for (const file of ["/viewer/app.test.mjs", "/viewer/engine.test.mjs", "/firefox/extension/manifest.json"]) {
+      assert.equal((await request(file)).status, 404);
+    }
     assert.equal(analytics.status, 200);
     assert.match(analytics.headers["content-type"], /text\/javascript/);
-    assert.match((await request("/graphic.css")).headers["content-type"], /text\/css/);
-    for (const asset of ["/graphic.mjs", "/graphic-export.mjs", "/scrollbars.mjs", "/contact.mjs"]) {
+    assert.match((await request("/viewer/graphic.css")).headers["content-type"], /text\/css/);
+    for (const asset of ["/viewer/graphic.mjs", "/contact.mjs"]) {
       const module = await request(asset);
       assert.equal(module.status, 200, asset);
       assert.match(module.headers["content-type"], /text\/javascript/);

@@ -31,6 +31,6 @@ jobs:
           package-manager-cache: false
       - name: Check module syntax
         run: |
-          for file in *.mjs; do node --check "$file"; done
+          for file in *.mjs viewer/*.mjs firefox/*.mjs firefox/tests/*.mjs firefox/extension/*.{js,mjs}; do node --check "$file"; done
       - name: Run tests
         run: node --test

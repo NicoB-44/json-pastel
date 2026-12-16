@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr" data-theme="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paramètres · JSON Pastel</title><link rel="icon" href="icon-active.svg"><link rel="stylesheet" href="controls.css"><link rel="stylesheet" href="options.css">
+</head><body>
+<main>
+<header><img src="icon-active.svg" width="48" height="48" alt=""> JSON Pastel <small>Extension Firefox</small></header>
+<h1>Paramètres</h1>
+<fieldset id="theme-settings" disabled>
+  <legend id="theme-label">Thème</legend>
+  <div class="choices" role="radiogroup" aria-labelledby="theme-label">
+    <label><input type="radio" name="theme" value="dark">
+      <span><svg viewBox="0 0 16 16"><path d="M14 9a6 6 0 0 1-7-7 6.1 6.1 0 1 0 7 7Z"/></svg>Sombre</span></label>
+    <label><input type="radio" name="theme" value="light">
+      <span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1v1m0 12v1M1 8h1m12 0h1M3 3l.8.8m8.4 8.4.8.8M3 13l.8-.8m8.4-8.4.8-.8"/></svg>Clair</span></label>
+    <label><input type="radio" name="theme" value="system">
+      <span><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="10" rx="2"/><path d="M8 12v2.5m-3 0h6"/></svg>Système</span></label>
+  </div>
+  <p id="theme-error" role="alert"></p>
+</fieldset>
+<h2>Détection automatique</h2>
+<p>Ouvrez une réponse d’API dans Firefox pour explorer son JSON en plein écran. La détection s’applique aux prochains documents ouverts dans un onglet.</p>
+<section>
+<h2 id="status" role="status">Vérification de l’accès…</h2>
+<p>Firefox demande l’accès en lecture et en modification à tous les sites HTTP et HTTPS pour que JSON Pastel puisse reconnaître le document avant le lecteur intégré.</p>
+<p>L’extension laisse les autres pages et les appels d’API en arrière-plan intacts. En texte brut, seuls les objets et tableaux JSON valides ouvrent le visualiseur.</p>
+<button type="button" disabled id="toggle">Activer la détection</button>
+<p id="feedback" role="alert"></p>
+</section>
+<h2>Reconnaître l’état de l’onglet</h2>
+<div class="icons">
+<div><img src="icon.svg" width="34" height="34" alt=""><span>Accolades seules<strong>Visualiseur fermé</strong></span></div>
+<div><img src="icon-active.svg" width="34" height="34" alt=""><span>Deux traits colorés<strong>Visualiseur ouvert</strong></span></div>
+</div>
+<p>Les deux traits reprennent la première et la dernière couleur de la palette de l’onglet. Quel que soit le thème, l’icône renforce leur saturation et atténue les teintes très lumineuses. La palette du document reste intacte.</p>
+<p>Cliquez sur l’icône ou utilisez <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>J</kbd> pour consulter les réglages. Vous pouvez retirer l’accès à tout moment. Les documents déjà affichés restent ouverts jusqu’à leur rechargement.</p>
+<h2>Confidentialité et usage</h2>
+<p>Les compteurs indiquent les JSON affichés avec succès pendant la session et depuis l’installation. Chaque ouverture compte une fois. Le mode, le thème et le total restent dans votre profil Firefox. Le prototype ne conserve ni les documents ni les adresses visitées.</p>
+</main><script type="module" src="options.js"></script></body></html>

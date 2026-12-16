@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { viewerAssets } from "./viewer-assets.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const host = "127.0.0.1";
@@ -18,26 +19,8 @@ const files = new Map([
   ["/robots.txt", ["robots.txt", "text/plain; charset=utf-8"]],
   ["/social.png", ["social.png", "image/png"]],
   ["/social.fr.png", ["social.fr.png", "image/png"]],
-  ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
-  ["/mode-icons.css", ["mode-icons.css", "text/css; charset=utf-8"]],
-  ["/graphic.css", ["graphic.css", "text/css; charset=utf-8"]],
-  ["/graphic-export.mjs", ["graphic-export.mjs", "text/javascript; charset=utf-8"]],
-  ["/app.mjs", ["app.mjs", "text/javascript; charset=utf-8"]],
-  ["/scrollbars.mjs", ["scrollbars.mjs", "text/javascript; charset=utf-8"]],
-  ["/graphic.mjs", ["graphic.mjs", "text/javascript; charset=utf-8"]],
-  ["/language.mjs", ["language.mjs", "text/javascript; charset=utf-8"]],
-  ["/engine.mjs", ["engine.mjs", "text/javascript; charset=utf-8"]],
-  ["/surfaces.mjs", ["surfaces.mjs", "text/javascript; charset=utf-8"]],
-  ["/fold-motion.mjs", ["fold-motion.mjs", "text/javascript; charset=utf-8"]],
-  ["/color-picker.mjs", ["color-picker.mjs", "text/javascript; charset=utf-8"]],
-  ["/breadcrumb.mjs", ["breadcrumb.mjs", "text/javascript; charset=utf-8"]],
-  ["/config.mjs", ["config.mjs", "text/javascript; charset=utf-8"]],
-  ["/config-storage.mjs", ["config-storage.mjs", "text/javascript; charset=utf-8"]],
-  ["/accent.mjs", ["accent.mjs", "text/javascript; charset=utf-8"]],
-  ["/example.fr.mjs", ["example.fr.mjs", "text/javascript; charset=utf-8"]],
-  ["/example.mjs", ["example.mjs", "text/javascript; charset=utf-8"]],
-  ["/file-input.mjs", ["file-input.mjs", "text/javascript; charset=utf-8"]],
-  ["/png-export.mjs", ["png-export.mjs", "text/javascript; charset=utf-8"]],
+  ["/site.mjs", ["site.mjs", "text/javascript; charset=utf-8"]],
+  ...viewerAssets.map(file => ["/" + file, [file, file.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8"]]),
   ["/about.html", ["about.html", "text/html; charset=utf-8"]],
   ["/about.mjs", ["about.mjs", "text/javascript; charset=utf-8"]],
   ["/contact.mjs", ["contact.mjs", "text/javascript; charset=utf-8"]],

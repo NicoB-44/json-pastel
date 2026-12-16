@@ -212,7 +212,16 @@ h1 > span:last-child { color: var(--muted); }
 .view-selector > :hover { background: var(--hover); color: var(--text); }
 .view-selector > :is([aria-selected="true"], label:has(:checked)) { background: var(--accent); color: var(--accent-text); }
 .view-selector > :is(:focus-visible, :has(:focus-visible)) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.preview-modes { --mode-surface: var(--source); }
+.preview-tools { display: flex; align-items: center; gap: 6px; flex: none; --mode-surface: var(--source); }
+#key-sort {
+  width: var(--toolbar-size); height: var(--toolbar-size); gap: 3px; padding: 0;
+  transition: background-color 140ms, color 140ms;
+}
+/* Center the visible shapes, including the letters' backing and excluding the SVG's empty edges. */
+#key-sort .sort-letters { margin-inline: 3px; }
+#key-sort svg { width: 9px; height: 18px; margin-inline: -1px; }
+#key-sort[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+#key-sort[aria-pressed="true"]:hover { background: var(--accent-hover); }
 .preview-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .depth-control { display: flex; align-items: center; gap: 1px; color: var(--muted); }
 .depth-control label { margin-right: 5px; cursor: text; }
@@ -564,7 +573,10 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
 .palette-mode label:has(:checked) { background: var(--accent); color: var(--accent-text); }
 .palette-mode label:has(:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .palette-preview { display: flex; height: 48px; margin: 14px 0; border: 1px solid var(--border); border-radius: var(--compact-radius); overflow: hidden; }
-.palette-preview i { flex: 1; }
+.palette-preview button { flex: 1; min-width: 0; padding: 0; border: 0; forced-color-adjust: none; }
+.palette-preview button:is(:focus-visible, [aria-expanded="true"]) {
+  outline: 2px solid white; outline-offset: -4px; box-shadow: inset 0 0 0 2px #0009;
+}
 .palette-editor { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .palette-item { display: flex; align-items: center; padding: 5px; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--compact-radius); }
 .palette-item:first-child { border-color: var(--accent-ui); }
@@ -1149,6 +1161,9 @@ html:has(.guided-tour[open]) { overflow: hidden; }
     grid-template-columns: minmax(0, 1fr) auto var(--touch-size);
     grid-template-areas: "toggle export full" "modes modes modes" "search search theme";
   }
+  .workspace-fullscreen #workspace .preview-panel > .panel-toolbar:not(:has(.fullscreen-toggle)) {
+    grid-template-areas: "toggle export export" "modes modes modes" "search search theme";
+  }
   .preview-actions { display: contents; }
   .header-search { grid-area: search; padding: 0; }
   .search-control { max-width: none; }
@@ -1156,7 +1171,7 @@ html:has(.guided-tour[open]) { overflow: hidden; }
   .depth-control { grid-area: modes; gap: 0; justify-self: end; }
   .depth-control button, .depth-control input { width: var(--touch-size); font-size: 15px; }
   .depth-control input { width: 35px; margin: 0 2px; }
-  .preview-modes { grid-area: modes; justify-self: start; }
+  .preview-tools { grid-area: modes; justify-self: start; }
   .view-selector > :is(button, label) { min-width: 40px; }
   /* The larger touch targets add 3 and 7 px of empty space on each side. */
   #copy-json { width: 36px; height: 36px; margin-right: -11px; }
@@ -1179,12 +1194,20 @@ html:has(.guided-tour[open]) { overflow: hidden; }
   .workspace-fullscreen .source-view, .workspace-fullscreen .source-panel > .settings-view { height: auto; flex: 1; }
   .workspace-fullscreen .source-view > .source-area { flex: 1; }
 }
-@media (max-width: 435px) {
+@media (max-width: 490px) {
   .preview-modes span { display: none; }
+}
+@media (max-width: 395px) {
+  .preview-panel > .panel-toolbar { padding-inline: 8px; }
+  .preview-actions .fullscreen-toggle { margin-right: -7px; }
+  .depth-control label svg { display: none; }
+  .depth-control label { margin-right: 0; }
 }
 @media (max-width: 350px) {
   .depth-control button { width: 36px; }
   .view-selector > :is(button, label) { min-width: 36px; }
+  .preview-tools { gap: 2px; }
+  #key-sort { width: 36px; }
 }
 /* Keep these insets independent of the animated preview width. */
 @media (min-width: 701px) and (max-width: 760px) {
@@ -1196,22 +1219,31 @@ html:has(.guided-tour[open]) { overflow: hidden; }
 }
 @media (min-width: 701px) {
   .preview-panel { container-type: inline-size; }
-  @container (max-width: 690px) {
+  @container (max-width: 750px) {
     .workspace-fullscreen .preview-modes span { display: none; }
   }
-  @container (max-width: 515px) {
+  @container (max-width: 580px) {
     .preview-modes span { display: none; }
   }
-  @container (max-width: 425px) {
+  @container (max-width: 465px) {
     .header-search { padding-inline: 6px; }
     .search-control input { padding-inline: 5px; }
   }
-  @container (max-width: 540px) {
+  @container (max-width: 414px) {
+    body:not(.workspace-fullscreen) .preview-panel > .panel-toolbar {
+      flex-wrap: wrap; height: auto; padding-block: 8px; row-gap: 6px;
+    }
+    body:not(.workspace-fullscreen) .header-search { order: 1; flex-basis: 100%; padding: 0; }
+    body:not(.workspace-fullscreen) .search-control { max-width: none; }
+  }
+  @container (max-width: 578px) {
     .workspace-fullscreen .preview-actions { display: contents; }
     .workspace-fullscreen .preview-panel > .panel-toolbar { flex-wrap: wrap; height: auto; padding-block: 12px; row-gap: 6px; }
+    .workspace-fullscreen #theme-toggle { margin-left: auto; }
     .workspace-fullscreen .export-control { margin-inline: 5px; }
-    .workspace-fullscreen .header-search { flex-basis: calc(100% - 160px); padding-inline: 8px 0; }
-    .workspace-fullscreen .depth-control { margin-right: auto; }
+    .workspace-fullscreen .header-search { order: 1; flex-basis: calc(100% - 130px); padding-inline: 0 8px; }
+    .workspace-fullscreen .search-control { max-width: none; }
+    .workspace-fullscreen .depth-control { order: 2; }
   }
 }
 @media (forced-colors: active) {

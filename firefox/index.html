@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON Pastel · Tests Firefox 0.5.2</title><link rel="icon" href="/icon-active.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111922;color:#ecf1f8;font:16px/1.5 system-ui,sans-serif;color-scheme:dark}
+main{width:min(1120px,94%);margin:0 auto 60px}header,.row,.tag,header span,.legend,.legend span{display:flex;align-items:center}
+header{height:74px;gap:12px;border-bottom:1px solid #30404e;font-weight:650}header span{margin-left:auto;color:#a6e2d4;font:13px monospace}
+h1{font-size:clamp(28px,4vw,36px);margin:22px 0 12px;letter-spacing:-.04em}
+h2{font-size:18px;margin:0 0 6px}p{margin:0;color:#c1cfdf;font-size:15px}strong{color:#eef5ff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+article{border-radius:16px;background:#1c2a38;padding:17px 20px}article:nth-child(2){background:#1b3036}
+article h2{color:#b8d5ff}article:nth-child(2) h2{color:#a7ead8}article strong{white-space:nowrap}
+kbd{font:13px monospace;background:#101b28;padding:3px 6px;border-radius:4px;color:#d9e7ff}
+.legend{gap:16px;flex-wrap:wrap;font-size:14px;margin:16px 0;color:#c1cfdf}
+.legend span{gap:8px}.legend img{width:26px;height:26px}
+.row{margin:23px 0 14px;justify-content:space-between;flex-wrap:wrap;gap:10px}.row h2{margin:0}
+nav{display:flex;gap:6px;flex-wrap:wrap}button{font:600 13px system-ui;color:#c6d6ee;background:#1d2b3b;border:0;border-radius:7px;cursor:pointer;padding:7px 12px}
+button[aria-pressed=true]{background:#c9dfff;color:#152233}
+table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}
+th{padding:10px;background:#1c2938;color:#b8cce4;font-size:13px;position:sticky;top:0;z-index:1}
+td{padding:13px 10px;border-bottom:1px solid #31404f;overflow-wrap:anywhere}td:first-child{width:20%}td:nth-child(2){width:28%;color:#c6d0dc}
+td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{position:relative}tbody tr:hover,tbody tr:focus-within{background:#203243}
+a{font:600 14px monospace;color:#abcdfb;text-decoration:none}
+a:after{content:'';position:absolute;inset:0}a:focus-visible,button:focus-visible{outline:2px solid #92ddce;outline-offset:3px}
+code{display:block;color:#9eb0c8;font-size:12px;margin-top:3px}
+b{font-size:12px;display:inline-block;color:#a6eddc;background:#1b3938;padding:2px 6px;border-radius:5px;margin-right:6px}
+[data-mode=ignore] b{color:#cdd9e7;background:#2c3747}[data-mode=error] b{color:#ffcca7;background:#48332f}
+footer{color:#adc0d3;font-size:14px;margin-top:22px}
+@media(max-width:740px){thead{display:none}table,tbody{display:block}tr:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:6px;padding:12px 0;border-top:1px solid #334455}td{display:block;padding:0;border:0}td:first-child,td:nth-child(2){width:auto}td:nth-child(2),td:nth-child(3){grid-column:1/-1}td:last-child{grid-row:1;grid-column:2}td:last-child:after{content:' req.'}header span{font-size:11px}}
+</style></head>
+<body><main>
+<header><img src="/icon-active.svg" width="38" height="38" alt=""> JSON Pastel <span>Firefox · Test local 0.5.2</span></header>
+<h1>Tester la détection automatique</h1>
+<div class="grid">
+<article><h2>1 &nbsp; Activer sur tous les sites</h2><p>Clique sur l’icône ou utilise <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>J</kbd> pour ouvrir les réglages. Active <strong>Détection automatique</strong> et accepte la demande de Firefox. L’ouverture des réglages ne déclenche aucune analyse.</p></article>
+<article><h2>2 &nbsp; Comparer les résultats</h2><p>Clique sur une ligne pour ouvrir le cas dans un nouvel onglet. Compare <strong>/nombre</strong> et <strong>/nombre-json</strong>. Tous deux renvoient 42, seul le second est déclaré JSON.</p></article>
+</div>
+<div class="legend"><span><img src="/icon.svg" alt="">Visualiseur fermé</span><span><img src="/icon-active.svg" alt="">Visualiseur ouvert · les deux traits suivent les couleurs de la palette de l’onglet</span></div>
+<div class="row"><h2 id="count" aria-live="polite">Scénarios</h2>
+<nav aria-label="Filtrer par résultat attendu"><button data-mode="all" aria-pressed="true">Tous</button><button data-mode="view">JSON Pastel</button><button data-mode="ignore">Firefox</button><button data-mode="error">Diagnostic</button></nav>
+</div>
+<table><thead><tr><th>Page et type de réponse</th><th>Cas testé</th><th>Résultat attendu</th><th>Requêtes</th></tr></thead><tbody id="links"></tbody></table>
+<footer>Après activation, chaque ouverture ajoute une requête. Si tu actives la détection depuis un document déjà affiché par le lecteur JSON de Firefox, celui-ci se recharge une fois. Les compteurs de cette page mesurent les requêtes locales, pas la réussite des tests.</footer>
+</main>
+<script type="module">
+import {cases} from './cases.mjs';
+const list = document.querySelector('#links');
+const names = {view:'JSON Pastel',ignore:'Firefox',error:'Diagnostic'};
+for (const [path,type,label,mode,expected] of cases) {
+  const row = list.insertRow();
+  row.dataset.mode = mode;
+  const a = document.createElement('a');
+  a.href = '/'+path; a.target='_blank'; a.rel='noopener';
+  if (path === 'autre-site') a.hostname = 'localhost';
+  a.textContent = '/'+path+' ↗';
+  const mime = document.createElement('code');
+  mime.textContent = type;
+  row.insertCell().append(a,mime);
+  row.insertCell().textContent = label;
+  const badge = document.createElement('b');
+  badge.textContent = names[mode];
+  row.insertCell().append(badge,expected);
+  row.insertCell().textContent = '0';
+}
+function filter(mode) {
+  for (const row of list.rows) row.hidden = mode !== 'all' && row.dataset.mode !== mode;
+  for (const btn of document.querySelectorAll('nav button')) btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode));
+  document.getElementById('count').textContent = list.querySelectorAll('tr:not([hidden])').length+' cas de test';
+}
+for (const btn of document.querySelectorAll('nav button')) btn.onclick=()=>filter(btn.dataset.mode);
+filter('all');
+async function refresh(){
+  const stats = await (await fetch('/stats')).json();
+  for (const row of list.rows) row.cells[3].textContent = stats[row.querySelector('a').pathname] || 0;
+}
+window.addEventListener('focus',refresh);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+refresh();
+</script></body></html>

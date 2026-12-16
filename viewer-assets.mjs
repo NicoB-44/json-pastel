@@ -1,0 +1,23 @@
+// Browser assets served by the site and packaged unchanged for Firefox.
+export const viewerAssets = [
+  "viewer/accent.mjs",
+  "viewer/app.mjs",
+  "viewer/breadcrumb.mjs",
+  "viewer/color-picker.mjs",
+  "viewer/config-storage.mjs",
+  "viewer/config.mjs",
+  "viewer/engine.mjs",
+  "viewer/example.fr.mjs",
+  "viewer/example.mjs",
+  "viewer/file-input.mjs",
+  "viewer/fold-motion.mjs",
+  "viewer/graphic-export.mjs",
+  "viewer/graphic.css",
+  "viewer/graphic.mjs",
+  "viewer/language.mjs",
+  "viewer/mode-icons.css",
+  "viewer/png-export.mjs",
+  "viewer/scrollbars.mjs",
+  "viewer/styles.css",
+  "viewer/surfaces.mjs",
+];

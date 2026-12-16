@@ -25,11 +25,13 @@
     <meta name="twitter:card" content="summary_large_image">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"JSON Pastel","applicationCategory":"DeveloperApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":0,"priceCurrency":"EUR"},"url":"https://jsonpastel.net/","inLanguage":"en","description":"Pretty-print JSON and explore color-coded branches in a free JSON viewer. Search nested values and export as PNG, HTML or JSON. Your data stays in your browser.","image":"https://jsonpastel.net/social.png"}</script>
     <!-- /SEO -->
+    <!-- viewer:styles -->
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23CFE6FF'/%3E%3Ctext x='5' y='28' font-size='25' font-family='monospace' fill='%23253042'%3E%7B%7D%3C/text%3E%3C/svg%3E">
-    <link rel="stylesheet" href="./graphic.css" id="graphic-styles">
-    <link rel="stylesheet" href="./styles.css">
-    <link rel="stylesheet" href="./mode-icons.css">
-    <script type="module" src="./app.mjs"></script>
+    <link rel="stylesheet" href="./viewer/graphic.css" id="graphic-styles">
+    <link rel="stylesheet" href="./viewer/styles.css">
+    <link rel="stylesheet" href="./viewer/mode-icons.css">
+    <!-- /viewer:styles -->
+    <script type="module" src="./site.mjs"></script>
     <script type="module" src="./analytics.mjs"></script>
   </head>
   <body>
@@ -48,11 +50,13 @@
               <svg id="theme-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
             </button>
           </div>
+          <!-- site-only -->
           <button id="workspace-fullscreen" class="button fullscreen-toggle" type="button" title="Enter full screen" aria-label="Enter full screen" aria-pressed="false" aria-controls="workspace">
             <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 2.5h-4v4m9-4h4v4m-13 5v4h4m5 0h4v-4"/></svg>
             <svg hidden viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5h4v-4m5 0v4h4m-9 9v-4h-4m13 0h-4v4"/></svg>
             <span>Full screen</span>
           </button>
+          <!-- /site-only -->
           <div class="export-control">
             <button id="export-toggle" class="button primary" type="button" aria-expanded="false" aria-controls="export-menu" aria-label="Export" title="Export">
               <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 2.5v9m-3-3 3 3 3-3M3.5 12.5v3h11v-3"/></svg>
@@ -325,24 +329,31 @@
                 <svg hidden viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="2.5" width="15" height="13" rx="1.5"/><path d="M6.5 2.5v13"/></svg>
                 <span class="edit-source-label">Open side panel</span>
               </button>
-              <div class="view-selector preview-modes" role="radiogroup" aria-label="Preview mode">
-                <label title="Graphic">
-                  <input type="radio" name="preview-mode" value="graphic" aria-label="Graphic" checked>
-                  <i class="mode-icon mode-graphic" aria-hidden="true"></i>
-                  <span>Graphic</span>
-                </label>
-                <label title="Colored">
-                  <input type="radio" name="preview-mode" value="colored" aria-label="Colored">
-                  <i class="mode-icon mode-colored" aria-hidden="true"></i>
-                  <span>Colored</span>
-                </label>
-                <label title="Raw">
-                  <input type="radio" name="preview-mode" value="raw" aria-label="Raw">
-                  <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" aria-hidden="true">
-                    <path d="M5.5 1.5q-2 0-2 2V5q0 2-2 2 2 0 2 2v1.5q0 2 2 2M8.5 1.5q2 0 2 2V5q0 2 2 2-2 0-2 2v1.5q0 2-2 2"/>
-                  </svg>
-                  <span>Raw</span>
-                </label>
+              <div class="preview-tools">
+                <div class="view-selector preview-modes" role="radiogroup" aria-label="Preview mode">
+                  <label title="Graphic">
+                    <input type="radio" name="preview-mode" value="graphic" aria-label="Graphic" checked>
+                    <i class="mode-icon mode-graphic" aria-hidden="true"></i>
+                    <span>Graphic</span>
+                  </label>
+                  <label title="Colored">
+                    <input type="radio" name="preview-mode" value="colored" aria-label="Colored">
+                    <i class="mode-icon mode-colored" aria-hidden="true"></i>
+                    <span>Colored</span>
+                  </label>
+                  <label title="Raw">
+                    <input type="radio" name="preview-mode" value="raw" aria-label="Raw">
+                    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" aria-hidden="true">
+                      <path d="M5.5 1.5q-2 0-2 2V5q0 2-2 2 2 0 2 2v1.5q0 2 2 2M8.5 1.5q2 0 2 2V5q0 2 2 2-2 0-2 2v1.5q0 2-2 2"/>
+                    </svg>
+                    <span>Raw</span>
+                  </label>
+                </div>
+                <button id="key-sort" type="button" class="icon-button small" aria-controls="preview" aria-pressed="false" data-order="source" disabled
+                  title="Sort keys from A to Z" aria-label="Sort keys from A to Z">
+                  <i class="mode-icon sort-letters" aria-hidden="true"></i>
+                  <svg viewBox="0 0 9 18" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2.5v13m-3-3 3 3 3-3"/></svg>
+                </button>
               </div>
               <div class="header-search">
                 <div class="search-control">
@@ -472,7 +483,7 @@
         </div>
         <div class="tour-step" data-tour-step="modes" data-chapter="Discovery" hidden>
           <h2 id="tour-title-3" tabindex="-1">Three ways to read JSON</h2>
-          <p id="tour-copy-3">Graphic puts values beside their keys. Colored adds shaded backgrounds to formatted JSON. Raw keeps just the syntax colors.</p>
+          <p id="tour-copy-3">Graphic pairs keys and values. Colored adds backgrounds. Raw keeps syntax colors. Use A-Z to sort keys in each object, reverse the order or restore the original.</p>
         </div>
         <div class="tour-step" data-tour-step="blocks" data-chapter="Discovery" hidden>
           <h2 id="tour-title-4" tabindex="-1">Explore the blocks</h2>

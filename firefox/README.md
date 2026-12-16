@@ -1,0 +1,57 @@
+# JSON Pastel Extension · prototype Firefox 0.5.2
+
+## Essai en deux minutes
+
+Double-cliquer sur [test-firefox.cmd](../test-firefox.cmd) à la racine du dépôt. Le lanceur assemble l’extension puis ouvre un Firefox de test avec un profil temporaire neuf et une page de 26 scénarios. Chaque ligne précise la réponse HTTP, le cas testé, le résultat attendu et le nombre de requêtes reçues.
+
+1. Ouvrir **/texte** avant de donner l’accès. Cliquer sur l’icône ou utiliser **Alt + Maj + J** ouvre uniquement les réglages. Le document reste en texte brut.
+2. Sur la page de tests, activer **Détection automatique** dans la popup. Elle se ferme pour laisser la demande de Firefox visible. Un refus laisse le document intact. Un accord couvre tous les sites HTTP et HTTPS.
+3. Comparer **/nombre** et **/nombre-json**. Les deux renvoient 42. Seul le second, déclaré JSON, ouvre le visualiseur. Vérifier également **/objet-vide** et **/tableau-vide**. Les deux structures suffisent en texte brut.
+4. Essayer **/exploration**. La vue graphique s’ouvre en plein écran, panneau fermé. Chercher **Aurore**, replier une branche, parcourir les modes Coloré et Brut puis ouvrir les paramètres du rendu en haut à gauche.
+5. Passer d’un onglet à l’autre. Les accolades seules indiquent que le visualiseur est fermé. Les deux traits colorés entre les accolades indiquent qu’il est ouvert, y compris sur une erreur. Dans les paramètres du rendu, appliquer `#FF0000, #00FF00, #0000FF`. Le dégradé passe du rouge en haut à gauche au bleu en bas à droite. Avec une seule couleur, il devient uni. La palette reste propre à cet onglet.
+6. Dans la popup, choisir **Coloré** et cliquer sur la lune à gauche de la roue dentée. L’onglet actif garde sa vue graphique et passe en clair sans nouvelle requête. Ouvrir **/texte** dans un autre onglet pour retrouver la vue colorée en clair. L’icône du thème alterne entre **Sombre**, **Clair** et **Système**, comme sur le site. Les trois choix sont aussi disponibles directement dans les paramètres de l’extension. Les autres onglets déjà ouverts gardent leurs propres réglages.
+7. Utiliser la roue dentée de la popup ou **about:addons** pour retirer l’accès. Les vues existantes restent ouvertes. Recharger **/exploration** pour retrouver le lecteur Firefox. Fermer le Firefox de test pour terminer.
+
+Les deux traits de l’icône reprennent les teintes de la première et de la dernière couleur de la palette. La saturation HSL passe à 100 % et la luminosité à 35 % en clair ou à 65 % en sombre. Les gris restent neutres. L’icône de la barre d’outils suit le thème de Firefox. Les icônes de la popup et du visualiseur suivent le thème de JSON Pastel. Les couleurs du document et des exports restent inchangées.
+
+Dans la popup, la première couleur règle l’accent et toutes les couleurs participent au fond radial. Modifier uniquement une couleur intermédiaire change le fond et préserve le dégradé des icônes. Les modes Graphique et Coloré sélectionnés utilisent le fond du sélecteur à 85 % d’opacité derrière le pictogramme. Le même fond apparaît derrière les lettres du tri actif. Sur un onglet sans visualiseur, la popup reprend le nuancier par défaut.
+
+### Premier lancement et autorisations
+
+Une installation permanente ouvre la page de paramètres pour expliquer l’accès et proposer l’activation. Les installations temporaires du lanceur ouvrent directement le banc d’essai. L’accès facultatif se demande en cliquant sur le bouton d’activation dans les paramètres ou sur l’interrupteur de la popup. L’extension ne propose aucune action d’analyse à la demande.
+
+Lors de l’activation depuis la popup, si le lecteur Firefox protège le JSON déjà ouvert, l’extension recharge une fois l’onglet. Cette opération répète la requête HTTP. Sur une API réelle, privilégier l’activation avant de charger le document. Une fois la détection activée, chaque ouverture d’un cas de test entraîne une seule requête.
+
+## Ce que l’extension peut lire et modifier
+
+Le mode automatique demande une autorisation étendue pour reconnaître les documents avant le lecteur natif de Firefox, quelle que soit leur adresse. Les pages protégées par Firefox restent soumises à ses restrictions. Le prototype examine les en-têtes des navigations principales HTTP et HTTPS. Il laisse les appels fetch et XHR des pages intacts.
+
+| Type annoncé | Traitement automatique |
+|---|---|
+| application/json ou application/*+json | Présentation du contenu en texte UTF-8 avant le lecteur Firefox. Affichage du résultat de la validation, y compris les erreurs et les valeurs simples. |
+| text/plain | Visualiseur uniquement si le document complet est un objet ou un tableau JSON valide. |
+| Autres | Affichage inchangé. |
+
+La détection utilise JSON.parse, puis le texte original est transmis au visualiseur embarqué par la messagerie interne de Firefox, sans nouvelle requête. Le contenu n’est pas placé dans l’URL. Le mode d’ouverture et le thème choisis dans la popup sont conservés dans le profil. Les réglages du panneau latéral restent propres à la vue en cours. Les liens de configuration renvoient vers le site officiel avec les seuls paramètres visuels.
+
+Le moteur embarqué reprend les limites du site (un million de caractères, 20 000 valeurs ou lignes, profondeur 100). En cas de dépassement, le panneau Source affiche le diagnostic. Au-delà de cinq millions de caractères, la détection elle-même est ignorée. Les fichiers locaux, les pièces jointes, le cache et les API authentifiées ne font pas partie des scénarios validés.
+
+## Mesure d’usage
+
+Les compteurs « JSON améliorés » enregistrent chaque ouverture réussie en vue Graphique, Coloré ou Brut. Les erreurs, les documents trop volumineux, les changements de paramètres et les ouvertures de la popup ne comptent pas. Une nouvelle ouverture du même document compte à nouveau. Aucun contenu, nom de fichier ou historique n’est associé à ces nombres.
+
+Le compteur de session utilise le stockage de session de Firefox. Le total utilise le stockage local du profil et survit aux redémarrages de Firefox pour une installation permanente. **test-firefox.cmd** crée un profil temporaire neuf à chaque lancement. Il repart donc à zéro, préférences comprises. Le serveur du banc de test compte séparément les requêtes vers ses exemples locaux.
+
+La mesure d’audience de l’extension en production reste à raccorder. Le prototype n’envoie pas ses compteurs à un service externe. Le choix du service et le consentement au partage des statistiques sont distincts de l’autorisation d’accéder aux sites.
+
+## Développement
+
+Le site et Firefox utilisent les mêmes modules et styles dans [viewer/](../viewer/) et le même contenu HTML dans [index.html](../index.html). Les commentaires `viewer:styles` délimitent les styles partagés et `site-only` identifie le bouton de sortie du plein écran. Le script [build.mjs](build.mjs) assemble ces éléments avec une politique réseau locale et le point d’entrée [receiver.mjs](extension/receiver.mjs). Les scripts de contact et de mesure d’audience du site restent hors de l’extension.
+
+Depuis la racine, `node firefox/build.mjs` assemble le dossier autonome `dist/firefox/`. Les lanceurs le font à chaque démarrage. Modifier les sources dans `viewer/` et `firefox/extension/`. Ajouter chaque nouveau fichier partagé à [viewer-assets.mjs](../viewer-assets.mjs). Les fichiers générés dans `dist/` sont exclus de Git.
+
+- Windows, Firefox 140 ou plus récent et Node.js 20 ou plus récent. Essais réalisés avec Firefox 162 et Node.js 24. Aucun paquet à installer. Définir FIREFOX_EXE si Firefox est installé ailleurs.
+- Le serveur du banc de test écoute uniquement sur 127.0.0.1, sur un port libre. Le lanceur utilise Marionette dans un profil temporaire réservé aux essais. Éviter d’y ouvrir des comptes personnels. La fermeture normale de Firefox supprime le profil.
+- Pour charger le code modifié, redémarrer le lanceur ou relancer `node firefox/build.mjs`, utiliser le bouton Recharger du module dans about:debugging puis actualiser la page testée.
+- **test-firefox.cmd --check** lance les essais automatisés sans interface. Seul ce mode donne à Marionette accès à l’interface de Firefox pour tester l’icône, la popup et les permissions dans son propre profil. Avec OpenSSL fourni par Git pour Windows ou indiqué via OPENSSL_EXE, un essai HTTPS supplémentaire utilise un certificat éphémère accepté dans la seule session automatisée. Aucun certificat n’est installé.
+- Pour une installation temporaire manuelle, sélectionner **dist/firefox/manifest.json** dans about:debugging. Le profil de test est préférable pour isoler les permissions.

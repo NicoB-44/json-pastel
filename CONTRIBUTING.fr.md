@@ -24,14 +24,18 @@ Node.js 20 ou supérieur suffit ; aucun paquet n’est à installer. Les tests a
 
 | Fichier | Rôle |
 | --- | --- |
-| `index.html`, `styles.css`, `app.mjs` | Interface et interactions de l’éditeur |
-| `engine.mjs` | Validation JSON, arbre, couleurs et exports HTML |
-| `config.mjs` | Réglages, palettes et codes de configuration |
-| `example.mjs` | Document de démonstration fictif, à sept niveaux de profondeur |
-| `file-input.mjs` | Lecture bornée des fichiers et abandon des résultats périmés |
-| `png-export.mjs` | Rendu PNG à partir d’un modèle complet et d’un thème |
-| `engine.test.mjs`, `config.test.mjs` | Tests du moteur et de la configuration |
-| `file-input.test.mjs`, `server.test.mjs` | Limites et concurrence de lecture, routes et robustesse du serveur |
+| `site.mjs` | Démarrage du site, liens de configuration et préférences locales |
+| `viewer-assets.mjs` | Fichiers communs au serveur local et à la compilation Firefox. Ajouter ici chaque nouveau module ou style du visualiseur |
+| `firefox/extension/` | Détection, autorisations, popup et démarrage du visualiseur dans Firefox |
+| `firefox/build.mjs` | Assemblage local dans `dist/firefox/` avec `node firefox/build.mjs` |
+| `index.html`, `viewer/styles.css`, `viewer/app.mjs` | Interface et interactions de l’éditeur |
+| `viewer/engine.mjs` | Validation JSON, arbre, couleurs et exports HTML |
+| `viewer/config.mjs` | Réglages, palettes et codes de configuration |
+| `viewer/example.mjs` | Document de démonstration fictif, à sept niveaux de profondeur |
+| `viewer/file-input.mjs` | Lecture bornée des fichiers et abandon des résultats périmés |
+| `viewer/png-export.mjs` | Rendu PNG à partir d’un modèle complet et d’un thème |
+| `viewer/engine.test.mjs`, `viewer/config.test.mjs` | Tests du moteur et de la configuration |
+| `viewer/file-input.test.mjs`, `server.test.mjs` | Limites et concurrence de lecture, routes et robustesse du serveur |
 | `about.html`, `about.mjs` | Présentation du projet et lecture du thème sauvegardé |
 | `server.mjs` | Serveur statique local |
 

@@ -60,6 +60,8 @@ The **Saturation**, **Brightness** and **Transparency** checkboxes enable each a
 
 The default theme is dark. The header button cycles through dark, light, and system. **Graphic** places values beside keys or array indices. **Colored** displays indented JSON with hierarchical backgrounds. **Raw** keeps indentation and syntax highlighting on a neutral background. All three modes support folding.
 
+Use **A-Z** next to the mode selector to sort keys in every object, including objects inside arrays. Click again to reverse the order and a third time to restore the original order. Copies and exports follow the displayed order. The source text and array element order stay unchanged.
+
 ## Settings
 
 The left panel has two tabs: **Source** for the JSON and **Settings** for its appearance. Settings scroll independently while the preview stays visible. Switching tabs preserves their scroll positions and the preview width. The tabs remain accessible at the top; use the left/right arrows, Home or End to switch with the keyboard. On narrow screens the panel sits above the preview. Both tabs also work in full screen.
@@ -70,7 +72,7 @@ The fixed Settings footer keeps **Reset** on the left and a configuration-copy b
 
 ### Palette and intensity
 
-- Use the color pickers or HEX fields to edit individual colors. The **+** button adds a color. A palette can contain 1 to 24 colors.
+- Click a segment of the palette preview or its matching swatch to open the color picker. You can also edit the HEX fields directly. The **+** button adds a color. A palette can contain 1 to 24 colors.
 - Palette and syntax swatches open the same integrated color picker in both themes. Drag in the color area, adjust hue, or enter HEX/RGB values. Changes appear immediately; the left comparison swatch restores the initial color. **Done**, **Esc**, or clicking outside closes the picker and keeps the selected color. In the color area, arrow keys adjust saturation and value; hold **Shift** for larger steps.
 - The HEX list and its **Copy** and **Apply** icon buttons share one row. Hover over the field or buttons for help. Apply with the checkmark or **Enter**. Codes can be joined directly (`#abc#123456`) or separated by any characters outside `0–9`, `A–F` and `#`; lowercase and codes without `#` also work. Whole runs of three or six HEX digits are kept in order; incomplete or overlong fragments are ignored. If no valid color remains, or more than 24 are found, the active palette stays unchanged.
 - Drag a handle with the mouse or touch. A vertical line marks the insertion point across rows. On the keyboard, use the arrow keys on a handle, or **Home** and **End** to move it to an edge. A drop outside the palette or **Esc** cancels the drag. The preview and configuration link reflect the new order after the drop.

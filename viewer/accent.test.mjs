@@ -8,10 +8,11 @@ test("the first swatch drives accents, the endpoints drive icons, and the whole 
   const style = { setProperty: (name, value) => { vars[name] = value; } };
   applyInterfacePalette(style, colors);
   assert.equal(vars["--accent"], deriveAccent(colors[0]).fill);
-  assert.deepEqual(iconColors(colors), ["#e3608c", "#e8c55f"]);
+  assert.deepEqual(iconColors(colors, "light"), ["#b3003d", "#b38400"]);
+  assert.deepEqual(iconColors(colors, "dark"), ["#ff4d89", "#ffd14d"]);
   const icons = vars["--mode-gradient"];
   const page = vars["--palette-backdrop"];
-  assert.equal(icons, "linear-gradient(135deg, #e3608c, #e8c55f)");
+  assert.equal(icons, "linear-gradient(135deg, light-dark(#b3003d, #ff4d89), light-dark(#b38400, #ffd14d))");
   assert.deepEqual(page.match(/#[0-9A-F]{6}/g), [...colors].reverse());
   assert.match(page, /at 100% 100%/);
   assert.ok(page.endsWith("var(--page) 100%)"));
@@ -19,11 +20,26 @@ test("the first swatch drives accents, the endpoints drive icons, and the whole 
   assert.notEqual(vars["--palette-backdrop"], page);
   assert.equal(vars["--mode-gradient"], icons);
   assert.equal(vars["--accent"], deriveAccent(colors[0]).fill);
-  assert.deepEqual(iconColors([...colors].reverse()), iconColors(colors).reverse());
+  for (const theme of ["light", "dark"]) {
+    assert.deepEqual(iconColors([...colors].reverse(), theme), iconColors(colors, theme).reverse());
+  }
+});
+
+test("icons preserve the endpoint hues at full saturation and 35% or 65% HSL lightness", () => {
+  for (const [colors, light, dark] of [
+    [["#0049A4", "#00C191"], ["#004fb3", "#00b386"], ["#4d9cff", "#4dffd3"]],
+    [["#182055", "#580d6b"], ["#0017b3", "#8e00b3"], ["#4d64ff", "#db4dff"]],
+    [["#ff0000", "#0000ff"], ["#b30000", "#0000b3"], ["#ff4d4d", "#4d4dff"]],
+    [["#000000", "#FFFFFF"], ["#595959", "#595959"], ["#a6a6a6", "#a6a6a6"]],
+    [["#808080"], ["#595959", "#595959"], ["#a6a6a6", "#a6a6a6"]],
+  ]) {
+    assert.deepEqual(iconColors(colors, "light"), light);
+    assert.deepEqual(iconColors(colors, "dark"), dark);
+  }
 });
 
 test("the radial wash handles one swatch and the full 24-swatch range", () => {
-  const [first, last] = iconColors(["#123456"]);
+  const [first, last] = iconColors(["#123456"], "dark");
   assert.equal(first, last);
   for (const n of [1, 2, 5, 24]) {
     const palette = Array(n).fill("#123456");
