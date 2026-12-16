@@ -157,10 +157,13 @@ async function checkUI() {
     assert.equal(await displayed('#preview.graphic .graphic-root'),mode==='graphic');
     assert.equal(await displayed('#preview.hierarchy-off'),mode==='raw');
   }
+  const expandedText = await query("document.querySelector('#preview').textContent");
   await click('#depth-minus');
   await delay(350);
   assert.equal(await query("document.querySelector('#max-level').value"),'6');
+  assert.notEqual(await query("document.querySelector('#preview').textContent"),expandedText);
   await click('#depth-plus');
+  await until(() => query("document.querySelector('#preview').textContent").then(text => text === expandedText),'dernier niveau déplié');
   await click('#source-toggle');
   await delay(400);
   assert.equal(await query("document.querySelector('#source-panel').inert"),false);
@@ -335,6 +338,23 @@ async function checkAutomatic(path, label, type) {
     assert.equal(await js("return document.querySelector('#format-status').className"),failed?'invalid':'valid');
     assert.ok(await js("return document.body.classList.contains('workspace-fullscreen')"));
     if (!failed) assert.ok(await js("return !!document.querySelector('#preview.graphic .graphic-root')"));
+    if (path === 'api/mission') {
+      const levels = () => js("return ['#max-level','#depth-minus','#depth-plus'].map((s,i)=>i?document.querySelector(s).disabled:document.querySelector(s).value)");
+      const crew = () => js("return document.querySelector('#preview').textContent.includes('Hana')");
+      assert.deepEqual(await levels(),['2',false,true]);
+      assert.equal(await crew(),true);
+      await click('#depth-minus');
+      await until(async () => !await crew(),'niveau 1 sans le détail de l’équipe');
+      assert.deepEqual(await levels(),['1',true,false]);
+      assert.equal(await js("return document.querySelectorAll('#preview .fold-count').length"),2);
+      await click('#depth-plus');
+      await until(crew,'équipe dépliée au niveau 2');
+      assert.deepEqual(await levels(),['2',false,true]);
+    }
+    if (['nombre-json','objet-vide','tableau-vide'].includes(path)) {
+      assert.equal(await js("return document.querySelector('#max-level').value"),'1');
+      assert.ok(await js("return ['#max-level','#depth-minus','#depth-plus'].every(s=>document.querySelector(s).disabled)"));
+    }
     if (path === 'exploration') {
       assert.equal(await js("return document.documentElement.lang"),lang);
       await checkUI();

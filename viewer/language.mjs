@@ -363,7 +363,7 @@ export const french = {
   "Formatted JSON copied.": "JSON formaté copié.",
   "Could not copy: {message}": "Copie impossible : {message}",
   "Could not read the file: {message}": "Lecture du fichier impossible : {message}",
-  "Enter a whole number between 0 and {max}.": "Choisissez un niveau entier entre 0 et {max}.",
+  "Enter a whole number between 1 and {max}.": "Choisissez un niveau entier entre 1 et {max}.",
   "Using your system theme.": "Thème automatique : suit votre système.",
   "Dark theme.": "Thème sombre.",
   "Light theme.": "Thème clair.",

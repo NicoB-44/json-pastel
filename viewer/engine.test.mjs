@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { DEFAULT_CONFIG } from "./config.mjs";
 import { brandColors, faviconSvg } from "./brand.mjs";
 import { EXAMPLE_JSON as frenchExample } from "./example.fr.mjs";
-import { parseJson, formatTree, filterTreeLines, hasVisibleFoldOverrides, paletteAt, interpolateColor, hexToHsl, PALETTE, intensityAt, backgroundColor, SYNTAX, richHtml, MAX_DEPTH, MAX_LENGTH } from "./engine.mjs";
+import { parseJson, formatTree, filterTreeLines, expansionSteps, paletteAt, interpolateColor, hexToHsl, PALETTE, intensityAt, backgroundColor, SYNTAX, richHtml, MAX_DEPTH, MAX_LENGTH } from "./engine.mjs";
 
 test("format preserves huge numbers, duplicate keys, escaped strings and numeric lexemes", () => {
   const source = '{"id":900719925474099312345,"id":-0,"ratio":1.00e+10,"text":"<script> & \\" \\\\ \\u00e9","empty":{}}';
@@ -330,7 +330,7 @@ test("max level expands containers at the boundary and folds only deeper contain
   assert.equal(formatTree(tree, "dark", { maxLevel: tree.height }).text, formatTree(tree).text);
 });
 
-test("level zero keeps the root open, folds first-level blocks and retains simple values", () => {
+test("the first level keeps the root open, folds nested blocks and retains simple values", () => {
   const model = formatTree(parseJson('{"a":[{"x":1}],"value":true,"empty":[]}'), "dark", { maxLevel: 0 });
   assert.equal(model.text, '{\n  "a": [ … ],\n  "value": true,\n  "empty": []\n}');
   assert.equal(model.lines[0].container.expanded, true);
@@ -483,23 +483,53 @@ test("search folds preserve direct hits, depth overrides and the original docume
   }
 });
 
+test("every level reveals another layer, including the last one", () => {
+  const mission = '{"mission":"Éclipse","équipe":["Hana","Noé"],"coordonnées":{"x":12,"y":-5},"actif":true}';
+  for (const source of [mission, '[{"a":[{"b":true}]}]', '['.repeat(MAX_DEPTH) + '1' + ']'.repeat(MAX_DEPTH)]) {
+    const root = parseJson(source);
+    for (const graphic of [false, true]) {
+      let previous = "";
+      for (let level = 1; level <= root.height; level++) {
+        const view = formatTree(root, "dark", { graphic, maxLevel: level - 1 });
+        assert.notEqual(view.text, previous);
+        assert.deepEqual(expansionSteps(view, level, view.depth), {
+          minus: level === 1 ? null : level - 1,
+          plus: level === root.height ? null : level + 1,
+        });
+        previous = view.text;
+      }
+      assert.equal(previous, formatTree(root, "dark", { graphic }).text);
+    }
+  }
+});
+
+test("scalars, empty containers and flat documents have a single level", () => {
+  for (const source of ['42', 'null', '{}', '[]', '[1,2]', '{"a":[],"b":{},"c":1}']) {
+    const view = formatTree(parseJson(source));
+    assert.equal(view.depth, 1);
+    assert.deepEqual(expansionSteps(view, 1, view.depth), { minus: null, plus: null });
+  }
+});
+
 test("depth limits only offer a reset when it would change visible folds", () => {
   const tree = parseJson('{"wrapper":{"nav":{"child":[1]}}}');
   for (const graphic of [false, true]) {
     const full = formatTree(tree, "dark", { graphic });
-    for (const depth of [0, tree.height]) {
+    for (const level of [1, tree.height]) {
+      const depth = level - 1;
+      const reset = view => expansionSteps(view, level, tree.height)[level === 1 ? "minus" : "plus"];
       const collapsed = new Map();
       const view = () => formatTree(tree, "dark", { graphic, collapsed, maxLevel: depth });
       const folded = depth === 0;
       collapsed.set("0.0", !folded);
-      assert.equal(hasVisibleFoldOverrides(view(), depth), true);
+      assert.equal(reset(view()), level);
       collapsed.set("0.0", folded);
-      assert.equal(hasVisibleFoldOverrides(view(), depth), false);
+      assert.equal(reset(view()), null);
       const search = () => filterTreeLines(full.lines, "nav", { graphic, collapsed, maxLevel: depth });
       collapsed.set("0.0.0", !folded);
-      assert.equal(hasVisibleFoldOverrides(search(), depth), true);
+      assert.equal(reset(search()), level);
       collapsed.set("0.0.0", folded);
-      assert.equal(hasVisibleFoldOverrides(search(), depth), false);
+      assert.equal(reset(search()), null);
     }
   }
 });

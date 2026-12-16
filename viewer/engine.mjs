@@ -388,7 +388,7 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     lines,
     keyOrder,
     text: lines.map((line) => line.text).join("\n"),
-    depth: root.height,
+    depth: Math.max(1, root.height),
     fontSize: config.fontSize,
     lineHeight: config.lineHeight,
     roundedLines: config.roundedLines,
@@ -469,11 +469,21 @@ function foldedSearchLine(open, close) {
   };
 }
 
-// A manual toggle can restore the default state. Only visible differences
-// matter, and ancestors shown solely for search context are always open.
-export function hasVisibleFoldOverrides({ lines, foldable }, depth) {
-  return lines.some(({ container }) => container && (!foldable || foldable.has(container.path))
-    && container.expanded !== (container.depth <= depth));
+// A container at zero-based depth d opens at level d + 1. Only offer steps
+// that change visible branches, excluding ancestors kept for search context.
+export function expansionSteps({ lines, foldable }, level, maximum) {
+  let deepestOpen = 0;
+  let firstClosed = Infinity;
+  for (const { container } of lines) {
+    if (!container || (foldable && !foldable.has(container.path))) continue;
+    if (container.expanded) deepestOpen = Math.max(deepestOpen, container.depth);
+    else firstClosed = Math.min(firstClosed, container.depth);
+  }
+  // At a limit a manual override can still be reset by pressing the same button.
+  return {
+    minus: deepestOpen ? Math.min(deepestOpen, Math.max(1, level - 1)) : null,
+    plus: firstClosed < Infinity ? Math.max(firstClosed + 1, Math.min(maximum, level + 1)) : null,
+  };
 }
 
 export function filterTreeLines(lines, query, { graphic = false, collapsed, maxLevel = Infinity } = {}) {

@@ -123,7 +123,7 @@ The expand button in the preview header makes the editor fill the page. Use **Op
 
 Search is a case-insensitive literal match across the complete document, including collapsed branches. The results include their parent lines and delimiters for context. Clearing the search restores the previous view and folds.
 
-Enter a whole number under **Depth** or use **− / +**, from 0 to the document’s actual depth. The root is level 0. Nonempty containers at or below the selected level expand. Deeper containers appear as `{ … }` or `[ … ]`. Simple values and empty containers stay visible.
+Use **− / +** or enter a whole number under **Depth**. Level **1** shows the root properties or items. Each subsequent level expands one layer of nonempty objects and arrays. Deeper containers appear as `{ … }` or `[ … ]`. Simple values and empty containers stay visible without adding a step. When there is nothing to expand, the control stays at **1** and is disabled.
 
 By default, depth follows the document: new levels stay expanded as you type, including after incomplete JSON. Choosing a lower depth keeps that limit across edits, even if the document temporarily becomes shallower. Returning to the document’s maximum depth resumes automatic expansion.
 

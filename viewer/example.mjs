@@ -1,4 +1,4 @@
-// Fictional data with seven levels (the root is level zero).
+// Fictional data with seven expansion levels.
 // Kept as text so the example can also demonstrate exact numeric lexemes.
 export const EXAMPLE_JSON = `{
   "project": "Shade Observatory",

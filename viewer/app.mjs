@@ -3,7 +3,7 @@ import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
-import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, hasVisibleFoldOverrides, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
+import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, expansionSteps, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig } from "./config.mjs";
 import { configurationUrl } from "./config-storage.mjs";
 import { applyInterfacePalette } from "./accent.mjs";
@@ -54,7 +54,9 @@ let tree = null;
 const breadcrumb = createBreadcrumb(preview, $("json-breadcrumb"), () => tree, () => t("root"));
 let model = null;
 let fullModel = null;
+// UI levels start at 1. The formatter uses zero-based container depths.
 let maxLevel = null;
+let depthSteps = { minus: null, plus: null };
 let collapsed = new Map();
 let searchFolds = new Map();
 const searchRows = new Map();
@@ -111,13 +113,11 @@ function updateAvailability(view = null) {
   exportToggle.disabled = !available;
   $("copy-json").disabled = !available;
   menu.querySelectorAll("button").forEach((button) => { button.disabled = !available; });
-  maxLevelInput.disabled = !available;
-  const depth = maxLevelInput.valueAsNumber;
-  const atLimit = available && (depth === 0 || depth === tree.height);
-  const overrides = view?.foldable ? searchFolds : collapsed;
-  const canReset = atLimit && overrides.size > 0 && hasVisibleFoldOverrides(view, depth);
-  $("depth-minus").disabled = !available || (depth === 0 && !canReset);
-  $("depth-plus").disabled = !available || (depth === tree.height && !canReset);
+  depthSteps = available ? expansionSteps(view, maxLevelInput.valueAsNumber, fullModel.depth)
+    : { minus: null, plus: null };
+  $("depth-minus").disabled = depthSteps.minus === null;
+  $("depth-plus").disabled = depthSteps.plus === null;
+  maxLevelInput.disabled = depthSteps.minus === null && depthSteps.plus === null;
   if (!available) {
     cancelDepthPress();
     maxLevelInput.value = "";
@@ -230,12 +230,15 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
     searchDepth = null;
   }
   const depth = searching ? searchDepth : maxLevel;
-  if (!sample) maxLevelInput.value = String(Math.min(depth ?? tree.height, tree.height));
+  if (!sample) {
+    maxLevelInput.max = String(fullModel.depth);
+    maxLevelInput.value = String(Math.min(depth ?? fullModel.depth, fullModel.depth));
+  }
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
   const sourceLines = searching ? fullModel.lines : model.lines;
   const result = filterTreeLines(sourceLines, query, {
-    graphic, collapsed: searchFolds, maxLevel: searchDepth ?? Infinity,
+    graphic, collapsed: searchFolds, maxLevel: (searchDepth ?? Infinity) - 1,
   });
   updateAvailability(sample ? null : result);
   const { lines, matchCount, hits, foldable } = withSearchContrast(result, theme);
@@ -416,16 +419,14 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
     syncEmptyView();
     return;
   }
-  // Keep automatic depth automatic as the document grows. A manual limit is
-  // only clamped for display, so a temporarily shallower edit cannot lower it.
-  const visibleMaxLevel = Math.min(maxLevel ?? tree.height, tree.height);
-  maxLevelInput.max = String(tree.height);
   // Keep the colored layer ready so toggling it never rebuilds the text or interrupts a fold.
   const previewConfig = { ...config, hierarchicalColors: true };
   if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig, graphic, keyOrder });
-  model = visibleMaxLevel >= tree.height && collapsed.size === 0
+  // Clamp for display only, so a temporarily shallower edit preserves a manual limit.
+  const visibleMaxLevel = Math.min(maxLevel ?? fullModel.depth, fullModel.depth);
+  model = visibleMaxLevel === fullModel.depth && collapsed.size === 0
     ? fullModel
-    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config: previewConfig, graphic, keyOrder });
+    : formatTree(tree, theme, { maxLevel: visibleMaxLevel - 1, collapsed, config: previewConfig, graphic, keyOrder });
   renderPreviewLines({ animateFolds, globalFold });
   $("depth-status").textContent = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   const lineCount = model.lines.length === fullModel.lines.length
@@ -1447,15 +1448,15 @@ $("copy-json").addEventListener("click", event => {
 });
 function setMaxLevel(value) {
   if (!tree) return;
-  if (!Number.isInteger(value) || value < 0 || value > tree.height) {
-    maxLevelInput.setCustomValidity(t("Enter a whole number between 0 and {max}.", { max: tree.height }));
+  if (!Number.isInteger(value) || value < 1 || value > fullModel.depth) {
+    maxLevelInput.setCustomValidity(t("Enter a whole number between 1 and {max}.", { max: fullModel.depth }));
     maxLevelInput.setAttribute("aria-invalid", "true");
     return;
   }
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
   maxLevelInput.value = String(value);
-  const nextMaxLevel = value === tree.height ? null : value;
+  const nextMaxLevel = value === fullModel.depth ? null : value;
   if (lineSearch.value.trim()) {
     if (searchDepth === nextMaxLevel && !searchFolds.size) return;
     searchDepth = nextMaxLevel;
@@ -1492,9 +1493,9 @@ function animateDepthPress(button) {
 function bindDepthButton(button, step) {
   function applyDepth(held) {
     if (!tree || button.disabled) return;
-    const limit = step < 0 ? 0 : tree.height;
-    const next = held ? limit : maxLevelInput.valueAsNumber + step;
-    if (next >= 0 && next <= tree.height) setMaxLevel(next);
+    const limit = step < 0 ? 1 : fullModel.depth;
+    const next = step < 0 ? depthSteps.minus : depthSteps.plus;
+    setMaxLevel(held ? limit : next);
   }
 
   function start(source) {
@@ -2311,12 +2312,12 @@ function demonstrateDepth() {
       setMaxLevel(level);
     };
   }
-  guideAt(750, "#depth-minus", () => hold(minus, 0), "hold");
+  guideAt(750, "#depth-minus", () => hold(minus, 1), "hold");
   for (let level = 1; level <= 2; level++) {
-    guideAt(1600 + level * 750, "#depth-plus", () => setMaxLevel(level));
+    guideAt(1600 + level * 750, "#depth-plus", () => setMaxLevel(level + 1));
   }
   guideAt(3950, "#depth-plus", () => {
-    // The first branches are already fully open at level two.
+    // The first branches are already fully open at level three.
     const path = tourBranchPath(language === "fr" ? "mesures" : "measurements");
     const row = preview.querySelector(`[data-json-path="${path}"]`).getBoundingClientRect();
     const view = tourScroll.getBoundingClientRect();
@@ -2326,7 +2327,7 @@ function demonstrateDepth() {
       left: row.left - view.left - Math.max(0, tourScroll.clientWidth - 310),
       behavior: "smooth",
     });
-    hold(plus, tree.height);
+    hold(plus, fullModel.depth);
   }, "hold");
 }
 
@@ -2644,7 +2645,7 @@ function prepareTourStep(step) {
     }
   }
   graphic = true;
-  maxLevel = step === "search" ? 1 : null;
+  maxLevel = step === "search" ? 2 : null;
   collapsed.clear();
   lineSearch.value = "";
   updateSearchControl();
