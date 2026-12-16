@@ -27,86 +27,122 @@
     <!-- /SEO -->
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
     <link rel="stylesheet" href="./viewer/styles.css">
+    <link rel="stylesheet" href="./viewer/graphic.css">
+    <link rel="stylesheet" href="./viewer/mode-icons.css">
+    <link rel="stylesheet" href="./about.css">
     <script type="module" src="./about.mjs"></script>
     <script type="module" src="./analytics.mjs"></script>
   </head>
   <body>
-    <div class="app-shell about-shell">
-      <header class="topbar">
+    <div class="paper">
+      <header class="mast">
         <a class="brand" href="./" aria-label="JSON pastel home">
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span>json<span class="brand-soft">pastel</span><span class="brand-dot">.</span></span>
         </a>
-        <div class="topbar-actions">
+        <div class="actions">
           <select id="language" class="language-select" aria-label="Language" title="Language"><option value="en" lang="en" aria-label="English">EN</option><option value="fr" lang="fr" aria-label="French">FR</option></select>
-          <a class="button secondary" href="./">Open the editor <span aria-hidden="true">↗</span></a>
+          <button id="theme" class="icon-button" aria-label="Change theme"></button>
+          <a href="./" class="button secondary">Open the editor <span aria-hidden="true">↗</span></a>
         </div>
       </header>
-      <main class="about-main" id="content">
-        <section class="about-intro" aria-labelledby="about-title">
-          <p class="eyebrow">About the project</p>
-          <h1 id="about-title">A little color.<br><span>A lot more clarity.</span></h1>
-          <p class="about-lead">JSON Pastel is a free JSON beautifier and viewer. It indents compact JSON and uses color to show which values belong together. Export the result as a PNG image or a standalone HTML file.</p>
-          <div class="about-author"><span class="author-avatar" aria-hidden="true">NB</span><div>Created by <a href="https://github.com/NicoB-44" target="_blank" rel="noopener noreferrer">NicoB-44 <span aria-hidden="true">↗</span></a><span class="about-author-note">Open it and get started. JSON processing runs in your browser.</span></div></div>
-          <section class="about-support" aria-labelledby="support-title">
-            <div>
-              <h2 id="support-title">A little help, a little coffee.</h2>
-              <p>If JSON pastel makes your day a little easier, you can buy me a coffee. Thank you!</p>
-            </div>
-            <a class="button primary coffee-button" href="https://www.buymeacoffee.com/cohuRTXFE" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee on Buy Me a Coffee (new tab)"><span aria-hidden="true">☕</span> Buy me a coffee <span aria-hidden="true">↗</span></a>
-          </section>
-          <div class="about-color-strip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-        </section>
-
-        <div class="about-grid">
-          <section class="about-card" aria-labelledby="privacy-title">
-            <span class="about-card-number" aria-hidden="true">01 / Your data</span>
-            <h2 id="privacy-title"><a href="https://www.youtube.com/watch?v=l_cX-xBQ46M" target="_blank" rel="noopener noreferrer">Your JSON stays with you.</a></h2>
-            <p>Your browser processes the document. The configuration link contains only your settings. You can save it as a bookmark.</p>
-            <p>No account is required. Your JSON content is not sent to Cloudflare Web Analytics.</p>
-            <p>The public site uses Cloudflare Web Analytics to measure visits and performance. Page addresses, referral information and performance metrics are sent to Cloudflare.</p>
-            <p class="about-detail">According to Cloudflare, this service uses no cookies or browser storage and does not track individual visitors over time. See <a href="https://developers.cloudflare.com/speed/observatory/rum-beacon/" target="_blank" rel="noopener noreferrer">Cloudflare’s data collection documentation</a>.</p>
-            <p class="about-detail">Loading the site connects to its host, GitHub Pages, which may process connection data. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Privacy Statement</a>.</p>
-          </section>
-
-          <section class="about-card" aria-labelledby="contribute-title">
-            <span class="about-card-number" aria-hidden="true">02 / The project</span>
-            <h2 id="contribute-title">Have an idea?</h2>
-            <p>Found a bug, have a suggestion or want to collaborate? Send a private message.</p>
-            <p>Propose changes through a pull request. The maintainer decides which changes go into the official version.</p>
-            <div class="about-links">
-              <button type="button" class="contact-link" aria-haspopup="dialog">Contact &amp; feedback</button>
-              <a href="https://github.com/NicoB-44/json-pastel" target="_blank" rel="noopener noreferrer">Browse the code <span aria-hidden="true">↗</span></a>
-              <a href="https://github.com/NicoB-44/json-pastel/blob/main/CONTRIBUTING.md" data-fr-href="https://github.com/NicoB-44/json-pastel/blob/main/CONTRIBUTING.fr.md" target="_blank" rel="noopener noreferrer">How to contribute <span aria-hidden="true">↗</span></a>
-              <a href="https://github.com/NicoB-44/json-pastel/issues" target="_blank" rel="noopener noreferrer">GitHub Issues <span aria-hidden="true">↗</span></a>
-            </div>
-          </section>
-
-          <section class="about-card about-license" aria-labelledby="license-title">
-            <div>
-              <span class="about-card-number" aria-hidden="true">03 / License terms</span>
-              <h2 id="license-title">Free to use.<br>Even at work.</h2>
-              <span class="license-tag">MIT + Commons Clause 1.0</span>
-            </div>
-            <div class="about-license-copy">
-              <p>You may use, modify and share JSON pastel under its license, keeping its notices intact. The source is available. The license does not qualify as open source under the OSI definition.</p>
-              <p>Selling the software as defined by the Commons Clause requires separate permission. This covers paid products or services whose value derives entirely or substantially from the tool and may include hosting, consulting or support.</p>
-              <p>Some integrations into a larger product with independent value are permitted. Refer to the license for the full terms.</p>
-              <div class="about-links">
-                <a href="./LICENSE" target="_blank" rel="noopener noreferrer">Read the full license <span aria-hidden="true">↗</span></a>
-                <button type="button" class="contact-link" data-topic="collaboration" aria-haspopup="dialog">Request permission</button>
+      <main id="content">
+        <section class="lead">
+          <div>
+            <div class="eyebrow">About the project</div>
+            <h1 id="about-title">A little <em>color.</em><br>A lot more clarity.</h1>
+            <p id="statement">JSON Pastel is a personal experiment that grew out of a simple idea — using color to make a technical file easier to read.</p>
+            <button type="button" id="read" aria-pressed="false" aria-controls="reading"></button>
+          </div>
+          <aside class="sample" aria-label="Interactive example">
+            <div class="file preview-tools">
+              <span class="filename"><span class="sign" aria-hidden="true">{ }</span><span>project.json</span></span>
+              <div class="view-selector preview-modes" role="radiogroup" aria-label="Preview mode">
+                <label title="Graphic">
+                  <input type="radio" name="widget-mode" value="graphic" aria-label="Graphic">
+                  <i class="mode-icon mode-graphic" aria-hidden="true"></i>
+                  <span>Graphic</span>
+                </label>
+                <label title="Colored">
+                  <input type="radio" name="widget-mode" value="colored" aria-label="Colored" checked>
+                  <i class="mode-icon mode-colored" aria-hidden="true"></i>
+                  <span>Colored</span>
+                </label>
+                <label title="Raw">
+                  <input type="radio" name="widget-mode" value="raw" aria-label="Raw">
+                  <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" aria-hidden="true">
+                    <path d="M5.5 1.5q-2 0-2 2V5q0 2-2 2 2 0 2 2v1.5q0 2 2 2M8.5 1.5q2 0 2 2V5q0 2 2 2-2 0-2 2v1.5q0 2-2 2"/>
+                  </svg>
+                  <span>Raw</span>
+                </label>
               </div>
-              <p class="about-detail">Describe your intended use without sharing confidential information. Submitting a request does not grant permission.</p>
+              <button type="button" id="ink" title="Change the palette for this page" aria-label="Change the palette for this page">
+                <canvas width="1100" height="496"></canvas><span data-icon="repeat"></span>
+              </button>
             </div>
-          </section>
+            <div id="demo" class="listing"></div>
+          </aside>
+        </section>
+        <div id="reading">
+          <article id="about">
+            <section class="pair">
+              <div>
+                <h2><span data-icon="browser"></span>On the web</h2>
+                <p>Paste your JSON or open a file. Explore its branches in color, then export the result as PNG, HTML or JSON.</p>
+                <a class="jump" href="./">Open the editor <span aria-hidden="true">↗</span></a>
+              </div>
+              <div>
+                <h2><span data-icon="extension"></span>In Firefox</h2>
+                <p>Once you enable automatic detection, the extension recognizes JSON documents and displays them using your usual settings. You can also activate it manually.</p>
+                <p class="availability">Extension in development</p>
+              </div>
+            </section>
+            <section class="split">
+              <div><p class="eyebrow">Privacy</p><h2 id="privacy-title">Your JSON<br> stays on your device.</h2></div>
+              <div>
+                <p class="standout">Your browser does all the work on your device. You can read, format and export your JSON without creating an account or sending your document to a server.</p>
+                <p>I use anonymous traffic statistics to see how often people visit the site. No tracking cookies are used.</p>
+                <details>
+                  <summary>What does my browser store?</summary>
+                  <p>The site saves your preferences locally. A configuration link shares your settings without including the document. In Firefox, your preferences and the counters for opened JSON documents stay in your profile.</p>
+                </details>
+                <details>
+                  <summary>How are visits measured?</summary>
+                  <p>Cloudflare Web Analytics measures site traffic and performance without creating individual profiles. The script sends information such as the page address, where the visit came from and loading times. It does not receive your JSON. <a href="https://developers.cloudflare.com/web-analytics/get-started/rum-beacon/">How measurement works ↗</a></p>
+                  <p>GitHub Pages hosts the site and may process connection data. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement ↗</a></p>
+                  <p>The extension has no built-in analytics. After publication, I’ll use Mozilla’s statistics to see how many people use it.</p>
+                </details>
+                <details>
+                  <summary>Why does Firefox ask for access to websites?</summary>
+                  <p>Automatic detection needs this access to recognize JSON documents as you open them. You can revoke it in settings. In manual mode, Firefox may ask for access to the current site and reload the document from its original server. You’ll see a warning before it reloads.</p>
+                </details>
+                <details>
+                  <summary>What happens if I write to you?</summary>
+                  <p>On the website, Formspree forwards your message and any contact details you choose to provide. No files are attached automatically. Please keep confidential information out of the form.</p>
+                </details>
+              </div>
+            </section>
+            <section class="split">
+              <div><p class="eyebrow">The project</p><h2 id="support-title">Color.<br> No ads, ever.</h2></div>
+              <div>
+                <p class="standout">JSON Pastel is free and its <a href="https://github.com/NicoB-44/json-pastel">source code is available to everyone</a>. Your support keeps this project going.</p>
+                <div class="links"><a class="button primary" href="https://www.buymeacoffee.com/cohuRTXFE" target="_blank" rel="noopener noreferrer"><span data-icon="coffee"></span>Buy me a coffee ↗</a><button type="button" class="contact-link" aria-haspopup="dialog">Write to NicoB-44</button></div>
+                <details>
+                  <summary id="contribute-title">How can I contribute?</summary>
+                  <p>You can <a href="https://github.com/NicoB-44/json-pastel">read the code on GitHub ↗</a>, <a href="https://github.com/NicoB-44/json-pastel/issues">report a bug ↗</a> or <a href="https://github.com/NicoB-44/json-pastel/blob/main/CONTRIBUTING.md" data-fr-href="https://github.com/NicoB-44/json-pastel/blob/main/CONTRIBUTING.fr.md">propose a change ↗</a>.</p>
+                </details>
+                <details>
+                  <summary id="license-title">Can I use it at work?</summary>
+                  <p>Yes, it’s free to use, including at work. The MIT + Commons Clause 1.0 license allows you to modify and share the code under certain conditions. Selling the software as defined by the Commons Clause requires separate permission. <a href="./LICENSE">Read the full license ↗</a> or <button class="contact-link" aria-haspopup="dialog" data-topic="collaboration">request permission</button>.</p>
+                </details>
+              </div>
+            </section>
+          </article>
+          <div id="document" hidden><div id="page-view" class="listing"></div></div>
         </div>
       </main>
-      <footer class="site-footer">
-        <p>© 2026 <a href="https://github.com/NicoB-44" target="_blank" rel="noopener noreferrer">NicoB-44</a> <span aria-hidden="true">·</span> JSON pastel</p>
-        <nav aria-label="Project links">
-          <a href="./">Open the editor</a>
-          <a href="https://github.com/NicoB-44/json-pastel" target="_blank" rel="noopener noreferrer">Source code <span aria-hidden="true">↗</span></a>
-        </nav>
+      <footer class="site-footer"><p>© 2026 <a href="https://github.com/NicoB-44">NicoB-44</a> · JSON Pastel</p>
+        <nav aria-label="Project links"><a href="https://github.com/NicoB-44/json-pastel">Source code ↗</a><button class="contact-link" aria-haspopup="dialog">Contact</button></nav>
       </footer>
     </div>
   </body>

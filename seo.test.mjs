@@ -42,12 +42,13 @@ for (const dir of ["", "fr/"]) {
       const title = html.match(/<title>(.+?)<\/title>/)[1];
       if (slug) {
         assert.match(title, dir ? /À propos/ : /About/);
-        const intro = html.match(/<p class="about-lead">(.+?)<\/p>/)[1];
-        assert.match(intro, dir ? /visualiseur JSON/ : /JSON beautifier/);
+        assert.match(html, dir ? /Beaucoup plus de clarté\./ : /A lot more clarity\./);
+        const intro = html.match(/<p id="statement">(.+?)<\/p>/)[1];
+        assert.match(intro, dir ? /projet personnel et expérimental/ : /personal experiment/);
       } else {
         assert.match(title, dir ? /Formater et visualiser du JSON en ligne/ : /JSON Formatter &amp; Beautifier/);
       }
-      assert.match(html, dir ? /Votre JSON\.|Un peu de couleur\./ : /Your JSON\.|A little color\./);
+      assert.match(html.replace(/<[^>]+>/g, ""), dir ? /Votre JSON\.|Un peu de couleur\./ : /Your JSON\.|A little color\./);
       const og = Object.fromEntries([...html.matchAll(/property="og:([^"]+)" content="([^"]*)"/g)].map(m => [m[1], m[2]]));
       assert.equal(og.url, canonical);
       assert.equal(og.title, title);
@@ -62,7 +63,7 @@ for (const dir of ["", "fr/"]) {
       for (const [, asset] of html.matchAll(/(?:src|href)="([^"]+\.(?:css|mjs))"/g)) {
         const url = new URL(asset, canonical);
         assert.equal(url.origin + "/", site);
-        assert.ok(["site.mjs", "about.mjs", "analytics.mjs", ...viewerAssets].includes(url.pathname.slice(1)), asset);
+        assert.ok(["site.mjs", "about.mjs", "about.css", "analytics.mjs", ...viewerAssets].includes(url.pathname.slice(1)), asset);
       }
     });
   }
