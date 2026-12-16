@@ -397,6 +397,7 @@ try {
   const welcome = () => js("return !!document.querySelector('#welcome').offsetHeight");
   assert.equal(await welcome(),true);
   await checkPrimaryAction('#toggle');
+  assert.equal(await js("return document.querySelector('.site-footer').offsetHeight"),0);
   assert.equal(await js("return document.title"),french()?'Bienvenue dans JSON Pastel !':'Welcome to JSON Pastel!');
   assert.equal(await js("return document.querySelector('#welcome h1').textContent"),await js("return document.title"));
   assert.equal(await js("return document.querySelector('#keep-manual').innerText"),french()?'Garder le mode manuel':'Keep manual mode');
@@ -633,6 +634,19 @@ try {
   await send('WebDriver:SwitchToWindow',{handle});
   assert.equal(await js("return location.pathname"),'/options.html');
   assert.equal(await welcome(),false);
+  const site = french() ? 'https://jsonpastel.net/fr/' : 'https://jsonpastel.net/';
+  assert.deepEqual(await js(`
+    const footer = document.querySelector('.site-footer');
+    return [...footer.querySelectorAll('a')].map(a => [
+      a.href, a.getAttribute('aria-label') || a.querySelector('[data-msg]').textContent,
+      a.target, a.offsetHeight >= 44
+    ]);
+  `), [
+    [site, french() ? 'Ouvrir JSON Pastel' : 'Open JSON Pastel', '_blank', true],
+    [site + 'about.html', french() ? 'À propos' : 'About', '_blank', true],
+    ['https://www.buymeacoffee.com/cohuRTXFE', french() ? 'M’offrir un café' : 'Buy me a coffee', '_blank', true]
+  ]);
+  assert.ok(await js("const img=document.querySelector('#site img'); return img.decode().then(()=>img.width===20 && img.height===20)"));
   const legend = await js(`
     const icons = Array.from(document.querySelectorAll('.icons img'));
     return Promise.all(icons.map(async img => {

@@ -74,6 +74,12 @@
   "about": {
     "message": "À propos"
   },
+  "projectLinks": {
+    "message": "Liens du projet"
+  },
+  "coffee": {
+    "message": "M’offrir un café"
+  },
   "extensionName": {
     "message": "JSON Pastel Extension"
   },

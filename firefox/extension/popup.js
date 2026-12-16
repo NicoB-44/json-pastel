@@ -1,4 +1,4 @@
-import { language, localize, message } from './locale.mjs';
+import { localize, message } from './locale.mjs';
 import { readDefaults, access } from './preferences.mjs';
 import { applyInterfacePalette } from './viewer/accent.mjs';
 import { DEFAULT_CONFIG } from './viewer/config.mjs';
@@ -16,8 +16,6 @@ const make = $('make');
 const why = $('why');
 const options = $('options');
 options.title = message('settingsTitle');
-$('site').href = language === 'fr' ? 'https://jsonpastel.net/fr/' : 'https://jsonpastel.net/';
-$('about').href = $('site').href + 'about.html';
 const label = message('manualAction');
 const pastel = document.createElement('b');
 const offset = Math.max(0, label.indexOf('Pastel'));
