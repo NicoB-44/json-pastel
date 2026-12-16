@@ -93,11 +93,11 @@ Automatic source hiding is off by default. Existing links retain their choice. W
 The **Shadows and gradients** card before **Display** contains two independent options, on by default with **50% shadow intensity** and **80% gradient intensity**:
 
 - **Outer shadows by level** draws a shadow around each continuous surface, including its right edge. Consecutive siblings stay joined even when their colors differ.
-- **Radial color gradients** keeps the main color on the left and introduces the next color at the bottom right. Alternating mode uses the next palette swatch, wrapping at the end; interpolated and hybrid modes use the end of the element's assigned interval. Each gradient spans its whole element rather than restarting on every row.
+- **Radial color gradients** blend the main color on the left with the next color at the bottom right in OKLab. Each gradient spans the full height of its block. Alternating mode uses the next palette swatch, wrapping at the end. Interpolated and Hybrid modes use the end of the block’s assigned range.
 
 Corners and shadows share the same closed contour, with the actual parent background visible through the corners. The right inset mirrors the left indentation. A common width follows the content while reserving space after the text; long lines remain accessible by horizontal scrolling. Search and folding recompute visible surfaces. Neutral levels receive neither effect. HTML and PNG exports retain both effects.
 
-Each effect has a checkbox, a slider and a numeric field from **0 to 100%**. At 0% the effect is invisible; at 100% it matches the original rendering. Unchecking turns off the effect and disables and dims both controls while retaining the chosen intensity. Checking restores that intensity.
+Each effect has a checkbox, a slider and a numeric field from **0 to 100%**. At 0% the effect is invisible. At 100% it reaches full intensity. Unchecking turns off the effect and disables and dims both controls while retaining the chosen intensity. Checking restores that intensity.
 
 **Shadow blur** has its own slider and numeric field from **1 to 24 px**: low values give a sharp edge, high values a diffuse shadow. The default is **16 px**. Blur is independent of intensity, disabled while shadows are unchecked and retained for the next activation. HTML and PNG exports also retain it.
 

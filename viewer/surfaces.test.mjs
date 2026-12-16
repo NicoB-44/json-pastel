@@ -5,6 +5,7 @@ import { buildSurfaces, surfaceMarkup, withSearchContrast } from "./surfaces.mjs
 import { parseJson, formatTree, filterTreeLines, richHtml, backgroundColor, hexToHsl, intensityAt, paletteAt } from "./engine.mjs";
 import { freshConfig, encodeConfig, decodeConfig, validateConfig } from "./config.mjs";
 import { pngBlob } from "./png-export.mjs";
+import { paintGraphicBlock } from "./graphic.mjs";
 
 const sample = '{"observations":[{"secteur":"Rosee","mesures":{"temperature":-18.4,"luminosite":0.82}},{"secteur":"Brume","mesures":{"temperature":-31.2,"luminosite":0.64}}]}';
 const makeModel = (config = {}, options = {}) => formatTree(parseJson(sample), "light", { config: { ...freshConfig(), ...config }, ...options });
@@ -121,6 +122,23 @@ test("gradient endpoints use the next alternating swatch or the end of the inter
   }
   const mono = makeModel({ palette: ["#123456"] });
   assert.ok(mono.lines.every(line => line.background === line.gradientEnd));
+});
+
+test("graphic and colored blocks blend from the bottom right in OKLab in all palette modes", () => {
+  for (const paletteMode of ["interpolated", "hybrid", "alternating"]) {
+    const model = makeModel({ paletteMode, palette: ["#FFFF00", "#0000FF"], gradientIntensity: 75 });
+    const line = model.lines.find(line => line.colored && line.gradientEnd !== line.background);
+    const expected = `radial-gradient(ellipse 85% 110% at 100% 100% in oklab, ${line.gradientEnd}, ${line.background} 100%)`;
+    const style = { setProperty(key, value) { this[key] = value; }, removeProperty(key) { delete this[key]; } };
+    const block = { style, classList: { add() {} } };
+    paintGraphicBlock(block, line, model);
+    assert.equal(style["--graphic-gradient"], expected);
+    assert.equal(style["--graphic-opacity"], .75);
+    assert.ok(surfaceMarkup(buildSurfaces(model.lines), model).includes(expected));
+    assert.ok(richHtml(model, "light", true).includes(expected));
+    paintGraphicBlock(block, line, { ...model, radialGradients: false });
+    assert.equal(style["--graphic-gradient"], undefined);
+  }
 });
 
 test("shadows, gradients and rounding work independently and disappear on neutral surfaces", () => {
@@ -294,6 +312,12 @@ test("PNG preserves attribution and paints independent shadows even with fully t
     assert.ok(calls.filter(call => call.type === "shadow").every(call => call.color === `rgb(0 0 0 / ${24 * intensity / 100}%)`));
     assert.equal(calls.filter(call => call.type === "gradient").length, intensity ? surfaces.flatMap(surface => surface.zones).filter(zone => zone.colored).length : 0);
     assert.ok(calls.filter(call => call.type === "gradient").every(call => call.alpha === intensity / 100));
+    const stops = calls.filter(call => call.type === "stop");
+    const blends = surfaces.flatMap(surface => surface.zones).filter(zone => zone.colored && zone.gradientEnd !== zone.background);
+    for (const t of [.25, .5, .75]) {
+      assert.deepEqual(stops.filter(stop => stop.offset === t).map(stop => stop.color), intensity
+        ? blends.map(zone => `color-mix(in oklab, ${zone.gradientEnd}, ${zone.background} ${t * 100}%)`) : []);
+    }
     const firstJson = calls.findIndex(call => call.type === "text" && call.text === "{");
     assert.ok(calls.findLastIndex(call => call.type === "gradient") < firstJson);
     assert.ok(calls.filter(call => call.type === "text").every(call => call.shadow === "transparent"));

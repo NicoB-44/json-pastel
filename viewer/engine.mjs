@@ -1,7 +1,7 @@
 import { t, language } from "./language.mjs";
 import { DEFAULT_CONFIG } from "./config.mjs";
 import { srgbToOklab, oklabToLinearRgb, linearToSrgb } from "./oklab.mjs";
-import { buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
+import { blockGradient, buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
 
 export const PALETTE = DEFAULT_CONFIG.palette;
 export const MAX_LENGTH = 1_000_000;
@@ -628,6 +628,7 @@ const rows = [...document.querySelectorAll('.json-row')];
 const paintLines = ${JSON.stringify(paintLines)};
 const paintSettings = ${JSON.stringify(settings)};
 ${buildSurfaces.toString()}
+${blockGradient.toString()}
 ${surfaceMarkup.toString()}
 function renderFolds() {
   for (const row of rows) {
