@@ -176,22 +176,27 @@
               <div id="settings" class="settings" tabindex="0" aria-labelledby="settings-tab">
               <div class="settings-content">
               <div class="settings-card config-card">
-                <div class="config-card-header">
+                <div class="settings-card-title">
                   <div class="setting-heading">
-                    <h3>Partager votre configuration</h3>
+                    <h3>Configuration</h3>
                     <button type="button" class="help-trigger" aria-label="Aide sur votre configuration" aria-describedby="config-tip"></button>
                     <div id="config-tip" class="help-tip" role="tooltip" hidden>
-                      <p><strong>Conserver et partager vos réglages</strong> Ajoutez ce lien à vos favoris pour retrouver votre configuration, ou envoyez-le à d’autres personnes pour qu’elles puissent l’utiliser. Il contient uniquement vos réglages, jamais votre JSON.</p>
+                      <p><strong>Importer les réglages</strong> Collez un code ou un lien et appuyez sur Entrée. Seuls les réglages sont appliqués. La vue et le plein écran restent inchangés. Échap annule la saisie.</p>
+                      <p><strong>Partagez votre configuration</strong> Copiez le lien complet pour conserver ou partager vos réglages. Votre JSON reste privé.</p>
                       <p><strong>Plein écran</strong> Cochez cette option avant de copier le lien pour que l’éditeur s’ouvre en plein écran.</p>
                     </div>
                   </div>
+                  <label class="checkbox-field"><input id="link-fullscreen" type="checkbox" checked>Lien plein écran</label>
                 </div>
-                <label class="checkbox-field"><input id="link-fullscreen" type="checkbox" checked>Ouvrir le lien en plein écran</label>
                 <div class="config-link-row">
-                  <a id="config-link" href="./" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir votre configuration dans un nouvel onglet"></a>
-                  <button id="copy-config" class="icon-button" type="button" aria-label="Copier le lien de configuration" title="Copier le lien de configuration">
-                    <span class="copy-symbol">Copier</span><span class="copied-symbol">Copié</span>
+                  <input id="config-code" class="mono" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Code de configuration" title="Collez un code ou un lien de configuration">
+                  <button id="import-config" class="icon-button" type="button" aria-label="Importer les réglages" title="Importer les réglages" disabled>
+                    <svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v9m-4-4 4 4 4-4M2.5 11v4.5h13V11"/></svg>
                   </button>
+                  <button id="restore-config" class="icon-button" type="button" aria-label="Valeur invalide. Cliquez pour rétablir le dernier code valide." title="Valeur invalide. Cliquez pour rétablir le dernier code valide." hidden>
+                    <svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="7"/><path d="M9 5v5m0 2.5v.1"/></svg>
+                  </button>
+                  <button id="copy-config" class="icon-button" type="button" aria-label="Copier le lien de configuration" title="Copier le lien de configuration"></button>
                 </div>
                 <p id="config-error" class="field-error" role="alert" hidden></p>
               </div>

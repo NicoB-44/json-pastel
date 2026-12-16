@@ -243,15 +243,19 @@ export const french = {
   "Select a swatch to change the color of keys, values or punctuation. Block backgrounds stay the same.": "Choisissez la couleur des clés, des valeurs et de la ponctuation sans modifier le fond des blocs.",
   "Active theme": "Thème actif",
   "Light and dark themes each have their own text colors. Switch themes to edit the other set.": "Les thèmes clair et sombre ont chacun leurs couleurs de texte. Changez de thème pour régler l’autre jeu de couleurs.",
-  "Share your configuration": "Partager votre configuration",
+  "Configuration": "Configuration",
   "Copied": "Copié",
   "Configuration help": "Aide sur votre configuration",
   "Full screen": "Plein écran",
-  "Save and share your settings": "Conserver et partager vos réglages",
-  "Bookmark this link to restore your configuration, or send it to others so they can use it. It contains only your settings, never your JSON.": "Ajoutez ce lien à vos favoris pour retrouver votre configuration, ou envoyez-le à d’autres personnes pour qu’elles puissent l’utiliser. Il contient uniquement vos réglages, jamais votre JSON.",
+  "Import settings": "Importer les réglages",
+  "Paste a code or link and press Enter. Only the settings are applied. Your view and full screen stay unchanged. Press Escape to cancel.": "Collez un code ou un lien et appuyez sur Entrée. Seuls les réglages sont appliqués. La vue et le plein écran restent inchangés. Échap annule la saisie.",
+  "Copy the full link to save or share your settings. Your JSON stays private.": "Copiez le lien complet pour conserver ou partager vos réglages. Votre JSON reste privé.",
   "Check this option before copying the link to open the editor in full screen.": "Cochez cette option avant de copier le lien pour que l’éditeur s’ouvre en plein écran.",
-  "Open the link in full screen": "Ouvrir le lien en plein écran",
-  "Open your configuration in a new tab": "Ouvrir votre configuration dans un nouvel onglet",
+  "Full-screen link": "Lien plein écran",
+  "Configuration code": "Code de configuration",
+  "Paste a configuration code or link": "Collez un code ou un lien de configuration",
+  "Invalid value. Click to restore the previous valid code.": "Valeur invalide. Cliquez pour rétablir le dernier code valide.",
+  "Settings imported.": "Réglages importés.",
   "Copy configuration link": "Copier le lien de configuration",
   "By": "Par",
   "Project links": "Liens du projet",
@@ -382,7 +386,7 @@ export const french = {
   "Formatted JSON with syntax highlighting only": "JSON formaté avec coloration syntaxique, sans fonds hiérarchiques",
   "Edit JSON": "Modifier le JSON",
   "Exit full screen (Esc)": "Quitter le plein écran (Échap)",
-  "Use the link’s context menu to copy its address.": "Utilisez le menu du lien pour copier son adresse.",
+  "Could not copy the link. You can copy the code from the field.": "Copie du lien impossible. Vous pouvez copier le code dans le champ.",
   "Select the field and copy its contents manually.": "Sélectionnez le champ et copiez son contenu manuellement.",
   "Creating a high-resolution PNG…": "Création du PNG haute résolution…",
   "PNG exported at 2× resolution.": "PNG exporté, en résolution 2×.",
@@ -512,7 +516,7 @@ export function setupLanguage(onChange = () => {}) {
     const englishUrl = link.dataset.enHref ?? link.href;
     bindings.push(() => { link.href = language === "fr" ? link.dataset.frHref : englishUrl; });
   }
-  const homeLinks = Array.from(document.querySelectorAll('a[href="./"]')).filter(link => link.id !== "config-link");
+  const homeLinks = document.querySelectorAll('a[href="./"]');
   // Resolve relative URLs before replaceState moves between / and /fr/.
   for (const link of document.querySelectorAll('a[href$="/LICENSE"], link[rel="icon"]')) link.href = link.href;
   function apply(value) {

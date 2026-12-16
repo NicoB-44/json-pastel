@@ -18,7 +18,7 @@ Par défaut, l’interface s’ouvre en français si la langue principale du nav
 - **Explorer un document** : recherche, profondeur d’affichage réglable et mode plein écran.
 - **Personnaliser le rendu** : palettes, nuances, typographie et thèmes sombre, clair ou automatique.
 - **Partager le résultat** : export PNG 2×, HTML autonome, JSON formaté ou copie du JSON indenté.
-- **Retrouver vos réglages** sur un autre appareil avec le lien de **Votre configuration**. Une case permet de choisir le plein écran à l’ouverture.
+- **Importer vos réglages** en collant un code ou un lien dans **Configuration**, puis en appuyant sur Entrée. La vue et le plein écran restent inchangés. **Copier** crée un lien complet à partager.
 
 Collez votre JSON, déposez un fichier ou cliquez sur **Essayer un exemple** : une expédition fictive mêlant objets, tableaux et sept niveaux de profondeur. Les grands nombres, les clés répétées et les échappements conservent leur écriture d’origine.
 

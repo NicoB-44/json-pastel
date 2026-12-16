@@ -1,7 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { freshConfig, encodeConfig, decodeConfig } from "./config.mjs";
-import { createConfigStorage, resolveConfigLink, configurationUrl } from "./config-storage.mjs";
+import { createConfigStorage, resolveConfigLink, configurationUrl, configInputCode } from "./config-storage.mjs";
+
+test("settings input extracts only cfg and tolerates whitespace without changing case", () => {
+  const config = { ...freshConfig(), fontSize: 17, palette: ["#07AA21"] };
+  const code = encodeConfig(config);
+  const wrapped = code.slice(0, 3) + " \t\r\n\u200b\u00a0" + code.slice(3);
+  for (const input of [
+    wrapped, " cfg = " + wrapped, "#CFG=" + wrapped, "jsonpastel.net/fr/#cfg=" + code,
+    "« " + wrapped + " »", '"https://jsonpastel.net/?cfg=A#cfg=' + code + '"',
+    "https://jsonpastel.net/?view=r&fs=1&lang=en#cfg=" + code + "&view=text",
+    "http://www.jsonpastel.com/#cfg=" + encodeURIComponent(wrapped),
+    "//jsonpastel.net/fr/?cfg=" + code + "&fs=1",
+  ]) {
+    const extracted = configInputCode("\t " + input + " \n");
+    assert.equal(extracted, code);
+    assert.deepEqual(decodeConfig(extracted), config);
+  }
+});
+
+test("invalid settings input never falls back to default settings", () => {
+  for (const input of ["", "  ", "#cfg=", "cfg=*", "https://jsonpastel.net/?view=r", "#othercfg=A", "#cfg=A!"]) {
+    assert.throws(() => decodeConfig(configInputCode(input)));
+  }
+});
 
 function memoryStorage() {
   const entries = new Map();

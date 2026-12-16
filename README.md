@@ -16,7 +16,7 @@ Explore JSON with pastel backgrounds that show how objects and arrays fit togeth
 - Search the entire document, including folded branches, and switch to full screen.
 - Customize the palette, shading, typography, syntax colors, and theme.
 - Export a 2× PNG, a standalone HTML file, or formatted JSON. You can also copy the formatted JSON.
-- Bookmark **Your configuration** to use your settings on another device. Its checkbox controls whether the link opens in full screen.
+- Paste a code or link into **Configuration** and press Enter to import settings without changing your view or full screen. **Copy** creates a complete link to share.
 
 The interface defaults to French if your browser’s primary language is French and to English otherwise. Use **EN / FR** in the header to switch languages. An explicit language choice is included in your configuration link.
 

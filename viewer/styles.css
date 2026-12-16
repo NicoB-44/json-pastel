@@ -15,6 +15,17 @@ button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .4; }
 :where(button, a[href], summary, input, select, textarea, [role="slider"]):focus-visible,
 .number-field:has(input:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* Emphasize the existing 1px field border. Keep the keyboard ring on buttons
+   and in forced colors, where the system controls the contrast. */
+@media (forced-colors: none) {
+  :is(.config-link-row, .search-control, .number-field):has(> input:focus-visible),
+  :is(.settings-input, .color-hex):focus-visible,
+  :is(.depth-control, .color-picker-fields) input:focus-visible {
+    outline: none;
+    border-color: color-mix(in srgb, var(--border), var(--muted) 75%);
+  }
+  :is(.config-link-row, .search-control) > input:focus-visible { outline: none; }
+}
 button { color: inherit; }
 button svg { width: 18px; height: 18px; flex-shrink: 0; }
 [hidden] { display: none !important; }
@@ -683,18 +694,28 @@ h3 { font-size: 13px; font-weight: 600; margin: 0; }
 .syntax-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; margin-top: 23px; }
 .syntax-color { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); cursor: pointer; }
 .settings-card.config-card { display: grid; gap: 12px; margin-bottom: 12px; padding: 14px 16px; }
-.config-card-header { min-width: 0; }
-.config-card .checkbox-field { margin: 0; }
+.config-card .settings-card-title { min-width: 0; gap: 4px; }
+.config-card .checkbox-field { margin: 0; gap: 6px; white-space: nowrap; }
 .config-link-row { display: flex; align-items: stretch; min-width: 0; border: 1px solid var(--border); border-radius: var(--compact-radius); background: var(--panel); }
-#config-link { flex: 1; min-width: 0; align-content: center; padding: 10px; border-radius: var(--compact-radius) 0 0 var(--compact-radius); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 11px; line-height: 20px; text-decoration: none; text-underline-offset: 3px; }
-#config-link:hover, #config-link:focus-visible { color: var(--text); background: var(--hover); text-decoration: underline; }
-#config-link:active { background: var(--pressed); }
-#copy-config { flex-shrink: 0; width: auto; min-width: 88px; height: auto; gap: 6px; padding: 0 10px; border: 0; border-left: 1px solid var(--border); border-radius: 0 var(--compact-radius) var(--compact-radius) 0; color: var(--accent-ink); font-size: 11px; font-weight: 600; }
-#copy-config:hover, #copy-config:focus-visible { border-color: currentColor; background: var(--hover); }
-#copy-config:active { background: var(--accent-ink); color: var(--panel); }
-#copy-config.copied { color: var(--green); border-color: currentColor; background: color-mix(in srgb, var(--green) 12%, var(--panel)); }
-:is(#copy-config, #copy-config-footer) .copied-symbol, :is(#copy-config, #copy-config-footer).copied .copy-symbol { display: none; }
-:is(#copy-config, #copy-config-footer).copied .copied-symbol { display: inline; }
+.config-link-row :is(input, button):focus-visible { outline-offset: -2px; }
+#config-code { flex: 1; min-width: 0; padding: 10px; border: 0; border-radius: var(--compact-radius) 0 0 var(--compact-radius); background: transparent; color: var(--text); font-size: 11px; line-height: 20px; }
+#config-code:not(:focus) { text-overflow: ellipsis; }
+.config-link-row .icon-button { flex: none; width: 41px; height: auto; padding: 0; border: 0; border-left: 1px solid var(--border); border-radius: 0; color: var(--accent-ink); }
+.config-link-row .icon-button:enabled:is(:hover, :focus-visible) { background: var(--hover); }
+#restore-config { color: var(--error); background: color-mix(in srgb, var(--error) 12%, var(--panel)); transition: background-color 120ms ease-out; }
+#restore-config:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--error) 24%, var(--panel)); }
+#restore-config:active { background: color-mix(in srgb, var(--error) 32%, var(--panel)); }
+#copy-config { border-radius: 0 var(--compact-radius) var(--compact-radius) 0; }
+#copy-config:enabled:active { background: var(--accent-ink); color: var(--panel); }
+#copy-config.copied { color: var(--green); background: color-mix(in srgb, var(--green) 12%, var(--panel)); }
+:is(#copy-config, #copy-config-footer) {
+  --copy-fade: 380ms ease-in-out;
+  transition: color var(--copy-fade), background-color var(--copy-fade);
+}
+:is(#copy-config, #copy-config-footer).copied { --copy-fade: 120ms ease-out; }
+:is(#copy-config, #copy-config-footer) :is(.copy-symbol, .copied-symbol) { transition: opacity var(--copy-fade); }
+:is(#copy-config, #copy-config-footer) .copied-symbol, :is(#copy-config, #copy-config-footer).copied .copy-symbol { opacity: 0; }
+:is(#copy-config, #copy-config-footer).copied .copied-symbol { opacity: 1; }
 :where(.icon-button, .fullscreen-toggle, .language-select, .text-button, .depth-control button,
        .export-menu button, .palette-add, .palette-drag-handle, .remove-color):hover:not(:disabled) { background-color: var(--hover); color: var(--text); }
 :where(.icon-button, .fullscreen-toggle, .language-select, .text-button, .depth-control button,

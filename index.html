@@ -175,22 +175,27 @@
               <div id="settings" class="settings" tabindex="0" aria-labelledby="settings-tab">
               <div class="settings-content">
               <div class="settings-card config-card">
-                <div class="config-card-header">
+                <div class="settings-card-title">
                   <div class="setting-heading">
-                    <h3>Share your configuration</h3>
+                    <h3>Configuration</h3>
                     <button type="button" class="help-trigger" aria-label="Configuration help" aria-describedby="config-tip"></button>
                     <div id="config-tip" class="help-tip" role="tooltip" hidden>
-                      <p><strong>Save and share your settings</strong> Bookmark this link to restore your configuration, or send it to others so they can use it. It contains only your settings, never your JSON.</p>
+                      <p><strong>Import settings</strong> Paste a code or link and press Enter. Only the settings are applied. Your view and full screen stay unchanged. Press Escape to cancel.</p>
+                      <p><strong>Share your settings</strong> Copy the full link to save or share your settings. Your JSON stays private.</p>
                       <p><strong>Full screen</strong> Check this option before copying the link to open the editor in full screen.</p>
                     </div>
                   </div>
+                  <label class="checkbox-field"><input id="link-fullscreen" type="checkbox" checked>Full-screen link</label>
                 </div>
-                <label class="checkbox-field"><input id="link-fullscreen" type="checkbox" checked>Open the link in full screen</label>
                 <div class="config-link-row">
-                  <a id="config-link" href="./" target="_blank" rel="noopener noreferrer" aria-label="Open your configuration in a new tab"></a>
-                  <button id="copy-config" class="icon-button" type="button" aria-label="Copy configuration link" title="Copy configuration link">
-                    <span class="copy-symbol">Copy</span><span class="copied-symbol">Copied</span>
+                  <input id="config-code" class="mono" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Configuration code" title="Paste a configuration code or link">
+                  <button id="import-config" class="icon-button" type="button" aria-label="Import settings" title="Import settings" disabled>
+                    <svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v9m-4-4 4 4 4-4M2.5 11v4.5h13V11"/></svg>
                   </button>
+                  <button id="restore-config" class="icon-button" type="button" aria-label="Invalid value. Click to restore the previous valid code." title="Invalid value. Click to restore the previous valid code." hidden>
+                    <svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="7"/><path d="M9 5v5m0 2.5v.1"/></svg>
+                  </button>
+                  <button id="copy-config" class="icon-button" type="button" aria-label="Copy configuration link" title="Copy configuration link"></button>
                 </div>
                 <p id="config-error" class="field-error" role="alert" hidden></p>
               </div>
