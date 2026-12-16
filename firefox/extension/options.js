@@ -111,14 +111,15 @@ async function change(requestActivation) {
   // Une demande depuis cette page remplace toute tentative abandonnée dans la popup.
   browser.storage.session.remove('pendingReload');
   try {
-    if (requestActivation && section.dataset.enabled === 'true') {
-      await browser.storage.local.set({automatic:false});
-    } else if (!requestActivation && section.dataset.allowed === 'true') {
+    const allowed = section.dataset.allowed === 'true';
+    const enable = section.dataset.enabled !== 'true';
+    if (!requestActivation && allowed) {
+      // Seul le lien « Retirer l’accès » révoque l’autorisation globale.
       await browser.permissions.remove(access);
-    } else if (!await browser.permissions.request(access)) {
+    } else if (!allowed && !await browser.permissions.request(access)) {
       feedback.textContent = message(document.body.classList.contains('first-install') ? 'welcomeDenied' : 'accessDenied');
     } else if (requestActivation) {
-      await browser.storage.local.set({automatic:true});
+      await browser.storage.local.set({automatic:enable});
     }
   } catch {
     feedback.textContent = message('accessError');

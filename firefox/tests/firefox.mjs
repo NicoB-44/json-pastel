@@ -428,6 +428,24 @@ try {
   assert.equal(await welcome(),false);
   assert.equal(await js("return document.querySelector('main > h1').innerText"),french()?'Paramètres':'Settings');
   assert.ok(await js("return !document.querySelector('#theme-settings').inert && document.querySelector('#permission').offsetHeight > 0"));
+
+  // Vérifier les droits de Firefox lui-même, y compris après réouverture de la popup.
+  for (const active of [false,true,false,true]) {
+    await send('WebDriver:SwitchToWindow',{handle:bench});
+    await open();
+    assert.equal(await popup("return document.querySelector('#auto').checked"),!active);
+    await button('#auto');
+    await close();
+    await context('chrome');
+    assert.ok(await js("return !document.querySelector('#addon-webext-permissions-notification')?.getBoundingClientRect().width"));
+    await context('content');
+    await send('WebDriver:SwitchToWindow',{handle:settings});
+    assert.ok(await js("return window.browser.permissions.contains({origins:['http://*/*','https://*/*']})"));
+    await until(async () => await detectionEnabled() === String(active),'synchronisation de la détection');
+    assert.equal(await accessGranted(),'true');
+  }
+  console.log('OK deux cycles de détection depuis la popup sans retrait ni nouvelle demande');
+
   await click('#toggle');
   await until(async () => await detectionEnabled() === 'false','désactivation');
   assert.ok(await js("const h=document.querySelector('#hint').offsetHeight;return h > 0 && h < 25"));
