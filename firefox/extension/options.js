@@ -39,7 +39,6 @@ const themeError = document.getElementById('theme-error');
 const manual = document.getElementById('keep-manual');
 function showWelcome(visible) {
   document.body.classList.toggle('first-install',visible);
-  toggle.classList.toggle('primary',visible);
   themeSettings.inert = visible;
   document.title = message(visible ? 'welcomeTitle' : 'settingsTitle');
   document.getElementById('description').textContent = message(visible ? 'welcomeAccess' : 'autoDescription');
@@ -55,7 +54,7 @@ if (firstOpen) {
   showWelcome(true);
   manual.onclick = finishWelcome;
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !busy) finishWelcome();
+    if (event.key === 'Escape') finishWelcome();
   });
   window.addEventListener('pagehide', finishWelcome, {once:true});
 }
@@ -106,6 +105,9 @@ async function refresh() {
 
 // L’accès seul n’active jamais la détection. La demande reste dans le geste utilisateur.
 async function change(requestActivation) {
+  // L’accueil est terminé dès le clic, même si la demande native est ensuite fermée.
+  const fromWelcome = document.body.classList.contains('first-install');
+  if (fromWelcome) finishWelcome();
   busy = toggle.disabled = permission.disabled = manual.disabled = true;
   feedback.textContent = '';
   // Une demande depuis cette page remplace toute tentative abandonnée dans la popup.
@@ -117,7 +119,7 @@ async function change(requestActivation) {
       // Seul le lien « Retirer l’accès » révoque l’autorisation globale.
       await browser.permissions.remove(access);
     } else if (!allowed && !await browser.permissions.request(access)) {
-      feedback.textContent = message(document.body.classList.contains('first-install') ? 'welcomeDenied' : 'accessDenied');
+      if (!fromWelcome) feedback.textContent = message('accessDenied');
     } else if (requestActivation) {
       await browser.storage.local.set({automatic:enable});
     }
@@ -126,6 +128,7 @@ async function change(requestActivation) {
   } finally {
     busy = false;
     await refresh();
+    if (fromWelcome && document.activeElement === document.body) toggle.focus({preventScroll:true});
   }
 }
 toggle.onclick = () => change(true);

@@ -23,11 +23,11 @@ p { margin:8px 0; color:light-dark(#535a6b,#b6bbc6); font-size:14px; text-wrap:p
 #toggle {
   padding:9px 18px; min-height:44px; font-size:15px;
 }
-#toggle[aria-checked=false]:not(.primary) {
+#toggle[aria-checked=false] {
   --idle:light-dark(#e8e7eb,#2b2b31);
   color:var(--text); background:var(--idle); border-color:light-dark(#d4d1da,#43434c);
 }
-#toggle[aria-checked=false]:not(.primary):enabled:is(:hover,:focus-visible) {
+#toggle[aria-checked=false]:enabled:is(:hover,:focus-visible) {
   background:color-mix(in srgb,var(--accent) 11%,var(--idle)); border-color:var(--accent-ui);
 }
 #toggle[aria-checked=true] {
@@ -106,15 +106,12 @@ body:not(.first-install) .first-only,
 .first-install #description { font-size:14px; color:#d4d1de; }
 .first-install #detection .note:not(#hint) { color:#bcead9; margin-top:12px; }
 .first-install #detection .note svg { color:inherit; }
-.first-install .activation { margin-top:24px; }
-.first-install #toggle {
-  min-height:46px; padding:10px 16px; border-color:transparent;
+.first-install .activation {
+  margin-top:24px; border-radius:var(--control-radius);
   box-shadow:0 0 0 5px #1b1924,0 0 0 7px var(--accent),0 0 40px color-mix(in srgb,var(--accent) 14%,transparent);
 }
-.first-install #toggle .track { background:color-mix(in srgb,var(--accent-text) 70%,var(--accent)); }
 .first-install #toggle:focus-visible { outline:3px solid var(--brand-blue); outline-offset:6px; }
 #detection svg.arrow { position:absolute; width:60px; height:100px; right:-63px; bottom:17px; color:var(--accent); stroke-width:2.5; pointer-events:none; }
-.first-install #feedback { margin:18px 0 0; text-align:center; }
 .manual-choice { text-align:center; margin-top:24px; }
 .manual-choice p { margin:0; }
 #keep-manual {
@@ -128,7 +125,6 @@ body:not(.first-install) .first-only,
 @container (max-width:530px) {
   .first-install #detection { padding-inline:15px; }
   #detection svg.rays { display:none; }
-  .first-install #toggle { padding-inline:11px; }
 }
 @media (forced-colors:active) {
   .first-install :is(header,#theme-settings) { opacity:1; }

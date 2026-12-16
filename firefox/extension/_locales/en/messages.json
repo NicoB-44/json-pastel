@@ -229,8 +229,5 @@
   },
   "keepManual": {
     "message": "Keep manual mode"
-  },
-  "welcomeDenied": {
-    "message": "Access denied. Try again or keep using manual mode."
   }
 }

@@ -6,7 +6,7 @@ import {launch} from '../firefox.mjs';
 import {cases} from '../cases.mjs';
 import {serve} from '../server.mjs';
 import {httpsFixture} from './https.mjs';
-import {checkManualWelcome} from './welcome.mjs';
+import {checkWelcomeExit} from './welcome.mjs';
 
 const tls = await httpsFixture();
 const server = await serve();
@@ -396,7 +396,8 @@ try {
   console.log('Langue de l’extension',lang);
   const welcome = () => js("return !!document.querySelector('#welcome').offsetHeight");
   assert.equal(await welcome(),true);
-  await checkPrimaryAction('#toggle');
+  assert.ok(await js("return !!document.querySelector('#toggle.switch[aria-checked=false]:not(.primary)')"));
+  assert.equal(await js("return document.getElementById('toggle').offsetHeight"),44);
   assert.ok(await js("return ['.site-footer','#contact','[data-msg=privacyLead]'].every(s=>!document.querySelector(s).offsetHeight)"));
   assert.equal(await js("return document.title"),french()?'Bienvenue dans JSON Pastel !':'Welcome to JSON Pastel!');
   assert.equal(await js("return document.querySelector('#welcome h1').textContent"),await js("return document.title"));
@@ -416,10 +417,17 @@ try {
   await context('chrome');
   await permission(false);
   await context('content');
-  await until(() => js("return !!document.querySelector('#feedback').textContent"),'refus de l’accès');
-  assert.equal(await welcome(),true);
-  assert.ok(await js("return !document.querySelector('#keep-manual').disabled"));
+  await until(() => js("return !!document.querySelector('#toggle:enabled')"),'retour aux paramètres après refus');
+  assert.equal(await welcome(),false);
   assert.equal(await detectionEnabled(),'false');
+  assert.equal(await accessGranted(),'false');
+  assert.ok(await js("return !document.querySelector('#feedback').textContent && document.querySelector('#permission').offsetHeight > 0"));
+  assert.equal(await js("return document.title"),french()?'Paramètres de JSON Pastel':'JSON Pastel settings');
+  if (process.env.PASTEL_SCREENSHOT) {
+    const {writeFile} = await import('node:fs/promises');
+    const {value} = await send('WebDriver:TakeScreenshot',{full:true});
+    await writeFile(process.env.PASTEL_SCREENSHOT.replace('.png','-declined.png'),Buffer.from(value,'base64'));
+  }
   await click('#toggle');
   await context('chrome');
   await permission();
@@ -802,4 +810,4 @@ try {
   await ff.closed;
 }
 
-await checkManualWelcome();
+for (const action of ['manual','escape','cancel','accept']) await checkWelcomeExit(action);
