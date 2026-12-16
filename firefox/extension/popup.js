@@ -13,7 +13,6 @@ const themes = {
   system: { next:'dark', label:'themeSystemNext' }
 };
 const make = $('make');
-const reload = $('reload');
 const why = $('why');
 const options = $('options');
 options.title = message('settingsTitle');
@@ -58,7 +57,6 @@ async function start() {
   const number = new Intl.NumberFormat(browser.i18n.getUILanguage());
   $('session').textContent = number.format(status.session);
   $('total').textContent = number.format(status.total);
-  refresh(status.auto);
   showDefaults(defaults);
   async function save(name,value) {
     $('error').textContent = '';
@@ -82,23 +80,34 @@ async function start() {
   function display(state) {
     const visible = ['valid','invalid'].includes(state);
     make.hidden = visible;
-    reload.hidden = state !== 'reload';
     const keys = {other:'noJson', blocked:'restricted', large:'largeDocument', reload:'manualReload', error:'openError'};
     why.textContent = message(visible ? 'jsonShown' : keys[state] || 'manualHelp');
   }
-  let host;
-  display(status.view?.state);
-  // Ne pas réutiliser la confirmation ou le diagnostic du document précédent.
+  let reload;
+  async function showDetection(on) {
+    const state = status.view?.state;
+    reload = !on && !['valid','invalid'].includes(state)
+      ? await browser.runtime.sendMessage({id,action:'manualPlan'}) : null;
+    display(reload ? 'reload' : state);
+    if (reload?.host) why.textContent += ' ' + message('temporaryHost');
+    refresh(on);
+  }
+  // Ne pas réutiliser le diagnostic du document précédent.
   browser.tabs.onUpdated.addListener((tabId, change) => {
     if (tabId === id && (change.status === 'loading' || change.url)) window.close();
   }, {properties:['status','url']});
+  await showDetection(status.auto);
   make.onclick = async () => {
     make.disabled = true;
     try {
+      if (reload?.host) return await request({origins:[reload.host]},'reload',reload.host);
+      if (reload) {
+        await browser.runtime.sendMessage({id,action:'reload'});
+        window.close();
+        return;
+      }
       const result = await browser.runtime.sendMessage({id,action:'manual'});
-      host = result.host;
       display(result.state);
-      if (host) why.textContent += ' ' + message('temporaryHost');
       if (make.hidden) window.close();
     } catch {
       display('error');
@@ -106,26 +115,19 @@ async function start() {
   };
 
   // La popup doit se fermer pour laisser la demande native au premier plan.
-  async function request(origins, action) {
+  async function request(origins, action, host) {
     const prepared = browser.runtime.sendMessage({action:'prepare',id,kind:action,host});
     browser.permissions.request(origins).catch(() => { $('error').textContent = message('accessError'); });
     await prepared;
     window.close();
   }
-  reload.onclick = async () => {
-    try {
-      if (host) return await request({origins:[host]},'reload');
-      await browser.runtime.sendMessage({id,action:'reload'});
-      window.close();
-    } catch { display('error'); }
-  };
   auto.onchange = async () => {
     $('error').textContent = '';
     auto.disabled = true;
     try {
       if (auto.checked && !status.allowed) return await request(access,'auto');
       await browser.runtime.sendMessage({id,action:'automatic',value:auto.checked});
-      refresh(auto.checked);
+      await showDetection(auto.checked);
       if (auto.checked) window.close();
     } catch {
       $('error').textContent = message('accessError');

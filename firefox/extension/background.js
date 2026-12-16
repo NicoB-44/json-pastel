@@ -38,6 +38,8 @@ function countDisplay() {
   return pendingUsage;
 }
 
+const missingHostAccess = error => /Missing host permission/i.test(error.message);
+
 async function inspect(id, type, manual = false) {
   try {
     const [frame] = await browser.scripting.executeScript({
@@ -48,7 +50,7 @@ async function inspect(id, type, manual = false) {
     if (result.enhanced) await countDisplay();
     return result;
   } catch (error) {
-    return {state:'blocked',inaccessible:/Missing host permission/i.test(error.message)};
+    return {state:'blocked',inaccessible:missingHostAccess(error)};
   }
 }
 
@@ -198,16 +200,20 @@ browser.permissions.onAdded.addListener(async ({origins}) => {
   }
 });
 
-async function manual(id) {
+// Avant d’afficher le bouton, vérifier uniquement si Firefox autorise
+// l’injection. Aucun accès au contenu et aucune requête au site à ce stade.
+async function manualPlan(id) {
   const tab = await activePage(id);
-  if (!tab) return {state:'blocked'};
-  const result = await inspect(id,null,true);
-  if (!result.inaccessible) return {state:result.state};
-  // Le lecteur natif peut empêcher l’injection malgré activeTab. Demander
-  // une confirmation avant de répéter la requête, même avec l’accès global.
+  if (!tab) return null;
+  try {
+    await browser.scripting.executeScript({target:{tabId:id}, func:() => true});
+    return null;
+  } catch (error) {
+    if (!missingHostAccess(error)) return null;
+  }
   const host = hostFor(tab.url);
   const allowed = await browser.permissions.contains({origins:[host]});
-  return {state:'reload',host:allowed ? null : host};
+  return {host:allowed ? null : host};
 }
 
 browser.runtime.onMessage.addListener(async (msg, sender) => {
@@ -222,7 +228,12 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
     return browser.tabs.sendMessage(sender.tab.id, msg, {frameId:0});
   }
   if (sender.url !== browser.runtime.getURL('popup.html')) throw Error('Source inconnue');
-  if (msg.action === 'manual') return manual(msg.id);
+  if (msg.action === 'manualPlan') return manualPlan(msg.id);
+  if (msg.action === 'manual') {
+    if (!await activePage(msg.id)) return {state:'blocked'};
+    const {state} = await inspect(msg.id,null,true);
+    return {state};
+  }
   if (msg.action === 'automatic') return setAutomatic(msg.id,msg.value === true);
   if (msg.action === 'reload') {
     const tab = await activePage(msg.id);

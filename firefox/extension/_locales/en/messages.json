@@ -177,10 +177,7 @@
     "message": "This document is too large."
   },
   "manualReload": {
-    "message": "Firefox protects this document. Reloading will send a new request to the site."
-  },
-  "reloadTab": {
-    "message": "Reload this tab"
+    "message": "Clicking this button will reload the page."
   },
   "temporaryHost": {
     "message": "Firefox will ask for temporary access to this site."

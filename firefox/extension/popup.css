@@ -24,15 +24,14 @@ label.switch {
   color:light-dark(#1f604c,#a7dfc5);
 }
 .switch:has(:checked):hover { background:light-dark(#c4e6d6,#2d4a42); border-color:light-dark(#86bda6,#527766); }
-#make,#reload {
+#make {
   width:100%; margin-top:8px; min-height:48px; display:block; background:var(--source);
   color:var(--text); border:1px solid var(--accent-ui); border-radius:var(--control-radius);
   font-weight:600; font-size:17px; letter-spacing:-.02em;
 }
-#make:hover,#reload:hover { background:color-mix(in srgb,var(--accent) 8%,var(--source)); }
+#make:hover { background:color-mix(in srgb,var(--accent) 8%,var(--source)); }
 #make b { font-weight:750; background-image:var(--title-gradient); background-clip:text; color:transparent; }
 @media (forced-colors:active) { #make b { color:ButtonText; } }
-#reload { min-height:38px; font-size:14px; }
 #why,#error { margin-top:8px; font-size:13px; line-height:1.55; text-align:center; }
 #why { color:light-dark(#535a6b,#b6bbc6); }
 #make[hidden]+#why { color:var(--green); min-height:44px; display:grid; place-items:center; font-weight:600; }

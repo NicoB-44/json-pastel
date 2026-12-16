@@ -45,6 +45,13 @@ async function open() {
     return status || false;
   },'ouverture de la popup');
 }
+async function checkReloadNotice(temporary) {
+  const notice = french() ? 'Un clic sur ce bouton rechargera la page.' : 'Clicking this button will reload the page.';
+  const access = french() ? 'Firefox demandera un accès temporaire à ce site.' : 'Firefox will ask for temporary access to this site.';
+  assert.equal(await popup("return document.querySelectorAll('#manual button').length"),1);
+  assert.equal(await popup("return document.querySelector('#make + #why').textContent"),temporary ? notice+' '+access : notice);
+  await snapshotPopup(temporary ? 'reload-permission' : 'reload');
+}
 async function cycleTheme(expected) {
   await button('#theme-toggle');
   assert.equal(await popup("return document.documentElement.dataset.theme"),expected);
@@ -426,7 +433,7 @@ try {
   assert.deepEqual(await popup("return Array.from(document.links,a=>a.href)"),french()?['https://jsonpastel.net/fr/','https://jsonpastel.net/fr/about.html']:['https://jsonpastel.net/','https://jsonpastel.net/about.html']);
   assert.ok(await popup("return !!document.querySelector('#theme-toggle + #options') && !document.querySelector('input[name=theme]')"));
   await snapshotPopup('off');
-  assert.ok(await popup("return document.querySelector('#reload').hidden"));
+  assert.equal(await popup("return document.querySelector('#why').textContent"),french()?'Afficher le JSON dans cet onglet uniquement.':'Show JSON in this tab only.');
   assert.deepEqual(await popup("const css=getComputedStyle(document.querySelector('.switch'));return [css.height,css.paddingLeft,css.paddingRight]"),['44px','12px','12px']);
   await close();
   assert.equal(await viewer(),null);
@@ -639,10 +646,9 @@ try {
   await navigate('api/mission');
   const visitsWithAccess = server.hits.get('/api/mission');
   await open();
-  await button('#make');
-  await until(()=>popup("return !document.querySelector('#reload').hidden"),'confirmation avec accès global');
+  await checkReloadNotice(false);
   assert.equal(server.hits.get('/api/mission'),visitsWithAccess);
-  await button('#reload');
+  await button('#make');
   await close();
   assert.deepEqual(await until(viewer,'activation ponctuelle avec accès global'),['valid','manual',mime]);
   assert.equal(server.hits.get('/api/mission'),visitsWithAccess+1);
@@ -667,18 +673,15 @@ try {
   await navigate('api/mission');
   const visits = server.hits.get('/api/mission');
   await open();
-  await button('#make');
-  await until(()=>popup("return !document.querySelector('#reload').hidden"),'confirmation du rechargement');
+  await checkReloadNotice(true);
   assert.equal(server.hits.get('/api/mission'),visits);
-  await button('#reload');
+  await button('#make');
   await permission(false);
   await close();
   assert.equal(server.hits.get('/api/mission'),visits);
   assert.equal(await viewer(),null);
   await open();
   await button('#make');
-  await until(()=>popup("return !document.querySelector('#reload').hidden"),'nouvelle demande');
-  await button('#reload');
   await permission();
   await close();
   assert.deepEqual(await until(viewer,'lecteur natif à la demande'),['valid','manual',mime]);

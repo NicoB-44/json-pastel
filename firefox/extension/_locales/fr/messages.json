@@ -177,10 +177,7 @@
     "message": "Ce document est trop volumineux."
   },
   "manualReload": {
-    "message": "Firefox protège ce document. Le recharger enverra une nouvelle requête au site."
-  },
-  "reloadTab": {
-    "message": "Recharger cet onglet"
+    "message": "Un clic sur ce bouton rechargera la page."
   },
   "temporaryHost": {
     "message": "Firefox demandera un accès temporaire à ce site."
