@@ -185,7 +185,10 @@ async function checkPaletteIcon() {
   console.log('Couleurs de la barre',gradient);
   assert.equal(gradient[0][3],0);
   assert.ok(gradient[1][0]>gradient[1][2] && gradient[2][0]<gradient[2][2]);
-  assert.ok(gradient[3][1]<10);
+  const darkToolbar = gradient[1][1] === 77;
+  assert.deepEqual(gradient[1],darkToolbar ? [255,77,77,255] : [179,0,0,255]);
+  assert.deepEqual(gradient[2],darkToolbar ? [77,77,255,255] : [0,0,179,255]);
+  assert.equal(gradient[3][1],darkToolbar ? 77 : 0);
   async function checkPaletteSurfaces() {
     const sample = `
       const active = document.querySelector('.mode-graphic');
@@ -211,12 +214,13 @@ async function checkPaletteIcon() {
     assert.deepEqual(panel,view);
     assert.match(panel.backdrop,/radial-gradient/);
     assert.match(panel.icon,/linear-gradient/);
-    assert.equal(panel.opacity,'0.65');
+    assert.equal(panel.opacity,'0.85');
     assert.equal(panel.other,'none');
     assert.ok(panel.matchesTrack && panel.sameGradient);
     return panel;
   }
   const first = await checkPaletteSurfaces();
+  assert.match(first.icon,/rgb\(255, 77, 77\).*rgb\(77, 77, 255\)/);
   await click('#palette-preview button:nth-child(2)');
   assert.equal(await js("return document.querySelector('#color-picker-hex').value"), '#00FF00');
   await js(`const field = document.querySelector('#color-picker-hex');
@@ -236,11 +240,11 @@ async function checkPaletteIcon() {
   assert.notEqual(first.backdrop,second.backdrop);
   assert.equal(first.icon,second.icon);
   assert.equal(first.accent,second.accent);
-  console.log('OK fond du sélecteur à 65 %, dégradé et nuancier complet de l’onglet dans la popup');
+  console.log('OK fond du sélecteur à 85 %, dégradé et nuancier complet de l’onglet dans la popup');
   const flat = await apply('#123456');
-  assert.deepEqual(flat[3],[11,57,103,255]);
+  assert.deepEqual(flat[3],darkToolbar ? [77,166,255,255] : [0,89,179,255]);
   const grey = await apply('#808080');
-  assert.deepEqual(grey[3],[141,141,141,255]);
+  assert.deepEqual(grey[3],darkToolbar ? [166,166,166,255] : [89,89,89,255]);
   const mask = await apply('#000000');
   const mismatches = mask.filter((v,i)=>{
     const x=i%16, y=Math.floor(i/16);
@@ -253,13 +257,15 @@ async function checkPaletteIcon() {
   assert.ok(mismatches.length===0, mismatches.length+' pixels d’écart entre les accolades à 16 px');
   console.log('OK accolades alignées à 16 px');
   const reset = await apply(initial);
-  assert.deepEqual(reset[1],[227,96,140,255]);
-  assert.deepEqual(reset[2],[232,197,95,255]);
+  assert.deepEqual(reset[1],darkToolbar ? [255,77,137,255] : [179,0,61,255]);
+  assert.deepEqual(reset[2],darkToolbar ? [255,209,77,255] : [179,132,0,255]);
   assert.equal(await js("return document.getElementById('palette-hex').value"),initial);
   await click('#theme-toggle');
   assert.equal(await js("return document.documentElement.dataset.theme"),'light');
+  const lightIcon = await js("return getComputedStyle(document.querySelector('.mode-graphic'),'::after').backgroundImage");
+  assert.match(lightIcon,/rgb\(179, 0, 61\).*rgb\(179, 132, 0\)/);
   await apply('#808080');
-  assert.deepEqual(await apply(initial),reset,'Même icône en thème clair et sombre');
+  assert.deepEqual(await apply(initial),reset,'La barre Firefox reste indépendante du thème du visualiseur');
   console.log('OK couleurs renforcées, gris neutre, palette intacte et thèmes JSON Pastel');
   console.log('OK transparence, dégradé de la première à la dernière couleur et palette unie');
 }

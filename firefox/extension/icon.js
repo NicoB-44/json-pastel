@@ -9,9 +9,11 @@ async function paletteIcon(colors) {
     return 'icon-active.svg';
   }
   const {iconColors} = await paletteModule;
-  const pair = iconColors(colors);
-  let index = 0;
-  const svg = (await iconTemplate).replace(/(<stop\b[^>]*?\bstop-color=")#[0-9a-f]{6}/gi,
-    (_, prefix) => prefix + pair[index++]);
+  // Le SVG choisit la paire selon le thème de la surface qui l'affiche.
+  const styles = ['light','dark'].map(theme => {
+    const [first,last] = iconColors(colors,theme);
+    return `--first-${theme}:${first};--last-${theme}:${last}`;
+  }).join(';');
+  const svg = (await iconTemplate).replace('<svg ', `<svg style="${styles}" `);
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
