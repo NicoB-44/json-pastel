@@ -46,7 +46,11 @@ export function buildSurfaces(lines) {
   return surfaces.sort((a, b) => a.depth - b.depth || a.start - b.start);
 }
 
-// Self-contained so the exact same renderer can be embedded in standalone HTML.
+// Both functions also run inside standalone HTML when a branch is folded.
+export function blockGradient({ gradientEnd, background }) {
+  return `radial-gradient(ellipse 85% 110% at 100% 100% in oklab, ${gradientEnd}, ${background} 100%)`;
+}
+
 // Inputs come from the validated color model, never from raw JSON strings.
 export function surfaceMarkup(surfaces, settings) {
   const shadowAmount = settings.levelShadows ? (settings.shadowIntensity ?? 100) / 100 : 0;
@@ -59,7 +63,7 @@ export function surfaceMarkup(surfaces, settings) {
       ? `box-shadow:0 0 ${settings.shadowBlur ?? 6}px rgb(0 0 0 / ${24 * shadowAmount}%);` : "";
     const zones = surface.zones.map(zone => {
       const gradient = gradientAmount > 0 && zone.colored
-        ? `<span style="position:absolute;inset:0;opacity:${gradientAmount};background-image:radial-gradient(ellipse 85% 110% at 100% 100%,${zone.gradientEnd},${zone.background} 100%);"></span>` : "";
+        ? `<span style="position:absolute;inset:0;opacity:${gradientAmount};background-image:${blockGradient(zone)};"></span>` : "";
       return `<span style="position:absolute;left:0;right:0;top:${(zone.start - surface.start) * settings.lineHeight}px;height:${(zone.end - zone.start) * settings.lineHeight}px;background-color:${zone.background};">${gradient}</span>`;
     }).join("");
     return `<span class="level-surface" data-depth="${surface.depth}" style="position:absolute;left:${surface.depth * settings.indent}ch;right:${surface.depth * settings.indent}ch;top:${surface.start * settings.lineHeight}px;height:${height}px;${corners}${shadow}"><span style="position:absolute;inset:0;overflow:hidden;${corners}">${zones}</span></span>`;
@@ -121,6 +125,15 @@ export function paintSurfaceCanvas(context, surfaces, settings, { x, y, width, c
         context.scale(w * .85, zoneHeight * 1.1);
         const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
         gradient.addColorStop(0, zone.gradientEnd);
+        // Canvas blends adjacent stops in sRGB. Sample the CSS OKLab ramp
+        // before applying the same layer opacity as the viewer.
+        if (zone.gradientEnd !== zone.background) {
+          const steps = 64;
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            gradient.addColorStop(t, `color-mix(in oklab, ${zone.gradientEnd}, ${zone.background} ${t * 100}%)`);
+          }
+        }
         gradient.addColorStop(1, zone.background);
         context.fillStyle = gradient;
         context.fillRect(-1 / .85, -1 / 1.1, 1 / .85, 1 / 1.1);

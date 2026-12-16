@@ -101,11 +101,11 @@ La réduction automatique est désactivée par défaut. Les liens existants cons
 Le bloc **Ombres et dégradés**, avant **Affichage**, regroupe deux options indépendantes, activées par défaut avec une intensité de **50 % pour les ombres** et de **80 % pour les dégradés** :
 
 - **Ombres extérieures par niveau** : une ombre tout autour de chaque surface continue, y compris à droite. Les éléments consécutifs du même niveau restent jointifs, même si leurs couleurs diffèrent.
-- **Dégradés radiaux de couleur** : chaque élément conserve sa couleur principale à gauche, avec la couleur suivante en bas à droite. En alterné, la couleur suivante vient du nuancier (avec retour au début) ; en interpolé et en hybride, elle correspond à la fin de l’intervalle attribué à l’élément. Le dégradé couvre toute sa hauteur, sans recommencer à chaque ligne.
+- **Dégradés radiaux de couleur** — Chaque bloc garde sa couleur principale à gauche. Le dégradé la mélange en OKLab avec la couleur suivante en bas à droite, sur toute la hauteur du bloc. En mode Alterné, la couleur suivante est celle du nuancier, avec retour au début après la dernière. En modes Interpolé et Hybride, elle correspond à la fin de la plage attribuée au bloc.
 
 Les arrondis et les ombres partagent le même contour fermé ; le fond du parent apparaît dans les coins. Le retrait à droite reflète l’indentation à gauche. La largeur commune s’adapte au contenu, en réservant une marge après le texte ; les longues lignes restent accessibles par défilement horizontal. Les surfaces sont recalculées après recherche ou repliage. Les niveaux neutralisés restent sans dégradé ni ombre. Les effets sont repris dans les exports HTML et PNG.
 
-Chaque effet possède une coche, un curseur et un champ numérique de **0 à 100 %**. À 0 %, l’effet est invisible ; à 100 %, son rendu est celui de la première version. Décocher désactive l’effet et grise le curseur ainsi que le champ numérique, tout en conservant la valeur choisie. Recocher réactive l’effet à cette valeur.
+Chaque effet possède une coche, un curseur et un champ numérique de **0 à 100 %**. À 0 %, l’effet est invisible. À 100 %, il atteint sa pleine intensité. Décocher désactive l’effet et grise le curseur ainsi que le champ numérique, tout en conservant la valeur choisie. Recocher réactive l’effet à cette valeur.
 
 Le **Flou des ombres** possède son propre curseur et champ numérique, de **1 à 24 px** : une petite valeur donne un bord net, une grande valeur une ombre diffuse. La valeur par défaut est **16 px**. Le réglage est indépendant de l’intensité, grisé lorsque les ombres sont décochées et conservé pour leur prochaine activation. Il est repris dans les exports HTML et PNG.
 
