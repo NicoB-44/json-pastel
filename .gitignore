@@ -9,3 +9,19 @@ coverage/
 playwright-report/
 test-results/
 /dist/
+
+# Local documentation, generated files and working notes
+/output/
+/tmp/
+/docs/design/
+/docs/L12-nuances.md
+/docs/histoire-json-pastel.json
+/LATER.md
+/Pilotage/
+/Design/
+/Etudes/
+/Maquettes-privees/
+/Sauvegardes/
+/EXTENDED-HORS-DEPOT.md
+/ARCHITECTURE-JSON-PASTEL.md
+/AGENTS.md
