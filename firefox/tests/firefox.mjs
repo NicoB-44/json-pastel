@@ -410,6 +410,23 @@ async function checkAutomatic(path, label, type) {
       assert.equal(await js("return document.activeElement.id"),'json-input');
       assert.equal(await js("return document.activeElement.selectionStart"),raw.indexOf('}'));
       assert.equal(await js("return document.activeElement.value"),raw);
+      await click('#clear');
+      assert.equal(await js("return document.querySelector('#json-input').value"),raw);
+      const clear = await js(`
+        const button = document.querySelector('#clear');
+        const input = document.querySelector('#json-input');
+        const hint = document.getElementById('toast').textContent;
+        button.focus();
+        const key = type => button.dispatchEvent(new KeyboardEvent(type,{key:' ',bubbles:true}));
+        key('keydown');
+        const ring = button.querySelector('rect').getAnimations()[0];
+        const delay = ring.effect.getTiming().delay;
+        ring.finish();
+        key('keyup');
+        return [hint === button.title,delay,input.value,button.disabled,document.activeElement === input];
+      `);
+      assert.deepEqual(clear,[true,0,'',true,true]);
+      console.log('OK Effacer · clic sans effet sur la source, contour immédiat et maintien au clavier');
     }
     if (path === 'api/mission') {
       const levels = () => js("return ['#max-level','#depth-minus','#depth-plus'].map((s,i)=>i?document.querySelector(s).disabled:document.querySelector(s).value)");

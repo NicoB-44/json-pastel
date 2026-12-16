@@ -114,6 +114,8 @@ export const french = {
   "JSON editor": "Éditeur JSON",
   "Hide JSON source": "Masquer Votre JSON",
   "Clear": "Effacer",
+  "Hold to clear the source.": "Maintenez le bouton enfoncé pour effacer la source.",
+  "Source cleared.": "Source effacée.",
   "Tab indents. Shift+Tab moves to the previous control. Press Esc then Tab to move to the next control.": "Tab insère une indentation. Maj+Tab revient au contrôle précédent. Échap puis Tab passe au contrôle suivant.",
   "Your JSON stays in this browser.": "Votre JSON reste dans ce navigateur.",
   "Try an example": "Essayer un exemple",

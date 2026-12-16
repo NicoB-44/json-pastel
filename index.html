@@ -165,7 +165,9 @@
               </div>
               <div class="source-footer" id="input-hint">
                 <span class="source-shortcut" title="Tab indents. Shift+Tab moves back. Esc then Tab moves forward."><kbd>Ctrl</kbd> + <kbd>V</kbd> · <kbd>Esc</kbd> then <kbd>Tab</kbd> to leave</span>
-                <button id="clear" class="text-button" type="button">Clear</button>
+                <button id="clear" class="text-button" type="button" title="Hold to clear the source." aria-controls="json-input">
+                  Clear<svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
+                </button>
                 <span id="input-size">0 bytes</span>
               </div>
             </div>

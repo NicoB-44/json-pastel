@@ -16,7 +16,7 @@ Le bouton **?** lance un tour guidé de 14 étapes sur le document d’exemple. 
 
 Avancez à votre rythme avec **Suivant** et **Précédent**. Sur les étapes animées, **Rejouer** relance la démonstration en cours. Les animations automatiques respectent la préférence de réduction des mouvements de votre appareil. **Échap** ou **Quitter le tour** vous ramène à votre document, avec vos réglages et votre position de lecture.
 
-Une fois le document chargé, un collage dans l’aperçu ne le remplace jamais. Dans **Source**, le collage s’effectue au curseur ou sur la sélection. **Ouvrir** permet de choisir un autre fichier. **Effacer** laisse l’éditeur ouvert, prêt pour la saisie.
+Une fois le document chargé, un collage dans l’aperçu ne le remplace jamais. Dans **Source**, le collage s’effectue au curseur ou sur la sélection. **Ouvrir** permet de choisir un autre fichier. Maintenez **Effacer** jusqu’à ce que le contour se remplisse pour vider la source. Un clic bref conserve le texte. L’éditeur reste ouvert, prêt pour la saisie.
 
 À gauche d’**Ouvrir**, cliquez sur les lignes décalées pour indenter le JSON selon le réglage **Indentation**. Si la source est déjà indentée, le bouton affiche deux chevrons et un clic la compacte sur une ligne. Un appui long compacte toujours le JSON. Le contour se remplit même si le texte est déjà compact. Au clavier, utilisez **Espace** ou **Entrée**. Le bouton est désactivé tant que la source est vide ou invalide.
 

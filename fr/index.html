@@ -166,7 +166,9 @@
               </div>
               <div class="source-footer" id="input-hint">
                 <span class="source-shortcut" title="Tab indente. Maj+Tab sort vers l’arrière ; Échap puis Tab sort vers l’avant."><kbd>Ctrl</kbd> + <kbd>V</kbd> · <kbd>Échap</kbd> puis <kbd>Tab</kbd> pour sortir</span>
-                <button id="clear" class="text-button" type="button">Effacer</button>
+                <button id="clear" class="text-button" type="button" title="Maintenez le bouton enfoncé pour effacer la source." aria-controls="json-input">
+                  Effacer<svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
+                </button>
                 <span id="input-size">0 octet</span>
               </div>
             </div>

@@ -476,6 +476,8 @@ function showError(error) {
 }
 
 function update({ loadedDocument = false, linesReady = false } = {}) {
+  // A hold must never clear a different document loaded during the gesture.
+  if (activePress?.button === $("clear")) cancelPress();
   refreshSourceScroll();
   clearTimeout(formatTimer);
   const source = input.value;
@@ -1314,6 +1316,8 @@ input.addEventListener("keydown", (event) => {
     return;
   }
   if (event.key !== "Tab") {
+    // Clear returns focus here while its activation key can still be repeating.
+    if (event.repeat && !input.value && (event.key === " " || event.key === "Enter")) event.preventDefault();
     tabLeavesInput = false;
     return;
   }
@@ -1328,13 +1332,12 @@ input.addEventListener("keydown", (event) => {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 input.addEventListener("blur", () => { tabLeavesInput = false; });
-$("clear").addEventListener("click", () => {
-  fileLoader.cancel();
-  input.value = "";
-  maxLevel = null;
-  update();
+bindHoldButton($("clear"), held => {
+  if (!held) return notify("Hold to clear the source.");
+  loadDocument("");
   input.focus({ preventScroll: true });
-});
+  notify("Source cleared.");
+}, { immediate: true });
 function loadExample() {
   loadDocument(language === "fr" ? EXAMPLE_JSON_FR : EXAMPLE_JSON);
   if (!$("source-panel").inert) input.focus();
@@ -1536,18 +1539,20 @@ function cancelPress() {
   activePress = null;
 }
 
-function animatePress(button) {
+function animatePress(button, immediate = false) {
+  // Start with a visible segment for hold-only actions, keeping the same total hold time.
+  const delay = immediate ? 0 : 150;
   return button.querySelector(".hold-ring rect").animate(
-    { strokeDashoffset: [1, 0], opacity: [1, 1] },
-    { delay: 150, duration: 500, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
+    { strokeDashoffset: [immediate ? 0.94 : 1, 0], opacity: [1, 1] },
+    { delay, duration: 650 - delay, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
   );
 }
 
-function bindHoldButton(button, apply) {
+function bindHoldButton(button, apply, { immediate = false } = {}) {
   function start(source) {
     if (button.disabled || activePress) return;
-    // The animation is also the hold timer. A quick tap never flashes the ring.
-    const animation = animatePress(button);
+    // The animation is also the hold timer.
+    const animation = animatePress(button, immediate);
     const press = { button, source, animation, applied: false };
     activePress = press;
     animation.onfinish = () => {
@@ -2361,7 +2366,7 @@ function demonstrateDepth() {
   const minus = $("depth-minus");
   const plus = $("depth-plus");
   function hold(button, level) {
-    const ring = animateDepthPress(button);
+    const ring = animatePress(button);
     tourRing = ring;
     ring.onfinish = () => {
       if (tourRing !== ring) return;
