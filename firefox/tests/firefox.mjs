@@ -11,6 +11,8 @@ const tls = await httpsFixture();
 const server = await serve();
 const ff = await launch({scenariosUrl:server.url,headless:true,testTLS:!!tls}).catch(e => {server.close();tls?.close();throw e;});
 const {send} = ff;
+let lang;
+const french = () => lang === 'fr';
 const context = value => send('Marionette:SetContext',{value});
 const js = async script => (await send('WebDriver:ExecuteScript',{script,args:[]})).value;
 const find = async value => (await send('WebDriver:FindElement',{using:'css selector',value})).value;
@@ -311,7 +313,7 @@ async function toolbar(active) {
   const read = () => js(`const el=document.querySelector('#prototype_jsonpastel_net-BAP');
     const icon=el.querySelector('.toolbarbutton-icon');
     return [el.getAttribute('tooltiptext'),getComputedStyle(icon).listStyleImage];`);
-  const expected = active ? /ouvert/ : /fermé/;
+  const expected = active ? /JSON Pastel (actif|is active)/ : /Affichage par défaut|Default view/;
   await until(async () => {
     const data = await read();
     return expected.test(data[0]) && data[1].includes(active ? 'data:image/' : '/icon.svg');
@@ -323,7 +325,7 @@ async function checkAutomatic(path, label, type) {
   await navigate(path);
   if (label) {
     const state = label === 'JSON valide' ? 'valid' : 'invalid';
-    assert.deepEqual(await until(viewer,path),[state,'Automatique',type]);
+    assert.deepEqual(await until(viewer,path),[state,'automatic',type]);
     assert.equal(await js("return document.querySelectorAll('#json-pastel-viewer').length"),1);
     const raw = await js("return document.querySelector('pre').textContent");
     const failed = path === 'volumineux' || state === 'invalid';
@@ -335,7 +337,10 @@ async function checkAutomatic(path, label, type) {
     assert.equal(await js("return document.querySelector('#format-status').className"),failed?'invalid':'valid');
     assert.ok(await js("return document.body.classList.contains('workspace-fullscreen')"));
     if (!failed) assert.ok(await js("return !!document.querySelector('#preview.graphic .graphic-root')"));
-    if (path === 'exploration') await checkUI();
+    if (path === 'exploration') {
+      assert.equal(await js("return document.documentElement.lang"),lang);
+      await checkUI();
+    }
     await switchFrame(null);
   } else assert.equal(await viewer(),null);
   await toolbar(!!label);
@@ -352,7 +357,22 @@ try {
   await send('WebDriver:SwitchToWindow',{handle:settings});
   await until(() => js("return location.pathname === '/options.html' && document.querySelector('#toggle:enabled') !== null"),'premier usage');
   const detectionEnabled = () => js("return document.querySelector('section').dataset.enabled");
+  lang = await js("return document.documentElement.lang");
+  assert.ok(['fr','en'].includes(lang));
+  if (process.argv.includes('--en')) assert.equal(lang,'en');
+  if (process.argv.includes('--fr')) assert.equal(lang,'fr');
+  console.log('Langue de l’extension',lang);
+  assert.ok(await js("return document.querySelector('#hint').offsetHeight < 25"));
+  if (process.env.PASTEL_SCREENSHOT) {
+    const {writeFile} = await import('node:fs/promises');
+    const {value} = await send('WebDriver:TakeScreenshot',{full:true});
+    await writeFile(process.env.PASTEL_SCREENSHOT.replace('.png','-first.png'),Buffer.from(value,'base64'));
+  }
+  assert.equal(await js("return document.querySelector('h1').textContent"),french()?'Paramètres':'Settings');
+  assert.equal(await js("return document.querySelector('#hint').textContent.includes('Make it')"),false);
   assert.equal(await detectionEnabled(),'false');
+  const accessGranted = () => js("return document.querySelector('section').dataset.allowed");
+  assert.equal(await accessGranted(),'false');
   await click('#toggle');
   await context('chrome');
   await permission(false);
@@ -365,7 +385,18 @@ try {
   await context('content');
   await until(async () => await detectionEnabled() === 'true','activation après refus');
   await click('#toggle');
-  await until(async () => await detectionEnabled() === 'false','retrait de l’accès');
+  await until(async () => await detectionEnabled() === 'false','désactivation');
+  assert.equal(await accessGranted(),'true');
+  await click('#permission');
+  await until(async () => await accessGranted() === 'false','retrait de l’accès');
+  await click('#permission');
+  await context('chrome');
+  await permission();
+  await context('content');
+  await until(async () => await accessGranted() === 'true','accès seul');
+  assert.equal(await detectionEnabled(),'false');
+  await click('#permission');
+  await until(async () => await accessGranted() === 'false','retrait avant test manuel');
   await send('WebDriver:CloseWindow');
   await send('WebDriver:SwitchToWindow',{handle:bench});
   assert.equal(await js("return location.href"),server.url);
@@ -384,6 +415,19 @@ try {
   await click('button[data-mode=ignore]');
   assert.equal(await js("return document.querySelectorAll('tr[data-mode]:not([hidden])').length"),cases.filter(c=>c[3]==='ignore').length);
   await click('button[data-mode=all]');
+  await navigate('page.json');
+  assert.equal(await open(),'other');
+  assert.equal(await popup("return document.querySelector('#make').textContent"),'Make it Pastel!');
+  for (let i=0;i<2;i++) {
+    await button('#make');
+    await until(()=>popup("return !document.querySelector('#make').disabled"),'nouvel essai');
+    assert.equal(await popup("return document.querySelector('#why').textContent"),french()?'Pas de JSON par ici…':'No JSON here…');
+  }
+  await close();
+  assert.equal(await viewer(),null);
+  await open();
+  assert.equal(await popup("return document.querySelector('#why').textContent"),french()?'Afficher le JSON dans cet onglet uniquement.':'Show JSON in this tab only.');
+  await close();
   await navigate('texte');
   assert.equal(await open(),'other');
   assert.equal(await popup("return document.querySelector('#auto').checked"),false);
@@ -393,17 +437,18 @@ try {
       .map(selector => document.querySelector(selector).offsetHeight);
   `),[32,32,38,32,14]);
   assert.equal(await popup("return document.querySelector('#session').textContent"),'0');
-  assert.deepEqual(await popup("return Array.from(document.links,a=>a.href)"),['https://jsonpastel.net/fr/','https://jsonpastel.net/fr/about.html']);
+  assert.deepEqual(await popup("return Array.from(document.links,a=>a.href)"),french()?['https://jsonpastel.net/fr/','https://jsonpastel.net/fr/about.html']:['https://jsonpastel.net/','https://jsonpastel.net/about.html']);
   assert.ok(await popup("return !!document.querySelector('#theme-toggle + #options') && !document.querySelector('input[name=theme]')"));
   await snapshotPopup('off');
-  assert.equal(await popup("return !!document.querySelector('#reload')"),false);
+  assert.ok(await popup("return document.querySelector('#reload').hidden"));
+  assert.deepEqual(await popup("const css=getComputedStyle(document.querySelector('.switch'));return [css.height,css.paddingLeft,css.paddingRight]"),['44px','12px','12px']);
   await close();
   assert.equal(await viewer(),null);
   assert.equal(server.hits.get('/texte'),1);
   console.log('OK ouvrir la popup ne lance pas le visualiseur');
   await navigate('api/mission');
   assert.equal(await open(),'other');
-  assert.match(await popup("return document.querySelector('#why').innerText"),/HTTP et HTTPS/);
+  assert.ok(await popup("return !document.querySelector('#manual').hidden"));
   await button('#auto');
   await permission(false);
   await close();
@@ -413,7 +458,7 @@ try {
   await button('#auto');
   await permission();
   await close();
-  assert.deepEqual(await until(viewer,'activation sur le lecteur natif'),['valid','Automatique','application/json']);
+  assert.deepEqual(await until(viewer,'activation sur le lecteur natif'),['valid','automatic','application/json']);
   assert.equal(server.hits.get('/api/mission'),2);
   await toolbar(true);
   assert.equal(await open(),'valid');
@@ -434,7 +479,7 @@ try {
   console.log('OK lecteur natif · refus sans requête puis accord avec un rechargement');
   if (tls) {
     await navigate(tls.url);
-    assert.deepEqual(await until(viewer,'HTTPS'),['valid','Automatique','application/json']);
+    assert.deepEqual(await until(viewer,'HTTPS'),['valid','automatic','application/json']);
     assert.equal(tls.hits(),1);
     console.log('OK HTTPS · une requête');
   }
@@ -501,7 +546,7 @@ try {
   await button('#auto');
   await delay(400);
   await close();
-  assert.deepEqual(await viewer(),['valid','Automatique',mime]);
+  assert.deepEqual(await viewer(),['valid','automatic',mime]);
   await navigate('api/mission');
   assert.equal(await viewer(),null);
   assert.equal(await js('return document.contentType'),mime);
@@ -516,7 +561,6 @@ try {
   const before = server.hits.get('/page.json');
   assert.equal(await open(),'other');
   await button('#auto');
-  await permission();
   await close();
   assert.equal(server.hits.get('/page.json'),before);
   assert.equal(await js('return document.contentType'),'text/html');
@@ -576,11 +620,9 @@ try {
   console.log('OK bouton du thème et trois choix synchronisés avec les paramètres');
   await click('#toggle');
   await until(()=>js("return document.querySelector('section').dataset.enabled==='false'"),'désactivation depuis les paramètres');
+  assert.equal(await accessGranted(),'true');
   await click('#toggle');
-  await context('chrome');
-  await permission();
-  await context('content');
-  await until(()=>js("return document.querySelector('section').dataset.enabled==='true'"),'activation depuis les paramètres');
+  await until(async () => await detectionEnabled()==='true','activation depuis les paramètres');
   console.log('OK page de paramètres, désactivation et réactivation');
   // Simuler le renouvellement de session dans ce profil jetable.
   await js("return window.browser.storage.session.remove('enhanced')");
@@ -589,6 +631,45 @@ try {
   assert.equal(await popup("return document.querySelector('#total').textContent"),String(Number(total)+5));
   await close();
   console.log('OK total local conservé après remise à zéro de la session');
+  await click('#permission');
+  await until(async () => await accessGranted()==='false' && await detectionEnabled()==='false','retrait coupe la détection');
+  await send('WebDriver:SwitchToWindow',{handle:first[0]});
+  await navigate('texte');
+  await open();
+  await button('#make');
+  await close();
+  assert.deepEqual(await until(viewer,'activation manuelle'),['valid','manual','text/plain']);
+  assert.equal(await open(),'valid');
+  assert.equal(await popup("return document.querySelector('#auto').checked"),false);
+  assert.equal(await popup("return document.querySelector('#make').hidden"),true);
+  assert.equal(await popup("return document.querySelector('#session').textContent"),'1');
+  await close();
+  await navigate('api/mission');
+  const visits = server.hits.get('/api/mission');
+  await open();
+  await button('#make');
+  await until(()=>popup("return !document.querySelector('#reload').hidden"),'confirmation du rechargement');
+  assert.equal(server.hits.get('/api/mission'),visits);
+  await button('#reload');
+  await permission(false);
+  await close();
+  assert.equal(server.hits.get('/api/mission'),visits);
+  assert.equal(await viewer(),null);
+  await open();
+  await button('#make');
+  await until(()=>popup("return !document.querySelector('#reload').hidden"),'nouvelle demande');
+  await button('#reload');
+  await permission();
+  await close();
+  assert.deepEqual(await until(viewer,'lecteur natif à la demande'),['valid','manual',mime]);
+  assert.equal(server.hits.get('/api/mission'),visits+1);
+  await send('WebDriver:SwitchToWindow',{handle});
+  await until(()=>js("return window.browser.permissions.getAll().then(p=>p.origins.length===0)"),'retrait de l’accès temporaire');
+  assert.equal(await detectionEnabled(),'false');
+  await send('WebDriver:SwitchToWindow',{handle:first[0]});
+  await navigate('api/mission');
+  assert.equal(await viewer(),null);
+  console.log('OK mode manuel texte et lecteur natif, aucun droit conservé');
   await send('WebDriver:DeleteSession');
   await delay(500);
   await send('WebDriver:NewSession',{});

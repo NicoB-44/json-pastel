@@ -35,3 +35,34 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 @media (prefers-reduced-motion: reduce) {
   .choices span { transition: none; }
 }
+
+[hidden], [role="alert"]:empty { display: none !important; }
+[role="alert"] { color: var(--error); }
+b { font-weight: inherit; }
+.switch {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  min-height:var(--touch-size); width:100%; text-align:left; cursor:pointer;
+  border:1px solid var(--border); border-radius:var(--control-radius);
+  font-weight:600; transition:background-color .14s, border-color .14s;
+}
+.track {
+  appearance:none; flex:none; margin:0; border:0; padding:3px; cursor:pointer;
+  width:42px; height:24px; border-radius:16px; background:light-dark(#747c8a,#687382);
+}
+.track::before {
+  content:""; display:block; width:18px; height:18px; border-radius:50%;
+  background:white; box-shadow:0 1px 3px #0002; transition:transform .14s;
+}
+.switch[aria-checked=true] .track, .track:checked {
+  background:var(--accent); box-shadow:inset 0 0 0 1px var(--accent-ui);
+}
+.switch[aria-checked=true] .track::before, .track:checked::before {
+  transform:translateX(18px); background:var(--accent-text);
+}
+@media (prefers-reduced-motion:reduce) { .switch,.track::before { transition:none; } }
+@media (forced-colors:active) {
+  .track { forced-color-adjust:none; background:GrayText; }
+  .track::before { background:Canvas; }
+  .switch[aria-checked=true] .track,.track:checked { background:Highlight; }
+  .switch[aria-checked=true] .track::before,.track:checked::before { background:HighlightText; }
+}

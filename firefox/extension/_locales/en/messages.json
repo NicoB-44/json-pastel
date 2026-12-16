@@ -1,0 +1,188 @@
+{
+  "firefoxExtension": {
+    "message": "Firefox extension"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "autoDetection": {
+    "message": "Automatic detection"
+  },
+  "firefoxAccess": {
+    "message": "Firefox permission"
+  },
+  "allow": {
+    "message": "Allow"
+  },
+  "theme": {
+    "message": "Theme"
+  },
+  "dark": {
+    "message": "Dark"
+  },
+  "light": {
+    "message": "Light"
+  },
+  "system": {
+    "message": "System"
+  },
+  "tabState": {
+    "message": "Check the current tab"
+  },
+  "viewerClosed": {
+    "message": "Default view"
+  },
+  "viewerOpen": {
+    "message": "JSON Pastel active"
+  },
+  "shortcutLead": {
+    "message": "To open the JSON Pastel menu, click its icon or press"
+  },
+  "shift": {
+    "message": "Shift"
+  },
+  "privacy": {
+    "message": "Privacy and usage"
+  },
+  "privacyText": {
+    "message": "The counters show how many JSON documents you’ve viewed this session and since installation. Your preferences and total stay in your Firefox profile. JSON Pastel doesn’t save your documents or browsing history."
+  },
+  "defaultView": {
+    "message": "Default view"
+  },
+  "graphic": {
+    "message": "Graphic"
+  },
+  "colored": {
+    "message": "Colored"
+  },
+  "raw": {
+    "message": "Raw"
+  },
+  "enhanced": {
+    "message": "JSON documents enhanced"
+  },
+  "session": {
+    "message": "this session"
+  },
+  "total": {
+    "message": "in total"
+  },
+  "openSite": {
+    "message": "Open JSON Pastel"
+  },
+  "about": {
+    "message": "About"
+  },
+  "extensionName": {
+    "message": "JSON Pastel Extension"
+  },
+  "extensionDescription": {
+    "message": "View JSON documents in Firefox automatically or on demand. Processing stays local."
+  },
+  "settingsTitle": {
+    "message": "JSON Pastel settings"
+  },
+  "popupTitle": {
+    "message": "JSON Pastel menu"
+  },
+  "toolbarOpen": {
+    "message": "JSON Pastel is active in this tab"
+  },
+  "toolbarClosed": {
+    "message": "JSON Pastel · Default view in this tab"
+  },
+  "permissionGroup": {
+    "message": "Detection and permission"
+  },
+  "autoDescription": {
+    "message": "JSON Pastel checks the page type as it loads to display JSON documents automatically. This requires permission to read and change data on all websites."
+  },
+  "localProcessing": {
+    "message": "Your data is processed locally. No data is sent to a server."
+  },
+  "manualHint": {
+    "message": "Use the extension menu to turn on JSON Pastel for the current tab."
+  },
+  "manualHintCompact": {
+    "message": "Use the extension for just this tab."
+  },
+  "autoEnable": {
+    "message": "Enable automatic detection"
+  },
+  "autoEnabled": {
+    "message": "Automatic detection is on"
+  },
+  "autoDisable": {
+    "message": "Disable automatic detection"
+  },
+  "granted": {
+    "message": "Granted"
+  },
+  "notGranted": {
+    "message": "Not granted"
+  },
+  "revoke": {
+    "message": "Revoke access"
+  },
+  "checkingAccess": {
+    "message": "Checking access…"
+  },
+  "accessDenied": {
+    "message": "Access denied. You can try again here."
+  },
+  "accessError": {
+    "message": "Couldn’t change the permission. Try again in Firefox."
+  },
+  "settingsError": {
+    "message": "Couldn’t load settings."
+  },
+  "saveError": {
+    "message": "Couldn’t save this setting."
+  },
+  "themeError": {
+    "message": "Couldn’t save the theme."
+  },
+  "openError": {
+    "message": "Couldn’t open this document. Reload the page and try again."
+  },
+  "manualAction": {
+    "message": "Make it Pastel!"
+  },
+  "manualHelp": {
+    "message": "Show JSON in this tab only."
+  },
+  "noJson": {
+    "message": "No JSON here…"
+  },
+  "restricted": {
+    "message": "Firefox protects this page."
+  },
+  "jsonShown": {
+    "message": "JSON opened in this tab."
+  },
+  "themeDarkNext": {
+    "message": "Dark theme. Switch to light theme."
+  },
+  "themeLightNext": {
+    "message": "Light theme. Use the system theme."
+  },
+  "themeSystemNext": {
+    "message": "System theme. Switch to dark theme."
+  },
+  "uiLanguage": {
+    "message": "en"
+  },
+  "largeDocument": {
+    "message": "This document is too large."
+  },
+  "manualReload": {
+    "message": "Firefox protects this document. Reloading will send a new request to the site."
+  },
+  "reloadTab": {
+    "message": "Reload this tab"
+  },
+  "temporaryHost": {
+    "message": "Firefox will ask for temporary access to this site."
+  }
+}

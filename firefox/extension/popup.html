@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="fr" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <title>JSON Pastel</title>
+  <title data-msg="popupTitle">JSON Pastel</title>
   <link rel="stylesheet" href="controls.css">
   <link rel="stylesheet" href="popup.css">
   <link rel="stylesheet" href="viewer/mode-icons.css">
@@ -11,46 +11,51 @@
 <header>
   <img id="icon" src="icon-active.svg" width="30" height="30" alt="">
   <h1>JSON Pastel</h1>
-  <button id="theme-toggle" type="button" aria-label="Changer de thème" disabled>
+  <button id="theme-toggle" type="button" disabled>
     <svg id="theme-icon" viewBox="0 0 18 18" aria-hidden="true">
       <g data-mode="dark"><path stroke-linejoin="round" d="M9.5 1.75a7.25 7.25 0 1 0 5.5 11.5 6.4 6.4 0 0 1-5.5-11.5Z"/></g>
       <g data-mode="light"><circle cx="9" cy="9" r="3.5"/><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.5 3.5 5 5m8 8 1.5 1.5M3.5 14.5 5 13m8-8 1.5-1.5"/></g>
       <g data-mode="system"><path stroke-linecap="round" d="M13 4.5h2A1.5 1.5 0 0 1 16.5 6v7a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 13v-1M10 14.5v2.25m-3 0h6"/><circle cx="6.5" cy="6.5" r="2.4" stroke-width="1.4"/><path stroke-width="1.4" stroke-linecap="round" d="M6.5 1v1.25m0 8.5V12M1 6.5h1.25m8.5 0H12M2.7 2.7l.8.8m6 6 .8.8M2.7 10.3l.8-.8m6-6 .8-.8"/></g>
     </svg>
   </button>
-  <button id="options" type="button" aria-label="Paramètres de l’extension" title="Paramètres de l’extension">
+  <button id="options" type="button" data-label="settingsTitle">
     <svg viewBox="0 0 24 24"><path d="m9.5 3 .6-1h3.8l.6 2.3 2 .9 2.2-1.1 2.7 2.8-1.2 2.1.8 2 2 .6v3.2l-2 .6-.8 2 1.2 2.1-2.7 2.7-2.2-1.1-2 .8-.6 2.2h-3.8l-.6-2.2-2-.8-2.2 1.1-2.7-2.7 1.2-2.1-.8-2-2-.6v-3.2L3 11l.8-2-1.2-2.1 2.7-2.8 2.2 1.1 2-.9Z" transform="translate(1 0) scale(.91)"/><circle cx="12" cy="12" r="3.5"/></svg>
   </button>
 </header>
 <main>
-  <label class="activation">Détection automatique
-    <input id="auto" type="checkbox" role="switch" aria-describedby="why" disabled>
+  <label class="switch">
+    <span data-msg="autoDetection"></span>
+    <input id="auto" class="track" type="checkbox" role="switch" disabled>
   </label>
-  <p id="why" hidden>Autorisez l’accès aux sites HTTP et HTTPS pour détecter les réponses JSON et les afficher dans Firefox. Le contenu reste local.</p>
+  <div id="manual" hidden>
+    <button id="make" type="button" lang="en" aria-describedby="why" disabled></button>
+    <p id="why" role="status" data-msg="manualHelp"></p>
+    <button id="reload" type="button" hidden data-msg="reloadTab"></button>
+  </div>
   <fieldset id="defaults" disabled>
-    <legend>Mode à l’ouverture</legend>
-    <div class="choices" role="radiogroup" aria-label="Mode de visualisation par défaut">
+    <legend id="view-label" data-msg="defaultView"></legend>
+    <div class="choices" role="radiogroup" aria-labelledby="view-label">
       <label><input type="radio" name="view" value="graphic">
-        <span><i class="mode-icon mode-graphic" aria-hidden="true"></i>Graphique</span></label>
+        <span><i class="mode-icon mode-graphic" aria-hidden="true"></i><b data-msg="graphic"></b></span></label>
       <label><input type="radio" name="view" value="colored">
-        <span><i class="mode-icon mode-colored" aria-hidden="true"></i>Coloré</span></label>
+        <span><i class="mode-icon mode-colored" aria-hidden="true"></i><b data-msg="colored"></b></span></label>
       <label><input type="radio" name="view" value="raw">
-        <span><svg viewBox="0 0 14 14" stroke-width="1.25" aria-hidden="true"><path d="M5.5 1.5q-2 0-2 2V5q0 2-2 2 2 0 2 2v1.5q0 2 2 2M8.5 1.5q2 0 2 2V5q0 2 2 2-2 0-2 2v1.5q0 2-2 2"/></svg>Brut</span></label>
+        <span><svg viewBox="0 0 14 14" stroke-width="1.25" aria-hidden="true"><path d="M5.5 1.5q-2 0-2 2V5q0 2-2 2 2 0 2 2v1.5q0 2 2 2M8.5 1.5q2 0 2 2V5q0 2 2 2-2 0-2 2v1.5q0 2-2 2"/></svg><b data-msg="raw"></b></span></label>
     </div>
   </fieldset>
   <p role="alert" id="error"></p>
 </main>
 <footer>
-  <section aria-label="JSON améliorés">
-    <h2>JSON améliorés</h2>
+  <section aria-labelledby="stats-title">
+    <h2 id="stats-title" data-msg="enhanced"></h2>
     <div class="stats">
-      <span><strong id="session">0</strong> cette session</span>
-      <span><strong id="total">0</strong> au total</span>
+      <span><strong id="session">0</strong> <b data-msg="session"></b></span>
+      <span><strong id="total">0</strong> <b data-msg="total"></b></span>
     </div>
   </section>
   <nav>
-    <a href="https://jsonpastel.net/fr/" target="_blank" rel="noopener noreferrer">Ouvrir JSON Pastel <span aria-hidden="true">↗</span></a>
-    <a href="https://jsonpastel.net/fr/about.html" target="_blank" rel="noopener noreferrer">À propos <span aria-hidden="true">↗</span></a>
+    <a id="site" target="_blank" rel="noopener noreferrer"><span data-msg="openSite"></span> ↗</a>
+    <a id="about" target="_blank" rel="noopener noreferrer"><span data-msg="about"></span> ↗</a>
   </nav>
 </footer>
 <script src="icon.js"></script>

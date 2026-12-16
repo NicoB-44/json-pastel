@@ -1,6 +1,9 @@
-import { readDefaults } from './preferences.mjs';
+import { localize, message } from './locale.mjs';
+import { readDefaults, access, readDetection } from './preferences.mjs';
 import { applyInterfacePalette } from './viewer/accent.mjs';
 import { DEFAULT_CONFIG } from './viewer/config.mjs';
+
+localize();
 
 // An options tab opened directly uses the default palette. A popup supplies
 // a one-time snapshot without changing preferences or other viewers.
@@ -19,7 +22,8 @@ browser.storage.session.get('optionsPalette').then(({optionsPalette}) => showPal
 const toggle = document.getElementById('toggle');
 const statusText = document.getElementById('status');
 const feedback = document.getElementById('feedback');
-const access = {origins:browser.runtime.getManifest().optional_host_permissions};
+const permission = document.getElementById('permission');
+const section = document.getElementById('detection');
 const themeSettings = document.getElementById('theme-settings');
 const themeError = document.getElementById('theme-error');
 
@@ -35,7 +39,7 @@ themeSettings.onchange = async ({target}) => {
   try {
     await browser.storage.local.set({theme:target.value});
   } catch {
-    themeError.textContent = 'Impossible d’enregistrer le thème.';
+    themeError.textContent = message('themeError');
     await refreshTheme();
   }
 };
@@ -44,26 +48,53 @@ browser.storage.local.onChanged.addListener(changes => {
 });
 refreshTheme();
 
+let busy = false;
+let revision = 0;
 async function refresh() {
-  const active = await browser.permissions.contains(access);
-  document.querySelector('section').dataset.enabled = String(active);
-  statusText.textContent = active ? 'Active sur tous les sites' : 'Détection désactivée';
-  toggle.textContent = active ? 'Désactiver et retirer l’accès' : 'Activer sur tous les sites';
-  toggle.disabled = false;
+  const request = ++revision;
+  try {
+    const {allowed,active} = await readDetection();
+    if (request !== revision) return;
+    section.dataset.enabled = String(active);
+    section.dataset.allowed = String(allowed);
+    toggle.setAttribute('aria-checked', String(active));
+    toggle.title = message(active ? 'autoDisable' : 'autoEnable');
+    toggle.firstElementChild.textContent = message(active ? 'autoEnabled' : 'autoEnable');
+    document.getElementById('hint').hidden = active;
+    statusText.textContent = message(allowed ? 'granted' : 'notGranted');
+    permission.textContent = message(allowed ? 'revoke' : 'allow');
+    toggle.disabled = permission.disabled = busy;
+  } catch {
+    feedback.textContent = message('settingsError');
+  }
 }
-toggle.onclick = async () => {
-  toggle.disabled = true;
+
+// L’accès seul n’active jamais la détection. La demande reste dans le geste utilisateur.
+async function change(requestActivation) {
+  busy = toggle.disabled = permission.disabled = true;
   feedback.textContent = '';
   try {
-    if (document.querySelector('section').dataset.enabled === 'true') {
+    if (requestActivation && section.dataset.enabled === 'true') {
+      await browser.storage.local.set({automatic:false});
+    } else if (!requestActivation && section.dataset.allowed === 'true') {
       await browser.permissions.remove(access);
     } else if (!await browser.permissions.request(access)) {
-      feedback.textContent = 'Accès refusé. Vous pourrez réessayer ici.';
+      feedback.textContent = message('accessDenied');
+    } else if (requestActivation) {
+      await browser.storage.local.set({automatic:true});
     }
-  } catch (error) {
-    feedback.textContent = error.message;
-  } finally { await refresh(); }
-};
+  } catch {
+    feedback.textContent = message('accessError');
+  } finally {
+    busy = false;
+    await refresh();
+  }
+}
+toggle.onclick = () => change(true);
+permission.onclick = () => change(false);
 browser.permissions.onAdded.addListener(refresh);
 browser.permissions.onRemoved.addListener(refresh);
+browser.storage.local.onChanged.addListener(changes => {
+  if (changes.automatic) refresh();
+});
 refresh();

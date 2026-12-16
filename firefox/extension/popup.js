@@ -1,26 +1,38 @@
-import { readDefaults } from './preferences.mjs';
+import { language, localize, message } from './locale.mjs';
+import { readDefaults, access } from './preferences.mjs';
 import { applyInterfacePalette } from './viewer/accent.mjs';
 import { DEFAULT_CONFIG } from './viewer/config.mjs';
 
 const $ = id => document.getElementById(id);
 const auto = $('auto');
 const themeButton = $('theme-toggle');
+localize();
 const themes = {
-  dark: { next:'light', label:'Thème sombre. Passer au thème clair.' },
-  light: { next:'system', label:'Thème clair. Suivre le thème du système.' },
-  system: { next:'dark', label:'Thème du système. Passer au thème sombre.' }
+  dark: { next:'light', label:'themeDarkNext' },
+  light: { next:'system', label:'themeLightNext' },
+  system: { next:'dark', label:'themeSystemNext' }
 };
-const access = {origins: browser.runtime.getManifest().optional_host_permissions};
+const make = $('make');
+const reload = $('reload');
+const why = $('why');
 const options = $('options');
-options.disabled = true;
+options.title = message('settingsTitle');
+$('site').href = language === 'fr' ? 'https://jsonpastel.net/fr/' : 'https://jsonpastel.net/';
+$('about').href = $('site').href + 'about.html';
+const label = message('manualAction');
+const pastel = document.createElement('b');
+const offset = label.indexOf('Pastel');
+pastel.textContent = label.slice(offset);
+make.append(label.slice(0,offset), pastel);
 
 function refresh(on) {
   auto.checked = on;
-  $('why').hidden = on;
+  $('manual').hidden = on;
+  why.hidden = on;
 }
 function showTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  themeButton.title = themes[theme].label;
+  themeButton.title = message(themes[theme].label);
   themeButton.setAttribute('aria-label',themeButton.title);
 }
 function showDefaults({view,theme}) {
@@ -43,7 +55,7 @@ async function start() {
   };
   options.disabled = false;
   $('icon').src = await paletteIcon(colors);
-  const number = new Intl.NumberFormat('fr-FR');
+  const number = new Intl.NumberFormat(browser.i18n.getUILanguage());
   $('session').textContent = number.format(status.session);
   $('total').textContent = number.format(status.total);
   refresh(status.auto);
@@ -57,7 +69,7 @@ async function start() {
       }
       await Promise.all(writes);
     } catch {
-      $('error').textContent = 'Impossible d’enregistrer ce réglage.';
+      $('error').textContent = message('saveError');
       showDefaults(await readDefaults());
     }
   }
@@ -67,27 +79,57 @@ async function start() {
     showTheme(theme);
     return save('theme',theme);
   };
+  function display(state) {
+    const visible = ['valid','invalid'].includes(state);
+    make.hidden = visible;
+    reload.hidden = state !== 'reload';
+    const keys = {other:'noJson', blocked:'restricted', large:'largeDocument', reload:'manualReload', error:'openError'};
+    why.textContent = message(visible ? 'jsonShown' : keys[state] || 'manualHelp');
+  }
+  let host;
+  display(status.view?.state);
+  make.onclick = async () => {
+    make.disabled = true;
+    try {
+      const result = await browser.runtime.sendMessage({id,action:'manual'});
+      host = result.host;
+      display(result.state);
+      if (host) why.textContent += ' ' + message('temporaryHost');
+      if (make.hidden) window.close();
+    } catch {
+      display('error');
+    } finally { make.disabled = false; }
+  };
+
+  // La popup doit se fermer pour laisser la demande native au premier plan.
+  async function request(origins, action) {
+    const prepared = browser.runtime.sendMessage({action:'prepare',id,kind:action,host});
+    browser.permissions.request(origins).catch(() => { $('error').textContent = message('accessError'); });
+    await prepared;
+    window.close();
+  }
+  reload.onclick = async () => {
+    try {
+      if (host) return await request({origins:[host]},'reload');
+      await browser.runtime.sendMessage({id,action:'reload'});
+      window.close();
+    } catch { display('error'); }
+  };
   auto.onchange = async () => {
     $('error').textContent = '';
     auto.disabled = true;
     try {
-      if (!auto.checked) {
-        await browser.permissions.remove(access);
-        refresh(await browser.permissions.contains(access));
-        return;
-      }
-      // La demande doit partir pendant le clic. Firefox répond après la
-      // fermeture de la popup, via permissions.onAdded en arrière-plan.
-      const prepared = browser.runtime.sendMessage({action:'prepare',id});
-      browser.permissions.request(access).catch(e => { $('error').textContent = e.message; });
-      await prepared;
-      window.close();
-    } catch (e) {
-      $('error').textContent = e.message;
-      refresh(await browser.permissions.contains(access));
+      if (auto.checked && !status.allowed) return await request(access,'auto');
+      await browser.runtime.sendMessage({id,action:'automatic',value:auto.checked});
+      refresh(auto.checked);
+      if (auto.checked) window.close();
+    } catch {
+      $('error').textContent = message('accessError');
+      refresh(!auto.checked);
     } finally { auto.disabled = false; }
   };
-  themeButton.disabled = $('defaults').disabled = auto.disabled = false;
+  themeButton.disabled = $('defaults').disabled = auto.disabled = make.disabled = false;
   document.body.dataset.state = status.view?.state || 'other';
 }
-start().catch(e => { $('error').textContent = e.message; });
+
+start().catch(() => { $('error').textContent = message('settingsError'); });

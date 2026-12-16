@@ -1,6 +1,8 @@
 const { session } = browser.storage;
 const globalAccess = {origins: browser.runtime.getManifest().optional_host_permissions};
-const enabled = () => browser.permissions.contains(globalAccess);
+const preferences = import('./preferences.mjs');
+const detection = async () => (await preferences).readDetection();
+const enabled = async () => (await detection()).active;
 const pageKey = id => 'page:' + id;
 const viewKey = id => 'view:' + id;
 const pendingKey = 'pendingReload';
@@ -18,7 +20,7 @@ async function updateTab(id, result) {
            : session.remove(viewKey(id)),
     browser.action.setIcon({tabId:id,path}),
     browser.action.setTitle({tabId:id,title:visible
-      ? 'JSON Pastel · Visualiseur ouvert dans cet onglet' : action.default_title})
+      ? browser.i18n.getMessage('toolbarOpen') : action.default_title})
   ]).catch(() => {}); // L'onglet peut avoir été fermé pendant le rendu.
 }
 
@@ -36,10 +38,10 @@ function countDisplay() {
   return pendingUsage;
 }
 
-async function inspect(id, type) {
+async function inspect(id, type, manual = false) {
   try {
     const [frame] = await browser.scripting.executeScript({
-      target:{tabId:id}, func:inspectDocument, args:[type,crypto.randomUUID()]
+      target:{tabId:id}, func:inspectDocument, args:[type,crypto.randomUUID(),manual]
     });
     const result = frame?.result || {state:'blocked'};
     if (result.state !== 'other' && !result.existing) await updateTab(id,result);
@@ -58,6 +60,47 @@ browser.runtime.onInstalled.addListener(async ({reason}) => {
   const keys = Object.keys(await browser.storage.local.get(null)).filter(k => /^https?:\/\//.test(k));
   if (keys.length) await browser.storage.local.remove(keys);
   if (reason === 'install') await browser.runtime.openOptionsPage();
+  if (reason === 'update' && (await browser.storage.local.get('automatic')).automatic === undefined) {
+    await browser.storage.local.set({automatic:await browser.permissions.contains(globalAccess)});
+  }
+});
+
+// Une seule navigation explicitement confirmée. L’URL reste en mémoire et
+// n’est pas enregistrée dans les préférences ni transmise au visualiseur.
+const reloads = new Map();
+const hostFor = url => {
+  const {protocol,hostname} = new URL(url);
+  return protocol + '//' + hostname + '/*';
+};
+async function releaseHost(host) {
+  if (host && !await browser.permissions.contains(globalAccess)) {
+    await browser.permissions.remove({origins:[host]});
+  }
+}
+async function finishReload(id) {
+  const job = reloads.get(id);
+  if (!job) return;
+  reloads.delete(id);
+  clearTimeout(job.timer);
+  await releaseHost(job.host);
+}
+
+async function reloadOnce(id, url, host) {
+  const tab = await browser.tabs.get(id).catch(() => null);
+  if (!tab?.active || tab.url !== url || tab.status !== 'complete' || reloads.has(id)) {
+    await releaseHost(host);
+    return;
+  }
+  const timer = setTimeout(() => finishReload(id), 25000);
+  reloads.set(id,{url,host,timer});
+  try { await browser.tabs.reload(id); }
+  catch { await finishReload(id); }
+}
+
+browser.permissions.onRemoved.addListener(async ({origins}) => {
+  if (origins?.length && !await browser.permissions.contains(globalAccess)) {
+    await browser.storage.local.set({automatic:false});
+  }
 });
 
 // Le lecteur natif protège les documents JSON. Les présenter en texte à Firefox
@@ -70,8 +113,13 @@ browser.webRequest.onHeadersReceived.addListener(async details => {
   const type = content?.value?.split(';')[0].trim().toLowerCase();
   if (!type || /^\s*attachment/i.test(header('content-disposition')?.value || '')) return;
   const json = /^application\/(?:[^/;]+\+)?json$/.test(type);
-  if ((!json && type !== 'text/plain') || !await enabled()) return;
-  await session.set({[pageKey(tabId)]: {type, origin:new URL(details.url).origin, requestId:details.requestId}});
+  if (!json && type !== 'text/plain') return;
+  const job = reloads.get(tabId);
+  const manual = !!job && !job.claimed && details.method === 'GET' &&
+    job.url.split('#')[0] === details.url.split('#')[0];
+  if (!manual && !await enabled()) return;
+  if (manual) job.claimed = true;
+  await session.set({[pageKey(tabId)]: {type, manual, origin:new URL(details.url).origin, requestId:details.requestId}});
   if (json) {
     content.value = 'text/plain; charset=utf-8';
     return {responseHeaders};
@@ -88,39 +136,75 @@ browser.tabs.onUpdated.addListener(async (id, info) => {
   if (info.status === 'loading') return updateTab(id,null);
   if (info.status !== 'complete') return;
   const page = (await session.get(pageKey(id)))[pageKey(id)];
-  if (!page) return;
-  await session.remove(pageKey(id));
-  const tab = await browser.tabs.get(id).catch(() => null);
-  if (tab?.url && new URL(tab.url).origin === page.origin && await enabled()) {
-    await inspect(id,page.type);
-  }
+  try {
+    if (!page) return;
+    await session.remove(pageKey(id));
+    const tab = await browser.tabs.get(id).catch(() => null);
+    if (!tab?.url || new URL(tab.url).origin !== page.origin) return;
+    if (page.manual ? reloads.get(id)?.claimed : await enabled()) {
+      await inspect(id,page.type,page.manual);
+    }
+  } finally { await finishReload(id); }
 }, {properties:['status','url']});
 browser.tabs.onRemoved.addListener(id => {
   session.remove([pageKey(id),viewKey(id)]);
   cancelPending(id);
+  finishReload(id);
 });
 browser.webRequest.onErrorOccurred.addListener(async ({tabId,requestId}) => {
   const page = (await session.get(pageKey(tabId)))[pageKey(tabId)];
   if (page?.requestId === requestId) await session.remove(pageKey(tabId));
+  await finishReload(tabId);
 }, navigation);
 
-// Seulement au passage explicite en mode automatique depuis la popup.
-// L’ouverture de la popup ne lit pas la page et ne lance aucune analyse.
+async function activePage(id) {
+  const tab = await browser.tabs.get(id).catch(() => null);
+  if (!tab?.active || tab.status !== 'complete' || !/^https?:/.test(tab.url)) return;
+  return tab;
+}
+
+async function setAutomatic(id,value) {
+  if (value && !await browser.permissions.contains(globalAccess)) throw Error('Missing permission');
+  await browser.storage.local.set({automatic:value});
+  if (!value) return;
+  const tab = await activePage(id);
+  if (!tab) return;
+  const result = await inspect(id,null);
+  if (!result.inaccessible || !await enabled()) return;
+  const current = await activePage(id);
+  if (current?.url === tab.url) await browser.tabs.reload(id);
+}
+
+// Firefox ferme la popup avant que l’utilisateur réponde. Seul un accord
+// correspondant au clic dans ce même onglet peut terminer l’action.
+browser.tabs.onActivated.addListener(() => session.remove(pendingKey));
 browser.permissions.onAdded.addListener(async ({origins}) => {
-  if (!origins?.length || !await enabled()) return;
+  if (!origins?.length) return;
   const pending = (await session.get(pendingKey))[pendingKey];
   if (!pending) return;
   await session.remove(pendingKey);
-  const {id, expires} = pending;
-  const tab = await browser.tabs.get(id).catch(() => null);
-  if (!tab?.active || tab.status !== 'complete' || Date.now()>expires || !/^https?:\/\//.test(tab.url)) return;
-  const result = await inspect(id,null);
-  if (!result.inaccessible || !await enabled()) return;
-  const current = await browser.tabs.get(id).catch(() => null);
-  if (current?.active && current.url === tab.url && current.status === 'complete') {
-    await browser.tabs.reload(id);
+  const {id,kind,host,expires} = pending;
+  if (Date.now() > expires) return;
+  if (kind === 'auto' && await browser.permissions.contains(globalAccess)) {
+    await setAutomatic(id,true);
+  } else if (kind === 'reload' && origins.includes(host)) {
+    const tab = await activePage(id);
+    if (tab && hostFor(tab.url) === host) await reloadOnce(id,tab.url,host);
+    else await releaseHost(host);
   }
 });
+
+async function manual(id) {
+  const tab = await activePage(id);
+  if (!tab) return {state:'blocked'};
+  const result = await inspect(id,null,true);
+  if (!result.inaccessible) return {state:result.state};
+  // Le lecteur natif peut empêcher l’injection malgré activeTab. Demander
+  // une confirmation avant de répéter la requête, même avec l’accès global.
+  const host = hostFor(tab.url);
+  const allowed = await browser.permissions.contains({origins:[host]});
+  return {state:'reload',host:allowed ? null : host};
+}
 
 browser.runtime.onMessage.addListener(async (msg, sender) => {
   if (['restored','paletteChanged'].includes(msg.action) && sender.tab && sender.frameId === 0) {
@@ -134,10 +218,20 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
     return browser.tabs.sendMessage(sender.tab.id, msg, {frameId:0});
   }
   if (sender.url !== browser.runtime.getURL('popup.html')) throw Error('Source inconnue');
+  if (msg.action === 'manual') return manual(msg.id);
+  if (msg.action === 'automatic') return setAutomatic(msg.id,msg.value === true);
+  if (msg.action === 'reload') {
+    const tab = await activePage(msg.id);
+    if (tab && await browser.permissions.contains({origins:[hostFor(tab.url)]})) {
+      await reloadOnce(msg.id,tab.url);
+    }
+    return;
+  }
   if (msg.action === 'prepare') {
-    const tab = await browser.tabs.get(msg.id);
-    if (tab.active && tab.status === 'complete') {
-      await session.set({[pendingKey]:{id:msg.id,expires:Date.now()+120000}});
+    const {id,kind,host} = msg;
+    const tab = await browser.tabs.get(id);
+    if (tab.active && (kind === 'auto' || (kind === 'reload' && host === hostFor(tab.url)))) {
+      await session.set({[pendingKey]:{id,kind,host,expires:Date.now()+120000}});
     }
     return;
   }
@@ -147,7 +241,8 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
     const [values,{enhancedTotal = 0}] = await Promise.all([
       session.get([viewKey(msg.id),'enhanced']), browser.storage.local.get('enhancedTotal')
     ]);
-    return {auto:await enabled(),view:values[viewKey(msg.id)],session:values.enhanced || 0,total:enhancedTotal};
+    const {allowed,active} = await detection();
+    return {allowed,auto:active,view:values[viewKey(msg.id)],session:values.enhanced || 0,total:enhancedTotal};
   }
   throw Error('Action inconnue.');
 });

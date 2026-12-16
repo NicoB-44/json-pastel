@@ -1,0 +1,188 @@
+{
+  "firefoxExtension": {
+    "message": "Extension Firefox"
+  },
+  "settings": {
+    "message": "Paramètres"
+  },
+  "autoDetection": {
+    "message": "Détection automatique"
+  },
+  "firefoxAccess": {
+    "message": "Autorisation Firefox"
+  },
+  "allow": {
+    "message": "Autoriser"
+  },
+  "theme": {
+    "message": "Thème"
+  },
+  "dark": {
+    "message": "Sombre"
+  },
+  "light": {
+    "message": "Clair"
+  },
+  "system": {
+    "message": "Système"
+  },
+  "tabState": {
+    "message": "Reconnaître l’état de l’onglet"
+  },
+  "viewerClosed": {
+    "message": "Affichage par défaut"
+  },
+  "viewerOpen": {
+    "message": "JSON Pastel actif"
+  },
+  "shortcutLead": {
+    "message": "Pour ouvrir le menu de JSON Pastel, cliquez sur son icône ou utilisez"
+  },
+  "shift": {
+    "message": "Maj"
+  },
+  "privacy": {
+    "message": "Confidentialité et usage"
+  },
+  "privacyText": {
+    "message": "Les compteurs indiquent le nombre de documents JSON affichés pendant la session et depuis l’installation. Vos préférences et le compteur total restent dans votre profil Firefox. JSON Pastel ne conserve ni vos documents ni les adresses consultées."
+  },
+  "defaultView": {
+    "message": "Mode d’ouverture"
+  },
+  "graphic": {
+    "message": "Graphique"
+  },
+  "colored": {
+    "message": "Coloré"
+  },
+  "raw": {
+    "message": "Brut"
+  },
+  "enhanced": {
+    "message": "JSON améliorés"
+  },
+  "session": {
+    "message": "cette session"
+  },
+  "total": {
+    "message": "au total"
+  },
+  "openSite": {
+    "message": "Ouvrir JSON Pastel"
+  },
+  "about": {
+    "message": "À propos"
+  },
+  "extensionName": {
+    "message": "JSON Pastel Extension"
+  },
+  "extensionDescription": {
+    "message": "Affichez les documents JSON dans Firefox, automatiquement ou à la demande. Le traitement reste local."
+  },
+  "settingsTitle": {
+    "message": "Paramètres de JSON Pastel"
+  },
+  "popupTitle": {
+    "message": "Menu de JSON Pastel"
+  },
+  "toolbarOpen": {
+    "message": "JSON Pastel actif dans cet onglet"
+  },
+  "toolbarClosed": {
+    "message": "JSON Pastel · Affichage par défaut dans cet onglet"
+  },
+  "permissionGroup": {
+    "message": "Détection et autorisation"
+  },
+  "autoDescription": {
+    "message": "JSON Pastel vérifie le type de chaque page au chargement pour afficher automatiquement les documents JSON. Pour cela, Firefox doit l’autoriser à lire et à modifier les données de tous les sites web."
+  },
+  "localProcessing": {
+    "message": "Vos données sont traitées localement. Aucune donnée n’est envoyée à un serveur."
+  },
+  "manualHint": {
+    "message": "Le menu de l’extension permet d’activer JSON Pastel pour l’onglet actif."
+  },
+  "manualHintCompact": {
+    "message": "Activation par onglet via l’extension."
+  },
+  "autoEnable": {
+    "message": "Activer la détection automatique"
+  },
+  "autoEnabled": {
+    "message": "Détection automatique activée"
+  },
+  "autoDisable": {
+    "message": "Désactiver la détection automatique"
+  },
+  "granted": {
+    "message": "Accordée"
+  },
+  "notGranted": {
+    "message": "Non accordée"
+  },
+  "revoke": {
+    "message": "Retirer l’accès"
+  },
+  "checkingAccess": {
+    "message": "Vérification de l’accès…"
+  },
+  "accessDenied": {
+    "message": "Accès refusé. Vous pouvez réessayer ici."
+  },
+  "accessError": {
+    "message": "Impossible de modifier l’autorisation. Réessayez dans Firefox."
+  },
+  "settingsError": {
+    "message": "Impossible de charger les paramètres."
+  },
+  "saveError": {
+    "message": "Impossible d’enregistrer ce réglage."
+  },
+  "themeError": {
+    "message": "Impossible d’enregistrer le thème."
+  },
+  "openError": {
+    "message": "Impossible d’ouvrir ce document. Réessayez après avoir rechargé la page."
+  },
+  "manualAction": {
+    "message": "Make it Pastel!"
+  },
+  "manualHelp": {
+    "message": "Afficher le JSON dans cet onglet uniquement."
+  },
+  "noJson": {
+    "message": "Pas de JSON par ici…"
+  },
+  "restricted": {
+    "message": "Firefox protège cette page."
+  },
+  "jsonShown": {
+    "message": "JSON affiché dans cet onglet."
+  },
+  "themeDarkNext": {
+    "message": "Thème sombre. Passer au thème clair."
+  },
+  "themeLightNext": {
+    "message": "Thème clair. Suivre le thème du système."
+  },
+  "themeSystemNext": {
+    "message": "Thème du système. Passer au thème sombre."
+  },
+  "uiLanguage": {
+    "message": "fr"
+  },
+  "largeDocument": {
+    "message": "Ce document est trop volumineux."
+  },
+  "manualReload": {
+    "message": "Firefox protège ce document. Le recharger enverra une nouvelle requête au site."
+  },
+  "reloadTab": {
+    "message": "Recharger cet onglet"
+  },
+  "temporaryHost": {
+    "message": "Firefox demandera un accès temporaire à ce site."
+  }
+}

@@ -49,7 +49,9 @@ export async function launch({ scenariosUrl, headless = false, testTLS = false }
     .map(key => join(process.env[key] || '', 'Mozilla Firefox', 'firefox.exe'))].find(x => x && existsSync(x));
   if (!exe) throw Error('Firefox introuvable. Définir FIREFOX_EXE vers firefox.exe.');
   const profile = await mkdtemp(join(tmpdir(), 'json-pastel-ff-'));
+  const language = process.argv.includes('--en') ? 'en-US' : process.argv.includes('--fr') ? 'fr' : null;
   const prefs = {
+    ...(language ? {'intl.locale.requested':language, 'intl.accept_languages':language} : {}),
     'marionette.port': 0, 'browser.shell.checkDefaultBrowser': false,
     'browser.startup.page': 0, 'browser.startup.homepage_override.mstone': 'ignore',
     'browser.aboutwelcome.enabled': false, 'browser.startup.firstrunSkipsHomepage': true,

@@ -1,5 +1,5 @@
 // Fonction autonome, injectée uniquement dans le document principal.
-async function inspectDocument(sourceType, token) {
+async function inspectDocument(sourceType, token, manual) {
   const type = document.contentType.toLowerCase();
   if (!['text/plain', 'application/json'].includes(type) && !/^application\/[^/;]+\+json$/.test(type)) {
     return { state: 'other', type };
@@ -26,7 +26,7 @@ async function inspectDocument(sourceType, token) {
   frame.title = 'JSON Pastel';
   frame.dataset.state = state;
   frame.dataset.type = declared;
-  frame.dataset.mode = 'Automatique';
+  frame.dataset.mode = manual ? 'manual' : 'automatic';
   frame.referrerPolicy = 'no-referrer';
   frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;visibility:hidden';
   frame.src = browser.runtime.getURL('index.html') + '#' + token;
