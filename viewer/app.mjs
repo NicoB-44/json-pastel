@@ -27,8 +27,6 @@ const replacePreview = createFoldMotion(preview);
 const graphicLabels = createGraphicLabels(preview, document.querySelector(".topbar"));
 const modes = document.querySelector(".preview-modes");
 const keySort = $("key-sort");
-// L12 stays local to this page, outside saved preferences and shared links.
-const blendOption = document.querySelector('input[name="shade"][value="oklab"]');
 let keyOrder = "source";
 let graphic = modes.querySelector('[value="graphic"]').checked;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -400,7 +398,7 @@ function syncEmptyView() {
     const sampleTree = parseJson(language === "fr"
       ? '{"mission":"Aurore","équipage":[{"nom":"Luna","pilote":true},{"nom":"Orion","pilote":false}],"orbite":{"altitude":420,"cible":null}}'
       : '{"mission":"Aurora","crew":[{"name":"Luna","pilot":true},{"name":"Orion","pilot":false}],"orbit":{"altitude":420,"target":null}}');
-    const sampleModel = formatTree(sampleTree, theme, previewOptions());
+    const sampleModel = formatTree(sampleTree, theme, { config: { ...config, hierarchicalColors: true }, graphic, keyOrder });
     drawPreview({ tree: sampleTree, model: sampleModel, fullModel: sampleModel, sample: true });
     setStatus("Settings preview · Sample data");
   } else {
@@ -408,10 +406,6 @@ function syncEmptyView() {
     updateAvailability();
     setStatus("Ready for your JSON");
   }
-}
-
-function previewOptions() {
-  return { config: { ...config, hierarchicalColors: true }, graphic, keyOrder, oklab: blendOption.checked };
 }
 
 function render({ rebuildFullModel = true, animateFolds = false, globalFold = false } = {}) {
@@ -427,11 +421,11 @@ function render({ rebuildFullModel = true, animateFolds = false, globalFold = fa
   const visibleMaxLevel = Math.min(maxLevel ?? tree.height, tree.height);
   maxLevelInput.max = String(tree.height);
   // Keep the colored layer ready so toggling it never rebuilds the text or interrupts a fold.
-  const options = previewOptions();
-  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, options);
+  const previewConfig = { ...config, hierarchicalColors: true };
+  if (rebuildFullModel || !fullModel) fullModel = formatTree(tree, theme, { config: previewConfig, graphic, keyOrder });
   model = visibleMaxLevel >= tree.height && collapsed.size === 0
     ? fullModel
-    : formatTree(tree, theme, { ...options, maxLevel: visibleMaxLevel, collapsed });
+    : formatTree(tree, theme, { maxLevel: visibleMaxLevel, collapsed, config: previewConfig, graphic, keyOrder });
   renderPreviewLines({ animateFolds, globalFold });
   $("depth-status").textContent = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   const lineCount = model.lines.length === fullModel.lines.length
@@ -1736,8 +1730,7 @@ document.querySelectorAll("[data-depth-toggle]").forEach((checkbox) => {
     settingsChanged();
   });
 });
-$("shade-method").addEventListener("change", () => render());
-$("palette-mode").addEventListener("change", (event) => {
+document.querySelector(".palette-mode").addEventListener("change", (event) => {
   config.paletteMode = event.target.value;
   settingsChanged();
 });
@@ -1940,7 +1933,6 @@ async function copyConfigurationLink() {
 $("copy-config").addEventListener("click", copyConfigurationLink);
 $("copy-config-footer").addEventListener("click", copyConfigurationLink);
 $("reset-settings").addEventListener("click", () => {
-  blendOption.checked = true;
   $("link-fullscreen").checked = true;
   const reset = freshConfig();
   reset.hierarchicalColors = config.hierarchicalColors;
@@ -2448,7 +2440,7 @@ function demonstrateSliders(step) {
       const shadow = graphicShadow(config);
       for (const grid of grids) grid.style.boxShadow = shadow;
     } else {
-      const frame = formatTree(tree, theme, previewOptions());
+      const frame = formatTree(tree, theme, { config, graphic: true });
       for (const { block, index } of rows) paintGraphicBlock(block, frame.lines[index], frame);
     }
   }

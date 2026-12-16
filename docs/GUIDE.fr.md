@@ -54,9 +54,11 @@ Le dernier bloc garde toujours sa couleur, même s’il est seul ou vide. Dans `
 
 Le premier élément coloré utilise la première teinte du nuancier. Trois modes déterminent la répartition des couleurs.
 
-- **Interpolé** (par défaut). Chaque parent divise sa plage de couleurs en autant de segments qu’il a d’enfants. Chaque enfant prend la couleur de départ de son segment et le subdivise à son tour. Les teintes intermédiaires suivent une roue RYB où le passage du jaune au bleu traverse le vert. La saturation et la luminosité sont interpolées linéairement.
+- **Interpolé** (par défaut). Chaque parent divise sa plage de couleurs en autant de segments qu’il a d’enfants. Chaque enfant prend la couleur de départ de son segment et le subdivise à son tour.
 - **Alterné**. Chaque objet ou tableau recommence à la première couleur et parcourt le nuancier en boucle, sans teinte intermédiaire. Avec trois couleurs, les cinq premiers éléments utilisent les indices 1, 2, 3, 1, 2.
 - **Hybride**. Le premier niveau comportant plusieurs éléments alterne les couleurs du nuancier, après les éventuelles enveloppes à enfant unique. Chaque branche reçoit la plage allant de sa couleur à la suivante, avec retour à la première après la dernière. Ses descendants subdivisent récursivement cette plage, sans recommencer le nuancier.
+
+Les modes Interpolé et Hybride calculent les nuances intermédiaires en mélangeant les couleurs voisines dans l’espace OKLab. Les réglages de profondeur s’appliquent ensuite.
 
 Dans les trois modes, **Profondeur** calcule l’intensité sur l’ensemble du document en excluant les niveaux neutres du début. La saturation passe par défaut de 100 % à 50 % et la luminosité de 100 % à 200 %. La luminosité est adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
 

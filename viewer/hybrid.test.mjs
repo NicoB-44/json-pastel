@@ -30,7 +30,8 @@ test("hybrid alternates first siblings, wraps and recursively subdivides each br
       assert.equal(row(model, path).background, paint(from, theme), path);
       assert.equal(row(model, path).gradientEnd, paint(to, theme), path);
     }
-    assert.equal(row(model, "0.0.1").background, paint(hexToHsl("#00FF00"), theme), "yellow to blue goes through green");
+    assert.equal(row(model, "0.0.1").background, theme === "light"
+      ? "hsl(198.13 44.92% 60.15%)" : "hsl(198.13 18.87% 12.11%)");
     const surfaces = buildSurfaces(model.lines);
     for (const [path] of expected) {
       const zone = surfaces.flatMap(surface => surface.zones).find(zone => zone.path === path);
@@ -51,7 +52,7 @@ test("hybrid skips leading object and array wrappers and preserves ranges throug
     assert.equal(other.background, line.background);
     assert.equal(other.gradientEnd, line.gradientEnd);
   }
-  assert.equal(row(bare, "0.0.0.1").background, paint(hexToHsl("#00FF00"), "light"));
+  assert.equal(row(bare, "0.0.0.1").background, "hsl(198.13 44.92% 60.15%)");
   assert.equal(row(bare, "0.0.0.1").gradientEnd, paint(colors[1], "light"));
 });
 
