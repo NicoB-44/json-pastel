@@ -108,6 +108,28 @@ async function checkUI() {
     assert.equal(await query("document.querySelector('#json-input').value"), source);
   }
   console.log('OK tri des clés A-Z, Z-A et retour à la source intacte');
+  // Sample the release in the same frame so this check is independent of CPU speed.
+  const release = await js(`
+    const sort = document.querySelector('#key-sort');
+    const letters = sort.querySelector('.sort-letters');
+    function sample() {
+      const ink = getComputedStyle(letters, '::after');
+      return [ink.maskPosition, ink.backgroundImage, getComputedStyle(letters, '::before').opacity];
+    }
+    const finish = () => sort.getAnimations({subtree:true}).forEach(animation => animation.finish());
+    finish();
+    const initial = sample();
+    sort.click();
+    sort.click();
+    const descending = sample();
+    sort.click();
+    const start = sample();
+    finish();
+    return {initial, descending, start, end:sample(), reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  `);
+  assert.notEqual(release.descending[0],release.initial[0]);
+  assert.deepEqual(release.start,release.reduced ? release.initial : release.descending);
+  assert.deepEqual(release.end,release.initial);
   await click('#preview .fold-toggle');
   await until(() => displayed('#preview .fold-count'),'repli');
   await delay(350);

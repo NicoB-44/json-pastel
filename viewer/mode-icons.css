@@ -8,7 +8,7 @@
   mask: var(--mode-mask) center / contain no-repeat;
 }
 label:has(input:checked) .mode-icon::before,
-[aria-pressed="true"] .sort-letters::before {
+.sort-letters::before {
   content: ""; position: absolute; inset: -3px;
   border-radius: 5px; background: var(--mode-surface); opacity: .85;
 }
@@ -24,11 +24,21 @@ label:has(input:checked) .mode-icon::before,
   --letter-z: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M.6 0h6.8v1.4L2.65 6.55H7.4V8H.6V6.6l4.75-5.15H.6Z'/%3E%3C/svg%3E");
 }
 /* The AZ glyphs are 18px high. Match the 20px backing of the 14px mode icons. */
-[aria-pressed="true"] .sort-letters::before { inset-block: -1px; }
+.sort-letters::before { inset-block: -1px; }
 .sort-letters::after {
   mask: var(--letter-a) top / 8px 8px no-repeat, var(--letter-z) bottom / 8px 8px no-repeat;
 }
-[data-order="source"] .sort-letters::after { background: currentColor; }
+/* On release, keep ZA readable until the accent has receded. Swap the mask
+   and ink together, then finish fading the backing with the button face. */
+[data-order="source"] .sort-letters::before {
+  opacity: 0;
+  transition: opacity 110ms ease-in 30ms;
+}
+[data-order="source"] .sort-letters::after {
+  background: currentColor;
+  transition: background-image 0s 60ms, mask-position 0s 60ms;
+  transition-behavior: allow-discrete;
+}
 [data-order="desc"] .sort-letters::after { mask-position: bottom, top; }
 @media (forced-colors: active) {
   .mode-icon::after { forced-color-adjust: none; background: currentColor; }

@@ -159,7 +159,9 @@ h1 > span { color: var(--muted); }
 #key-sort svg { width: 9px; height: 18px; }
 #key-sort:hover:not(:disabled)::before { background: var(--hover); }
 #key-sort:active:not(:disabled)::before { background: var(--pressed); }
-#key-sort[aria-pressed="true"] { color: var(--accent-text); }
+/* Switch ink as the fading accent crosses the arrow's luminance. */
+#key-sort[data-order="source"] svg { transition: stroke 0s 38ms; }
+#key-sort[aria-pressed="true"] svg { stroke: var(--accent-text); transition: stroke 140ms; }
 #key-sort[aria-pressed="true"]::before { background: var(--accent); }
 #key-sort[aria-pressed="true"]:hover::before { background: var(--accent-hover); }
 #key-sort[aria-pressed="true"]:active::before { background: var(--accent-pressed); }
@@ -1198,6 +1200,7 @@ html:has(.guided-tour[open]) { overflow: hidden; }
 @media (forced-colors: active) {
   #key-sort { border-color: ButtonText; }
   #key-sort[aria-pressed="true"] { forced-color-adjust: none; color: HighlightText; }
+  #key-sort[aria-pressed="true"] svg { stroke: currentColor; }
   #key-sort[aria-pressed="true"]::before { background: Highlight !important; }
   .palette-mode label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   :root, .guided-tour { --focus-ring: Highlight; }
