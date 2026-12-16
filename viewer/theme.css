@@ -42,8 +42,8 @@
   :root { --primary-fill: oklch(from var(--accent) l calc(c * 1.15) h); }
 }
 .primary { background: var(--primary-fill); color: var(--accent-text); }
-.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-fill), var(--accent-text) 7%); }
-.primary:active:not(:disabled) { background: color-mix(in srgb, var(--primary-fill), var(--accent-text) 12%); }
+.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-fill), var(--accent-text) 14%); }
+.primary:active:not(:disabled) { background: color-mix(in srgb, var(--primary-fill), var(--accent-text) 21%); }
 :root[data-theme="light"] {
   color-scheme: light;
   --tint-lightness: 95.25%;
