@@ -11,6 +11,23 @@ export function createConfigStorage(getStorage = () => globalThis.localStorage) 
         return { config: decodeConfig(saved.code), linkFullscreen: saved.linkFullscreen };
       } catch { return null; /* Storage can be unavailable or contain invalid data. */ }
     },
+    writePalette(palette) {
+      // About can stay open while another tab edits unrelated preferences.
+      const saved = this.read();
+      this.write({ ...(saved?.config ?? freshConfig()), palette }, saved?.linkFullscreen ?? true);
+    },
+    watchPalette(callback, target = window) {
+      const sync = () => {
+        const saved = this.read();
+        if (saved) callback(saved.config.palette);
+      };
+      target.addEventListener("storage", event => {
+        if (event.key === storageKey) sync();
+      });
+      target.addEventListener("pageshow", event => {
+        if (event.persisted) sync();
+      });
+    },
     write(config, linkFullscreen) {
       try {
         const value = JSON.stringify({ version: 1, code: encodeConfig(config), linkFullscreen });

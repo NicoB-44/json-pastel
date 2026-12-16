@@ -3,6 +3,7 @@ import { applyInterfacePalette, deriveAccent } from "./viewer/accent.mjs";
 import { paintPalette } from "./viewer/brush.mjs";
 import { createConfigStorage } from "./viewer/config-storage.mjs";
 import { DEFAULT_CONFIG } from "./viewer/config.mjs";
+import { randomPalette } from "./viewer/engine.mjs";
 import { createJsonWidget } from "./json-widget.mjs";
 import { setupContact } from "./contact.mjs";
 import { language, setupLanguage, t } from "./viewer/language.mjs";
@@ -24,17 +25,16 @@ setupLanguage(() => {
   localizeDocuments();
   refresh();
 });
-const saved = createConfigStorage().read()?.config ?? DEFAULT_CONFIG;
-const palettes = [saved.palette, ["#ea7f9b","#f1b16e","#ebd983"], ["#ab8ae3","#7cc0ee","#53d0c0","#c1e886"]];
+const storage = createConfigStorage();
+const saved = storage.read()?.config ?? DEFAULT_CONFIG;
+let palette = saved.palette;
 const requestedTheme = new URLSearchParams(location.hash.slice(1)).get("theme");
 let themeMode = ["light", "dark", "system"].includes(requestedTheme) ? requestedTheme : saved.themeMode;
 const toolbar = $(".file");
 const modeSelector = $(".preview-modes");
-let index = 0;
 try {
   const params = JSON.parse(sessionStorage.getItem("json-pastel-about"));
   if (["graphic","colored","raw"].includes(params?.mode)) modeSelector.querySelector('[value="' + params.mode + '"]').checked = true;
-  if (Number.isInteger(params?.index) && palettes[params.index]) index = params.index;
 } catch { /* Optional, scoped to this preview tab. */ }
 const showSample = createJsonWidget($("#demo"));
 const showPage = createJsonWidget($("#page-view"), { wrap: true });
@@ -65,7 +65,7 @@ const paper = $(".paper");
 const accents = paper.querySelectorAll(".eyebrow, em, #read, .sign, .preview-modes label, .jump, #ink [data-icon], article [data-icon], article a, summary, .contact-link");
 function tintPage() {
   const box = paper.getBoundingClientRect();
-  const colors = palettes[index].map(deriveAccent);
+  const colors = palette.map(deriveAccent);
   const positions = Array.from(accents, element => {
     const rect = element.getBoundingClientRect();
     if (!rect.width) return null;
@@ -91,29 +91,37 @@ paper.addEventListener("toggle", tintPage, true);
 
 function refresh() {
   const theme = applyThemeMode(themeMode);
-  applyInterfacePalette(document.documentElement.style, palettes[index]);
-  paintPalette($("canvas"), palettes[index]);
+  applyInterfacePalette(document.documentElement.style, palette);
+  paintPalette($("canvas"), palette);
   const show = article.hidden ? showPage : showSample;
   show({
     data: article.hidden ? page : example, theme,
     mode: modeSelector.querySelector(":checked").value,
-    config: { ...saved, palette: palettes[index] }
+    config: { ...saved, palette }
   });
   requestAnimationFrame(tintPage);
   $("#read").innerHTML = article.hidden ? icon("book") + t("Back to text") : icon("code") + t("Read this page as JSON");
   $("#read").setAttribute("aria-pressed", article.hidden);
 }
-function remember() {
-  try { sessionStorage.setItem("json-pastel-about", JSON.stringify({index, mode:modeSelector.querySelector(":checked").value})); } catch {}
+modeSelector.onchange = () => {
+  try { sessionStorage.setItem("json-pastel-about", JSON.stringify({ mode: modeSelector.querySelector(":checked").value })); } catch {}
   refresh();
-}
-modeSelector.onchange = remember;
+};
 systemTheme.addEventListener("change", () => { if (themeMode === "system") refresh(); });
 bindThemeButtons(mode => {
   themeMode = mode;
   refresh();
 });
-$("#ink").onclick = () => { index = (index + 1) % palettes.length; remember(); };
+$("#ink").onclick = () => {
+  palette = randomPalette(Math.random, palette.length);
+  storage.writePalette(palette);
+  refresh();
+};
+storage.watchPalette(colors => {
+  if (palette.join() === colors.join()) return;
+  palette = colors;
+  refresh();
+});
 $("#read").onclick = () => {
   article.hidden = !article.hidden;
   $("#document").hidden = !article.hidden;

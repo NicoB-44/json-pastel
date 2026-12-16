@@ -12,3 +12,8 @@ function openConfigLink() {
 
 openConfigLink();
 window.addEventListener("hashchange", openConfigLink);
+storage.watchPalette(palette => {
+  // A shared configuration takes precedence over local preferences.
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  if (!fragment.has("cfg") && !fragment.has("config")) viewer.syncPalette(palette);
+});

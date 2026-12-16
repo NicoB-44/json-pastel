@@ -1244,12 +1244,18 @@ input.addEventListener("keydown", (event) => {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 input.addEventListener("blur", () => { tabLeavesInput = false; });
-bindHoldButton($("clear"), held => {
-  if (!held) return notify("Hold to clear the source.");
+function bindDestructiveButton(button, action) {
+  bindHoldButton(button, held => {
+    if (held) action();
+    else notify(button.title);
+  }, { delay: 0, duration: 1000 });
+}
+
+bindDestructiveButton($("clear"), () => {
   loadDocument("");
   input.focus({ preventScroll: true });
   notify("Source cleared.");
-}, { delay: 0, duration: 1000 });
+});
 function loadExample() {
   loadDocument(language === "fr" ? EXAMPLE_JSON_FR : EXAMPLE_JSON);
   if (!$("source-panel").inert) input.focus();
@@ -1809,6 +1815,7 @@ for (const [id, key] of [["level-shadows", "levelShadows"], ["radial-gradients",
   });
 }
 function loadConfiguration(value) {
+  if (pressedButton() === $("reset-settings")) cancelPress();
   colorPicker.close();
   config = value;
   themeMode = config.themeMode;
@@ -1838,7 +1845,7 @@ async function copyConfigurationLink() {
 }
 $("copy-config").addEventListener("click", copyConfigurationLink);
 $("copy-config-footer").addEventListener("click", copyConfigurationLink);
-$("reset-settings").addEventListener("click", () => {
+bindDestructiveButton($("reset-settings"), () => {
   $("link-fullscreen").checked = true;
   const reset = freshConfig();
   reset.hierarchicalColors = config.hierarchicalColors;
@@ -2745,6 +2752,21 @@ export function startViewer(options) {
     openConfiguration,
     loadDocument,
     setTheme(value) { themeMode = value; applyTheme(); },
+    syncPalette(palette) {
+      // Apply only the palette, without writing this tab's settings back to storage.
+      const current = tourSnapshot?.config ?? config;
+      if (current.palette.join() === palette.join()) return;
+      if (pressedButton() === $("reset-settings")) cancelPress();
+      current.palette = palette;
+      activeSettingsCode = encodeConfig({ ...current, themeMode });
+      if (tourSnapshot) return;
+      const draft = configField.value !== configField.defaultValue ? configField.value : null;
+      fieldError("palette-error");
+      renderPaletteEditor();
+      render();
+      updateConfigLink();
+      if (draft !== null) editConfigCode(draft);
+    },
     watchPalette(callback) {
       onPaletteChange = callback;
       return [...config.palette];
