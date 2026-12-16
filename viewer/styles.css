@@ -143,10 +143,6 @@ h1 > span:last-child { color: var(--muted); }
 .sidebar-toolbar .icon-button:hover:not(:disabled) { border-color: var(--border); }
 #source-format:not([data-action="compact"]) path:last-child,
 #source-format[data-action="compact"] path:first-child { display: none; }
-@container (max-width: 430px) {
-  .source-shortcut { display: none; }
-  .source-footer #clear { margin-left: calc(-1 * var(--action-inset)); }
-}
 .edit-source-label { display: none; }
 .panel-toolbar .source-toggle {
   flex: none; width: var(--toolbar-size); height: var(--toolbar-size); margin-right: var(--panel-inset);
@@ -310,7 +306,7 @@ textarea:focus { color: var(--text); }
 }
 .source-footer, .settings-footer, .preview-footer { height: 40px; padding: 0 var(--panel-inset); display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); font-size: 10px; color: var(--faint); flex-shrink: 0; gap: 12px; }
 .settings-footer { min-width: 0; }
-.settings-footer > #reset-settings { flex-shrink: 0; margin-left: calc(-1 * var(--action-inset)); }
+.source-footer > #clear, .settings-footer > #reset-settings { flex-shrink: 0; margin-left: calc(-1 * var(--action-inset)); }
 .footer-config { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; min-width: 0; margin-left: auto; font-size: 10px; }
 #config-footer-url { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .footer-config.copied { color: var(--green); }
