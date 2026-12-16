@@ -4,8 +4,8 @@ import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
 import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, previewLines, expansionSteps, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
-import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig } from "./config.mjs";
-import { configurationUrl } from "./config-storage.mjs";
+import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig, decodeConfig } from "./config.mjs";
+import { configurationUrl, configInputCode } from "./config-storage.mjs";
 import { applyInterfacePalette } from "./accent.mjs";
 import { paintPalette } from "./brush.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
@@ -554,14 +554,65 @@ function currentConfig() {
   return { ...config, themeMode };
 }
 
-function updateConfigLink() {
+const configField = $("config-code");
+const importButton = $("import-config");
+const restoreButton = $("restore-config");
+let previousValidCode;
+let pendingConfig;
+
+function editConfigCode(code) {
+  if (configField.value !== code) configField.value = code;
+  const changed = code !== configField.defaultValue;
+  pendingConfig = null;
+  if (changed) {
+    try { pendingConfig = decodeConfig(code); }
+    catch { /* Keep the last valid draft available for restoration. */ }
+  }
+  const invalid = changed && !pendingConfig;
+  if (!invalid) previousValidCode = code;
+  configField.setAttribute("aria-invalid", String(invalid));
+  importButton.disabled = !pendingConfig;
+  importButton.hidden = invalid;
+  restoreButton.hidden = !invalid;
+  $("copy-config").disabled = $("copy-config-footer").disabled = changed;
+}
+
+function importSettings() {
+  if (!pendingConfig) return;
+  previewFade.commit();
+  loadConfiguration({ ...pendingConfig, hierarchicalColors: config.hierarchicalColors });
+  saveSettings(true);
+  notify("Settings imported.");
+}
+
+// Paste over the displayed code unless the user selected a specific part to edit.
+configField.addEventListener("paste", () => {
+  if (configField.selectionStart === configField.selectionEnd) configField.select();
+});
+configField.addEventListener("input", () => editConfigCode(configInputCode(configField.value)));
+configField.addEventListener("keydown", event => {
+  if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.key === "Escape") editConfigCode(configField.defaultValue);
+  else importSettings();
+});
+importButton.addEventListener("click", importSettings);
+restoreButton.addEventListener("click", () => editConfigCode(previousValidCode));
+
+function shareUrl(code) {
   const url = localizedUrl(new URL(siteUrl));
+  return configurationUrl(url, code, graphic, config.hierarchicalColors, $("link-fullscreen").checked);
+}
+
+function updateConfigLink() {
   const code = encodeConfig(currentConfig());
-  const href = configurationUrl(url, code, graphic, config.hierarchicalColors, $("link-fullscreen").checked);
-  const link = $("config-link");
-  link.href = href;
-  link.textContent = href;
-  $("config-footer-url").textContent = href;
+  // Rendering a fold or changing the view must not discard an unfinished edit.
+  if (configField.defaultValue !== code) {
+    configField.defaultValue = code;
+    editConfigCode(code);
+  }
+  $("config-footer-url").textContent = shareUrl(code);
   return code;
 }
 
@@ -856,7 +907,7 @@ function renderSettings() {
   $("settings-theme").value = themeMode;
   renderSyntaxEditor();
   updateColorControls();
-  document.querySelectorAll(".settings [aria-invalid]").forEach((field) => field.removeAttribute("aria-invalid"));
+  document.querySelectorAll(".settings-grid [aria-invalid]").forEach((field) => field.removeAttribute("aria-invalid"));
   for (const id of ["palette-error", "intensity-error", "display-error", "effects-error", "config-error"]) fieldError(id);
 }
 
@@ -1071,7 +1122,7 @@ function updateFullscreenButton() {
 async function copySetting(text, success, errorId) {
   try {
     if (!navigator.clipboard?.writeText) throw new Error(errorId === "config-error"
-      ? "Use the link’s context menu to copy its address."
+      ? "Could not copy the link. You can copy the code from the field."
       : "Select the field and copy its contents manually.");
     await navigator.clipboard.writeText(text);
     fieldError(errorId);
@@ -1974,6 +2025,7 @@ function loadConfiguration(value) {
   themeMode = config.themeMode;
   renderSettings();
   applyTheme();
+  editConfigCode(configField.defaultValue);
   applySourcePanelVisibility(workspaceFullscreen ? fullscreenSourceHidden : sourceHidden);
 }
 $("link-fullscreen").addEventListener("change", () => {
@@ -1990,7 +2042,7 @@ function showCopyFeedback(copied) {
 }
 async function copyConfigurationLink() {
   previewFade.commit();
-  const copied = await copySetting($("config-link").href, "Configuration link copied.", "config-error");
+  const copied = await copySetting(shareUrl(encodeConfig(currentConfig())), "Configuration link copied.", "config-error");
   clearTimeout(copyFeedbackTimer);
   showCopyFeedback(copied);
   if (copied) copyFeedbackTimer = setTimeout(() => showCopyFeedback(false), 2200);

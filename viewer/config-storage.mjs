@@ -21,6 +21,15 @@ export function createConfigStorage(getStorage = () => globalThis.localStorage) 
   };
 }
 
+// Pasted links are data only. Never navigate or import view, language or fullscreen.
+export function configInputCode(value) {
+  const whitespace = /[\s\u200B\u2060]+/gu;
+  const text = value.replace(whitespace, "").replace(/^["'`“‘«<]|["'`”’»>]$/gu, "");
+  const match = /#cfg=([^&#?]*)/i.exec(text) ?? /(?:^|[?&])cfg=([^&#?]*)/i.exec(text);
+  if (!match) return text;
+  return new URLSearchParams("cfg=" + match[1]).get("cfg").replace(whitespace, "");
+}
+
 // Only missing configuration falls back to local preferences. A shared default
 // is explicit, and a damaged link must never inherit part of a local theme.
 export function resolveConfigLink(url, storage) {
