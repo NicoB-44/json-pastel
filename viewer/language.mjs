@@ -50,7 +50,6 @@ export const french = {
   "Pretty-print JSON and explore color-coded branches in a free JSON viewer. Search nested values and export as PNG, HTML or JSON. Your data stays in your browser.": "Formatez gratuitement votre JSON, explorez les branches en couleur et exportez le résultat en PNG, HTML ou JSON. Votre document reste dans votre navigateur.",
   "JSON Pastel showing a JSON document with color-coded branches": "JSON Pastel affiche les branches d’un document JSON en couleur",
   "JSON pastel home": "JSON pastel, accueil",
-  "Your JSON stays in your browser": "Votre JSON reste dans votre navigateur",
   "Exit tour": "Quitter le tour",
   "Start the guided tour": "Lancer le tour guidé",
   "Discovery": "Découverte",
@@ -291,7 +290,6 @@ export const french = {
   "Learn how JSON Pastel processes JSON locally, what analytics collects, how to contribute and when you need permission to use the software.": "Découvrez comment JSON Pastel traite vos fichiers en local, quelles données d’audience sont collectées et comment contribuer au projet ou utiliser le logiciel.",
   "Open the editor": "Ouvrir l’outil",
   "A lot more clarity.": "Beaucoup plus de clarté.",
-  "Change theme": "Changer de thème",
   "About the project": "À propos du projet",
   "A little": "Un peu de",
   "color.": "couleur.",
@@ -342,8 +340,6 @@ export const french = {
   "Source code ↗": "Code source ↗",
   "Read this page as JSON": "Lire cette page en JSON",
   "Back to text": "Revenir au texte",
-  "Switch to light theme": "Passer au thème clair",
-  "Switch to dark theme": "Passer au thème sombre",
   "Language": "Langue",
   "Clear search": "Effacer la recherche",
   "Previous result": "Résultat précédent",
@@ -439,7 +435,6 @@ export const french = {
   "{n}% — {endpoint}": "{n} % — {endpoint}",
   "Drop your JSON file here": "Déposez votre fichier JSON ici",
   "Drop to replace the current JSON": "Déposez pour remplacer le JSON actuel",
-  "French": "Français",
   "Invalid palette move.": "Position de déplacement de couleur invalide.",
   "Invalid configuration.": "Configuration invalide.",
   "Unsupported configuration version.": "Version de configuration non prise en charge.",
@@ -489,6 +484,65 @@ export function resolveLanguage(requested, preferred, browserLanguage) {
   return { language: /^fr(?:-|$)/i.test(browserLanguage) ? "fr" : "en", explicit: false };
 }
 
+function setupLanguageMenu(choose) {
+  const trigger = document.getElementById("language");
+  const code = document.getElementById("language-code");
+  const menu = document.getElementById("language-menu");
+  const picker = trigger.parentElement;
+  const items = [...menu.querySelectorAll('[role="menuitemradio"]')];
+
+  function close(restoreFocus = false) {
+    menu.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    if (restoreFocus) trigger.focus({ preventScroll: true });
+  }
+  function open(item = items.find(item => item.lang === language)) {
+    menu.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    item.focus({ preventScroll: true });
+  }
+
+  trigger.addEventListener("click", () => menu.hidden ? open() : close(true));
+  for (const item of items) {
+    item.addEventListener("click", () => {
+      close(true);
+      choose(item.lang);
+    });
+  }
+  picker.addEventListener("keydown", event => {
+    const index = items.indexOf(event.target);
+    if (event.key === "Escape" && !menu.hidden) {
+      event.stopPropagation();
+      close(true);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      const start = index < 0 && step < 0 ? 0 : index;
+      open(items.at((start + step) % items.length));
+    } else if (!menu.hidden && (event.key === "Home" || event.key === "End")) {
+      open(event.key === "Home" ? items[0] : items.at(-1));
+    } else if (!menu.hidden && !event.ctrlKey && !event.metaKey && !event.altKey && /^[ef]$/i.test(event.key)) {
+      open(items.find(item => item.lang.startsWith(event.key.toLowerCase())));
+    } else if (!menu.hidden && event.key === "Tab") {
+      close(true);
+      return;
+    } else {
+      return;
+    }
+    event.preventDefault();
+  });
+  function dismiss(event) {
+    if (!menu.hidden && !picker.contains(event.target)) close();
+  }
+  document.addEventListener("pointerdown", dismiss);
+  document.addEventListener("focusin", dismiss);
+  window.addEventListener("blur", () => close());
+
+  return value => {
+    code.textContent = value.toUpperCase();
+    for (const item of items) item.setAttribute("aria-checked", String(item.lang === value));
+  };
+}
+
 export function setupLanguage(onChange = () => {}) {
   const frenchPage = document.documentElement.lang === "fr";
   // French pages already contain translated HTML. Recover the source keys once
@@ -511,7 +565,7 @@ export function setupLanguage(onChange = () => {}) {
       if (el.hasAttribute(attr)) bind(el.getAttribute(attr), value => el.setAttribute(attr, value));
     }
   }
-  const select = document.getElementById("language");
+  const updateMenu = setupLanguageMenu(changeLanguage);
   for (const link of document.querySelectorAll("a[data-fr-href]")) {
     const englishUrl = link.dataset.enHref ?? link.href;
     bindings.push(() => { link.href = language === "fr" ? link.dataset.frHref : englishUrl; });
@@ -522,7 +576,7 @@ export function setupLanguage(onChange = () => {}) {
   function apply(value) {
     language = value === "fr" ? "fr" : "en";
     document.documentElement.lang = language;
-    select.value = language;
+    updateMenu(language);
     for (const write of bindings) write();
     for (const link of homeLinks) link.href = localizedUrl(new URL("./", location.href)).href;
     const canonical = document.querySelector(`link[hreflang="${language}"]`)?.href;
@@ -546,11 +600,11 @@ export function setupLanguage(onChange = () => {}) {
   const initial = resolveLanguage(requested, frenchPage ? "fr" : preferred, navigator.language);
   explicitLanguage = initial.explicit;
   apply(initial.language);
-  select.addEventListener("change", () => {
+  function changeLanguage(value) {
     explicitLanguage = true;
-    apply(select.value);
+    apply(value);
     try { localStorage.setItem("json-pastel-language", language); } catch { /* The URL retains the choice. */ }
     history.replaceState(history.state, "", localizedUrl(new URL(location.href)));
     onChange();
-  });
+  }
 }

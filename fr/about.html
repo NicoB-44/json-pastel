@@ -35,16 +35,30 @@
     <script type="module" src="../analytics.mjs"></script>
   </head>
   <body>
-    <div class="paper">
-      <header class="mast">
+    <div class="app-shell paper">
+      <header class="topbar">
         <a class="brand" href="./" aria-label="JSON pastel, accueil">
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span>json<span class="brand-soft">pastel</span><span class="brand-dot">.</span></span>
         </a>
-        <div class="actions">
-          <select id="language" class="language-select" aria-label="Langue" title="Langue"><option value="en" lang="en" aria-label="English">EN</option><option selected value="fr" lang="fr" aria-label="Français">FR</option></select>
-          <button id="theme" class="icon-button" aria-label="Changer de thème"></button>
-          <a href="./" class="button secondary">Ouvrir l’outil <span aria-hidden="true">↗</span></a>
+        <div class="topbar-actions">
+          <div class="topbar-tools">
+            <div class="language-picker">
+              <button type="button" id="language" class="language-select" aria-haspopup="menu" aria-controls="language-menu" aria-expanded="false" title="Langue">
+                <span class="sr-only">Langue</span><span id="language-code">FR</span>
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>
+              </button>
+              <div id="language-menu" class="language-menu" role="menu" aria-label="Langue" hidden>
+                <button type="button" role="menuitemradio" lang="en" tabindex="-1">English</button>
+                <button type="button" role="menuitemradio" lang="fr" tabindex="-1">Français</button>
+              </div>
+            </div>
+            <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="Thème sombre. Cliquez pour passer au clair. Maintenez pour suivre le thème du système." title="Thème sombre. Cliquez pour passer au clair. Maintenez pour suivre le thème du système.">
+              <svg id="theme-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"></svg>
+              <svg class="hold-ring" aria-hidden="true"><rect pathLength="1"/></svg>
+            </button>
+          </div>
+          <a href="./" class="button outline">Ouvrir l’outil <span aria-hidden="true">↗</span></a>
         </div>
       </header>
       <main id="content">
@@ -146,5 +160,6 @@
         <nav aria-label="Liens du projet"><a href="https://github.com/NicoB-44/json-pastel">Code source ↗</a><button class="contact-link" aria-haspopup="dialog">Contact</button></nav>
       </footer>
     </div>
+    <div id="toast" class="toast" role="status" hidden></div>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { animatePress, applyThemeMode, bindHoldButton, bindThemeButtons, cancelPress, notify, pressedButton, reducedMotion, setButtonLabel, systemTheme } from "./buttons.mjs";
 import { language, t, localizedUrl, setupLanguage } from "./language.mjs";
 import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
@@ -32,10 +33,8 @@ const modes = document.querySelector(".preview-modes");
 const keySort = $("key-sort");
 let keyOrder = "source";
 let graphic = modes.querySelector('[value="graphic"]').checked;
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const colorPicker = createColorPicker();
 const lineSearch = $("line-search");
-const themeButtons = document.querySelectorAll(".theme-toggle");
 const sourceFormat = $("source-format");
 const fullscreenToggle = $("workspace-fullscreen");
 const exportToggle = $("export-toggle");
@@ -45,7 +44,6 @@ const previewActions = document.querySelector(".preview-actions");
 const menu = $("export-menu");
 const maxLevelInput = $("max-level");
 const mobileLayout = window.matchMedia("(max-width: 700px)");
-const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 const refreshSourceScroll = bindScrollbars(input);
 const sourceLines = bindSourceLines(input, $("error-message"), goToError);
 bindScrollbars($("settings"));
@@ -70,7 +68,6 @@ let searchIndex = -1;
 let searchDepth = null;
 let previousQuery = "";
 const copyFeedbackTimers = new WeakMap();
-let toastTimer;
 let formatTimer;
 let configStorage;
 let siteUrl;
@@ -92,15 +89,6 @@ const fileLoader = createFileLoader({
   },
   onError(error) { notify(t("Could not read the file: {message}", { message: t(error.message) }), true); },
 });
-
-function notify(message, error = false) {
-  const toast = $("toast");
-  clearTimeout(toastTimer);
-  toast.textContent = t(message);
-  toast.classList.toggle("error", error);
-  toast.hidden = false;
-  toastTimer = setTimeout(() => { toast.hidden = true; }, error ? 6500 : 3200);
-}
 
 function setStatus(message, kind = "") {
   const status = $("format-status");
@@ -127,12 +115,7 @@ function updateAvailability(view = null) {
   $("depth-minus").disabled = depthSteps.minus === null;
   $("depth-plus").disabled = depthSteps.plus === null;
   maxLevelInput.disabled = depthSteps.minus === null && depthSteps.plus === null;
-  if (!available && activePress?.button.disabled) cancelPress();
-}
-
-function setButtonLabel(button, label) {
-  button.title = label;
-  button.setAttribute("aria-label", label);
+  if (!available && pressedButton()?.disabled) cancelPress();
 }
 
 function setButtonVariant(button, label, alternate) {
@@ -202,7 +185,7 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
   const query = sample ? "" : lineSearch.value.trim();
   const searching = query.length > 0;
   if (query !== previousQuery) {
-    if (activePress?.button.closest(".depth-control")) cancelPress();
+    if (pressedButton()?.closest(".depth-control")) cancelPress();
     previousQuery = query;
     searchIndex = -1;
     searchFolds.clear();
@@ -370,7 +353,7 @@ function showError(error) {
 
 function update({ loadedDocument = false, linesReady = false } = {}) {
   // A hold must never clear a different document loaded during the gesture.
-  if (activePress?.button === $("clear")) cancelPress();
+  if (pressedButton() === $("clear")) cancelPress();
   refreshSourceScroll();
   clearTimeout(formatTimer);
   const source = input.value;
@@ -419,22 +402,7 @@ function update({ loadedDocument = false, linesReady = false } = {}) {
 }
 
 function applyTheme() {
-  theme = themeMode === "system" ? systemTheme.matches ? "dark" : "light" : themeMode;
-  document.documentElement.dataset.theme = theme;
-  const labels = {
-    dark: "Dark theme. Click for light. Hold to follow the system theme.",
-    light: "Light theme. Click for dark. Hold to follow the system theme.",
-    system: theme === "dark" ? "System theme (dark). Click for light. Hold to follow the system theme." : "System theme (light). Click for dark. Hold to follow the system theme.",
-  };
-  const paths = {
-    dark: '<path stroke-linejoin="round" d="M9.5 1.75a7.25 7.25 0 1 0 5.5 11.5 6.4 6.4 0 0 1-5.5-11.5Z"/>',
-    light: '<circle cx="9" cy="9" r="3.5"/><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.5 3.5 5 5m8 8 1.5 1.5M3.5 14.5 5 13m8-8 1.5-1.5"/>',
-    system: '<path stroke-linecap="round" d="M13 4.5h2A1.5 1.5 0 0 1 16.5 6v7a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 13v-1M10 14.5v2.25m-3 0h6"/><circle cx="6.5" cy="6.5" r="2.4" stroke-width="1.4"/><path stroke-width="1.4" stroke-linecap="round" d="M6.5 1v1.25m0 8.5V12M1 6.5h1.25m8.5 0H12M2.7 2.7l.8.8m6 6 .8.8M2.7 10.3l.8-.8m6-6 .8-.8"/>',
-  };
-  for (const button of themeButtons) {
-    setButtonLabel(button, t(labels[themeMode]));
-    button.querySelector("svg").innerHTML = paths[themeMode];
-  }
+  theme = applyThemeMode(themeMode);
   $("about-link").href = localizedUrl(new URL("./about.html", siteUrl)).href;
   $("about-link").hash = themeMode === "dark" ? "" : "theme=" + themeMode;
   $("settings-theme").value = themeMode;
@@ -1477,75 +1445,6 @@ maxLevelInput.addEventListener("change", () => {
   if (!maxLevelInput.checkValidity()) maxLevelInput.reportValidity();
 });
 
-let activePress = null;
-function cancelPress() {
-  activePress?.button.removeAttribute("data-holding");
-  activePress?.animation.cancel();
-  activePress = null;
-}
-
-function animatePress(button, { delay = 150, duration = 500 } = {}) {
-  // Show a short segment from the first frame when progress starts immediately.
-  return button.querySelector(".hold-ring rect").animate(
-    { strokeDashoffset: [delay === 0 ? 0.94 : 1, 0], opacity: [1, 1] },
-    { delay, duration, fill: "forwards", easing: reducedMotion.matches ? "steps(1, end)" : "linear" }
-  );
-}
-
-function bindHoldButton(button, apply, timing) {
-  function start(source) {
-    if (button.disabled || activePress) return;
-    // The animation is also the hold timer.
-    // Touch browsers may delay :active until after the ring starts.
-    button.setAttribute("data-holding", "");
-    const animation = animatePress(button, timing);
-    const press = { button, source, animation, applied: false };
-    activePress = press;
-    animation.onfinish = () => {
-      if (activePress !== press) return;
-      press.applied = true;
-      apply(true);
-    };
-  }
-
-  function release(source) {
-    if (activePress?.button !== button || activePress.source !== source) return;
-    // Release can fall between the last animation frame and its finish event.
-    const { applied, animation } = activePress;
-    const held = animation.playState === "finished";
-    cancelPress();
-    if (!applied) apply(held);
-  }
-
-  button.addEventListener("pointerdown", event => {
-    if (!event.isPrimary || event.button !== 0 || activePress) return;
-    button.setPointerCapture(event.pointerId);
-    start(event.pointerId);
-  });
-  button.addEventListener("pointermove", event => {
-    if (activePress?.source !== event.pointerId) return;
-    const { left, right, top, bottom } = button.getBoundingClientRect();
-    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) cancelPress();
-  });
-  button.addEventListener("pointerup", event => release(event.pointerId));
-  function cancelPointer(event) {
-    if (activePress?.source === event.pointerId) cancelPress();
-  }
-  button.addEventListener("pointercancel", cancelPointer);
-  button.addEventListener("lostpointercapture", cancelPointer);
-  button.addEventListener("contextmenu", event => event.preventDefault());
-  button.addEventListener("keydown", event => {
-    if (event.key !== " " && event.key !== "Enter") return;
-    event.preventDefault();
-    if (!event.repeat) start(event.key);
-  });
-  button.addEventListener("keyup", event => release(event.key));
-  button.addEventListener("blur", () => {
-    if (activePress?.button === button && !formattingSource) cancelPress();
-  });
-  // Assistive technology can activate the button without any down/up events.
-  button.addEventListener("click", event => { if (!event.detail) apply(false); });
-}
 function bindDepthButton(button, step) {
   function applyDepth(held) {
     if (!tree || button.disabled) return;
@@ -1557,7 +1456,6 @@ function bindDepthButton(button, step) {
 }
 bindDepthButton($("depth-minus"), -1);
 bindDepthButton($("depth-plus"), 1);
-window.addEventListener("blur", cancelPress);
 
 preview.addEventListener("click", event => {
   const copy = event.target.closest("[data-copy-path]");
@@ -1588,14 +1486,12 @@ bindFoldActions(preview, (button, { fromAnotherLine }) => {
   }
   next?.focus({ preventScroll: true });
 });
-bindHoldButton(sourceFormat, reformatSource);
-function changeTheme(held) {
-  themeMode = held ? "system" : theme === "dark" ? "light" : "dark";
+bindHoldButton(sourceFormat, reformatSource, { keepOnBlur: () => formattingSource });
+bindThemeButtons(mode => {
+  themeMode = mode;
   applyTheme();
   saveSettings();
-  notify(themeMode === "system" ? "Using your system theme." : themeMode === "dark" ? "Dark theme." : "Light theme.");
-}
-for (const button of themeButtons) bindHoldButton(button, changeTheme);
+});
 systemTheme.addEventListener("change", () => { if (themeMode === "system") applyTheme(); });
 exportToggle.addEventListener("click", () => {
   menu.hidden = !menu.hidden;
@@ -1614,7 +1510,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     return;
   }
-  if (activePress) {
+  if (pressedButton()) {
     cancelPress();
     event.preventDefault();
     return;

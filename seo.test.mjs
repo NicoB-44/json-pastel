@@ -26,6 +26,19 @@ test("robots and sitemap list only canonical pages on the official domain", () =
 
 for (const dir of ["", "fr/"]) {
   const lang = dir ? "fr" : "en";
+  test(lang + " shares header controls and keeps the privacy reminder with the example", () => {
+    const home = files.get(dir + "index.html");
+    const header = html => html.match(/<header class="topbar">([\s\S]*?)<\/header>/)[1];
+    const tools = html => header(html).match(/<div class="topbar-tools">([\s\S]*?)\n          <\/div>/)[1];
+    const about = files.get(dir + "about.html");
+    assert.doesNotMatch(header(home), /local-badge|Your JSON stays|Votre JSON reste/);
+    assert.match(home, /id="local-privacy"/);
+    assert.match(tools(home), /id="tour-replay"/);
+    assert.match(tools(about), /id="theme-toggle"/);
+    assert.ok(tools(home).includes('id="language-code">' + lang.toUpperCase() + "<"));
+    assert.equal(tools(home).match(/role="menuitemradio"/g).length, 2);
+    assert.equal(tools(about), tools(home).replace(/^.*id="tour-replay".*\n/m, ""));
+  });
   for (const page of ["index.html", "about.html"]) {
     test(dir + page + " has localized metadata and reciprocal alternatives before JavaScript", () => {
       const html = files.get(dir + page);

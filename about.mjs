@@ -1,3 +1,4 @@
+import { applyThemeMode, bindThemeButtons, systemTheme } from "./viewer/buttons.mjs";
 import { applyInterfacePalette, deriveAccent } from "./viewer/accent.mjs";
 import { paintPalette } from "./viewer/brush.mjs";
 import { createConfigStorage } from "./viewer/config-storage.mjs";
@@ -14,8 +15,6 @@ const paths = {
   coffee: "M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2",
   code: "m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18",
   repeat: "M20 5v5h-5m-11 9v-5h5M4 9a8 8 0 0 1 15-1l1 2M4 14l1 2a8 8 0 0 0 15-1",
-  sun: "M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
-  moon: "M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z",
   book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"
 };
 const icon = key => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + paths[key] + '"/></svg>';
@@ -27,12 +26,8 @@ setupLanguage(() => {
 });
 const saved = createConfigStorage().read()?.config ?? DEFAULT_CONFIG;
 const palettes = [saved.palette, ["#ea7f9b","#f1b16e","#ebd983"], ["#ab8ae3","#7cc0ee","#53d0c0","#c1e886"]];
-const media = matchMedia("(prefers-color-scheme: dark)");
 const requestedTheme = new URLSearchParams(location.hash.slice(1)).get("theme");
 let themeMode = ["light", "dark", "system"].includes(requestedTheme) ? requestedTheme : saved.themeMode;
-function currentTheme() {
-  return themeMode === "system" ? (media.matches ? "dark" : "light") : themeMode;
-}
 const toolbar = $(".file");
 const modeSelector = $(".preview-modes");
 let index = 0;
@@ -67,7 +62,7 @@ localizeDocuments();
 // The diagonal spans the entire document. A scroll changes neither endpoint.
 // Interpolate accessible ink and fill stops separately, including intermediate swatches.
 const paper = $(".paper");
-const accents = paper.querySelectorAll(".brand-dot, .eyebrow, em, #read, .sign, .preview-modes label, .jump, #ink [data-icon], article [data-icon], article a, summary, .contact-link");
+const accents = paper.querySelectorAll(".eyebrow, em, #read, .sign, .preview-modes label, .jump, #ink [data-icon], article [data-icon], article a, summary, .contact-link");
 function tintPage() {
   const box = paper.getBoundingClientRect();
   const colors = palettes[index].map(deriveAccent);
@@ -95,13 +90,9 @@ new ResizeObserver(tintPage).observe(paper);
 paper.addEventListener("toggle", tintPage, true);
 
 function refresh() {
-  const theme = currentTheme();
-  document.documentElement.dataset.theme = theme;
+  const theme = applyThemeMode(themeMode);
   applyInterfacePalette(document.documentElement.style, palettes[index]);
   paintPalette($("canvas"), palettes[index]);
-  $("#theme").innerHTML = icon(theme === "dark" ? "sun" : "moon");
-  $("#theme").title = theme === "dark" ? t("Switch to light theme") : t("Switch to dark theme");
-  $("#theme").setAttribute("aria-label", $("#theme").title);
   const show = article.hidden ? showPage : showSample;
   show({
     data: article.hidden ? page : example, theme,
@@ -117,11 +108,11 @@ function remember() {
   refresh();
 }
 modeSelector.onchange = remember;
-media.addEventListener("change", () => { if (themeMode === "system") refresh(); });
-$("#theme").onclick = () => {
-  themeMode = currentTheme() === "light" ? "dark" : "light";
+systemTheme.addEventListener("change", () => { if (themeMode === "system") refresh(); });
+bindThemeButtons(mode => {
+  themeMode = mode;
   refresh();
-};
+});
 $("#ink").onclick = () => { index = (index + 1) % palettes.length; remember(); };
 $("#read").onclick = () => {
   article.hidden = !article.hidden;
