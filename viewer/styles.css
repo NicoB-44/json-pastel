@@ -215,9 +215,10 @@ textarea { resize: none; width: 100%; height: 100%; border: 0; padding: 22px 23p
 textarea:focus { color: var(--text); }
 .source-area .scroll-frame {
   --code-line-height: 23px;
-  --gutter-action-width: 20px;
+  --gutter-action-width: 12px;
   --line-number-width: 20px;
-  --source-inset: calc(var(--gutter-action-width) + var(--line-number-width) + 10px);
+  --source-gutter: calc(var(--gutter-action-width) + var(--line-number-width) + 4px);
+  --source-inset: calc(var(--source-gutter) + 7px);
 }
 #json-input, .source-overlay {
   font: 12px/var(--code-line-height) var(--code-font);
@@ -229,12 +230,16 @@ textarea:focus { color: var(--text); }
 #json-input:has(+ .source-overlay[hidden]) { padding-left: 23px; }
 .source-overlay { position: relative; grid-area: 1 / 1; overflow: clip; pointer-events: none; user-select: none; }
 .source-measure { position: absolute; inset: 0; visibility: hidden; }
+.source-lines {
+  position: absolute; inset: 0 auto 0 0; width: var(--source-gutter);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
 .source-lines .line-number { position: absolute; left: var(--gutter-action-width); }
 .source-error .source-marker {
-  position: absolute; left: 0; width: var(--gutter-action-width); height: var(--code-line-height);
+  position: absolute; left: 0; width: var(--source-gutter); height: var(--code-line-height);
   border: 0; padding: 0; background: transparent; pointer-events: auto; outline-offset: -2px; white-space: normal;
 }
-.source-marker .search-marker { left: 50%; background: var(--error); }
+.source-marker .search-marker { left: 7px; background: var(--error); }
 .source-highlight, .source-error mark { position: absolute; opacity: 0; transition: opacity 140ms ease-out; }
 .source-highlight { left: calc(var(--source-inset) - 5px); right: 3px; border-radius: 3px; background: var(--copy-light); }
 .source-error:has(.source-marker:is(:hover, :focus-visible, :active)) :is(.source-highlight, mark),
