@@ -38,13 +38,13 @@ La détection utilise JSON.parse, puis le texte original est transmis au visuali
 
 Le moteur embarqué reprend les limites du site (un million de caractères, 20 000 valeurs ou lignes, profondeur 100). En cas de dépassement, le panneau Source affiche le diagnostic. Au-delà de cinq millions de caractères, la détection elle-même est ignorée. Les fichiers locaux, les pièces jointes, le cache et les API authentifiées ne font pas partie des scénarios validés.
 
-## Mesure d’usage
+## Compteurs locaux et audience de l’extension
 
 Les compteurs « JSON améliorés » enregistrent chaque ouverture réussie en vue Graphique, Coloré ou Brut. Les erreurs, les documents trop volumineux, les changements de paramètres et les ouvertures de la popup ne comptent pas. Une nouvelle ouverture du même document compte à nouveau. Aucun contenu, nom de fichier ou historique n’est associé à ces nombres.
 
 Le compteur de session utilise le stockage de session de Firefox. Le total utilise le stockage local du profil et survit aux redémarrages de Firefox pour une installation permanente. **test-firefox.cmd** crée un profil temporaire neuf à chaque lancement. Il repart donc à zéro, préférences comprises. Le serveur du banc de test compte séparément les requêtes vers ses exemples locaux.
 
-La mesure d’audience de l’extension en production reste à raccorder. Le prototype n’envoie pas ses compteurs à un service externe. Le choix du service et le consentement au partage des statistiques sont distincts de l’autorisation d’accéder aux sites.
+Pour suivre l’adoption de l’extension, JSON Pastel utilisera uniquement les statistiques natives de Mozilla sur addons.mozilla.org. Les compteurs « JSON améliorés » restent dans le profil Firefox. L’extension ne les transmet à aucun service externe.
 
 ## Développement
 
