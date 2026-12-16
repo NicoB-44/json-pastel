@@ -30,10 +30,8 @@ export async function pngBlob(view) {
   else drawLines(context, snapshot, font, width, characterWidth);
 
   const footer = exportFooter(snapshot, selectedTheme);
-  const baseline = height - 27;
-  context.font = '600 16px "Segoe UI", sans-serif';
-  context.fillStyle = footer.ink;
-  context.fillText(footer.brand, 32, baseline);
+  const baseline = height - 26;
+  drawLogo(context, footer, 32, baseline);
   context.font = '11px "Segoe UI", sans-serif';
   context.fillStyle = footer.muted;
   context.textAlign = "right";
@@ -49,6 +47,35 @@ export async function pngBlob(view) {
     pngText("Comment", footer.url),
     png.slice(afterHeader),
   ], { type: "image/png" });
+}
+
+function drawLogo(context, footer, x, baseline) {
+  context.save();
+  context.translate(x + 8, baseline - 6);
+  context.rotate(-8 * Math.PI / 180);
+  footer.tiles.forEach((color, i) => {
+    context.fillStyle = color;
+    context.beginPath();
+    context.roundRect(i % 2 * 9 - 8, i < 2 ? -8 : 1, 7, 7, 1.5);
+    context.fill();
+  });
+  context.restore();
+
+  context.save();
+  context.letterSpacing = "-0.7px";
+  context.fillStyle = footer.ink;
+  const bold = '700 18px "Segoe UI", sans-serif';
+  context.font = bold;
+  x += 26;
+  context.fillText("json", x, baseline);
+  x += context.measureText("json").width;
+  context.font = '18px "Segoe UI", sans-serif';
+  context.fillText(" pastel", x, baseline);
+  x += context.measureText(" pastel").width;
+  context.font = bold;
+  context.fillStyle = footer.tiles[0];
+  context.fillText(".", x, baseline);
+  context.restore();
 }
 
 // Both attribution fields are ASCII, a subset of the Latin-1 used by PNG tEXt.

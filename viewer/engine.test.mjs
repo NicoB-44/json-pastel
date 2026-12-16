@@ -548,7 +548,16 @@ test("HTML is standalone, escaped, interactive and includes all backgrounds and 
   assert.ok(html.includes("{ … }"));
   assert.ok(html.includes("button.addEventListener('click'"));
   assert.ok(html.indexOf("<footer>") > html.indexOf("</pre>"));
-  assert.ok(html.includes('href="https://jsonpastel.net/" target="_blank" rel="noopener noreferrer">json pastel.</a>'));
+  for (const [theme, ink, pink] of [["dark", "#f1f0f4", "#f7c8d8"], ["light", "#242731", "#e68ba9"]]) {
+    const page = richHtml(model, theme);
+    const link = page.match(/<footer>(<a .*?<\/a>)/)[1];
+    assert.ok(link.includes('href="https://jsonpastel.net/" target="_blank" rel="noopener noreferrer"'));
+    assert.match(link, /<svg [^>]*aria-hidden="true"/);
+    assert.equal(link.match(/<rect /g).length, 4);
+    assert.ok(link.includes(`fill="${pink}"`));
+    assert.equal(link.replace(/<[^>]+>/g, ""), "json pastel.");
+    assert.ok(page.includes(`color:${ink};`));
+  }
   assert.doesNotMatch(html, /analytics\.mjs|cloudflareinsights|data-cf-beacon/);
   assert.ok(html.includes(`${model.lines.length} lines · ${model.depth} levels`));
   for (const line of model.lines) {

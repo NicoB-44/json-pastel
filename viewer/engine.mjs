@@ -545,7 +545,9 @@ export function exportFooter(model, theme) {
   const lines = `${count.toLocaleString(language)} ${t(count === 1 ? "line" : "lines")}`;
   const levels = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   return {
-    brand: "json pastel.",
+    tiles: theme === "dark"
+      ? ["#f7c8d8", "#cfe6ff", "#d7f7f0", "#fff1c9"]
+      : ["#e68ba9", "#8abcea", "#78cdbd", "#efc264"],
     url: "https://jsonpastel.net/",
     summary: `${lines} · ${levels}`,
     ink: theme === "dark" ? "#f1f0f4" : "#242731",
@@ -555,19 +557,23 @@ export function exportFooter(model, theme) {
 
 export function standaloneHtml(model, theme, { styles, content, script }) {
   const footer = exportFooter(model, theme);
+  const tiles = footer.tiles.map((color, i) =>
+    `<rect x="${i % 2 * 9}" y="${i < 2 ? 0 : 9}" width="7" height="7" rx="1.5" fill="${color}"/>`).join("");
   return `<!doctype html>
 <html lang="${language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="${theme}"><title>JSON pastel — Export</title>
 <style>
 body { margin:0; padding:32px 32px 0; min-width:min-content; background:${surfaceColor(theme)}; }
 footer { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding-block:22px; white-space:nowrap; color:${footer.muted}; font:11px/20px "Segoe UI",sans-serif; }
-footer a { color:${footer.ink}; font-size:16px; font-weight:600; text-decoration:none; }
+footer a { display:inline-flex; align-items:center; gap:10px; color:${footer.ink}; font-size:18px; letter-spacing:-.7px; text-decoration:none; }
+footer svg { transform:rotate(-8deg); }
+footer b { color:${footer.tiles[0]}; }
 footer a:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:3px; }
 @media (max-width:480px) { body { padding:16px 16px 0; } }
 ${styles}
 </style></head>
 <body>${content}
-<footer><a href="${footer.url}" target="_blank" rel="noopener noreferrer">${footer.brand}</a><span>${footer.summary}</span></footer>
+<footer><a href="${footer.url}" target="_blank" rel="noopener noreferrer"><svg width="16" height="16" aria-hidden="true">${tiles}</svg><span><strong>json</strong> pastel<b>.</b></span></a><span>${footer.summary}</span></footer>
 <script>${script}</script></body></html>`;
 }
 
