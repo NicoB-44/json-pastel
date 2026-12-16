@@ -9,13 +9,18 @@
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
-<main>
+<main hidden>
   <header>
     <img data-active-icon src="favicon.svg" width="40" height="40" alt="">
     JSON Pastel <small data-msg="firefoxExtension"></small>
   </header>
   <h1 data-msg="settings"></h1>
   <section id="detection" data-label="permissionGroup">
+    <div id="welcome" class="first-only">
+      <h1 data-msg="welcomeTitle"></h1>
+      <svg class="rays" viewBox="0 0 50 50" aria-hidden="true"><path d="M25 21Q24 10 29 4M32 25Q39 18 46 18M31 32Q39 33 43 37"/></svg>
+      <p><span data-msg="welcomeIntro"></span> <strong data-msg="welcomeFeature"></strong><span data-msg="welcomeBenefit"></span></p>
+    </div>
     <h2 id="detection-title">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H5a2 2 0 0 0-2 2v2m14-4h2a2 2 0 0 1 2 2v2M3 17v2a2 2 0 0 0 2 2h2m14-4v2a2 2 0 0 1-2 2h-2M3 12h18"/></svg>
       <span data-msg="autoDetection"></span>
@@ -25,9 +30,17 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
       <span data-msg="localProcessing"></span>
     </p>
-    <button id="toggle" type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="detection-title" aria-describedby="description" disabled>
-      <span data-msg="autoEnable"></span><i class="track" aria-hidden="true"></i>
-    </button>
+    <div class="activation">
+      <svg class="first-only arrow" viewBox="0 0 70 115" aria-hidden="true"><path d="M9 5C52 8 65 34 52 49C44 60 29 53 33 42C41 23 78 71 22 107M26 91L20 108L39 105"/></svg>
+      <button id="toggle" type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="detection-title" aria-describedby="description" disabled>
+        <span data-msg="autoEnable"></span><i class="track" aria-hidden="true"></i>
+      </button>
+    </div>
+    <p id="feedback" role="alert"></p>
+    <div class="first-only manual-choice">
+      <p data-msg="welcomeChoice"></p>
+      <button type="button" id="keep-manual" data-msg="keepManual"></button>
+    </div>
     <p class="note" id="hint">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.4"/></svg>
       <span data-msg="manualHint"></span><span data-msg="manualHintCompact"></span>
@@ -36,7 +49,6 @@
       <div><span data-msg="firefoxAccess"></span><span id="status" role="status" data-msg="checkingAccess"></span></div>
       <button id="permission" type="button" disabled data-msg="allow"></button>
     </div>
-    <p id="feedback" role="alert"></p>
   </section>
 
   <fieldset id="theme-settings" disabled>

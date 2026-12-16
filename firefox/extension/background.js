@@ -54,6 +54,9 @@ async function inspect(id, type, manual = false) {
   }
 }
 
+// Seul le premier chargement de l’onglet créé à l’installation reçoit l’accueil.
+// Aucun marqueur dans l’URL, le profil ou les préférences de l’utilisateur.
+let installationTab;
 browser.runtime.onInstalled.addListener(async ({reason}) => {
   // Ne retirer que les accès liés aux anciennes préférences par site.
   const keys = Object.keys(await browser.storage.local.get(null)).filter(k => /^https?:\/\//.test(k));
@@ -63,7 +66,11 @@ browser.runtime.onInstalled.addListener(async ({reason}) => {
     if (legacy.length) await browser.permissions.remove({origins:legacy});
     await browser.storage.local.remove(keys);
   }
-  if (reason === 'install') await browser.runtime.openOptionsPage();
+  if (reason === 'install') {
+    installationTab = browser.tabs.create({url:browser.runtime.getURL('options.html')})
+      .then(tab => tab.id);
+    await installationTab;
+  }
   if (reason === 'update' && (await browser.storage.local.get('automatic')).automatic === undefined) {
     await browser.storage.local.set({automatic:await browser.permissions.contains(globalAccess)});
   }
@@ -226,6 +233,12 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
       throw Error('Vue inconnue.');
     }
     return browser.tabs.sendMessage(sender.tab.id, msg, {frameId:0});
+  }
+  if (msg.action === 'claimWelcome' && sender.url === browser.runtime.getURL('options.html')) {
+    const pending = installationTab;
+    if (!pending || await pending !== sender.tab?.id || pending !== installationTab) return false;
+    installationTab = undefined;
+    return true;
   }
   if (sender.url !== browser.runtime.getURL('popup.html')) throw Error('Source inconnue');
   if (msg.action === 'manualPlan') return manualPlan(msg.id);

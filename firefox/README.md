@@ -2,9 +2,9 @@
 
 ## Essai en deux minutes
 
-Double-cliquer sur [test-firefox.cmd](../test-firefox.cmd) à la racine du dépôt. Le lanceur crée un profil Firefox temporaire neuf et installe l’extension localement. Les paramètres de JSON Pastel s’ouvrent au premier plan. L’autre onglet contient les 26 scénarios, avec le résultat attendu et le nombre de requêtes reçues pour chacun.
+Double-cliquer sur [test-firefox.cmd](../test-firefox.cmd) à la racine du dépôt. Le lanceur crée un profil Firefox temporaire neuf et installe l’extension localement. L’accueil de JSON Pastel s’ouvre au premier plan. L’autre onglet contient les 26 scénarios, avec le résultat attendu et le nombre de requêtes reçues pour chacun.
 
-1. Laisser la détection désactivée. Dans le banc d’essai, ouvrir **/texte**, puis le menu de l’extension avec **Alt + Maj + J**. Cliquer sur **Make it Pastel!** pour afficher ce JSON dans l’onglet actif. Refaire le test sur **/page.json** pour vérifier le message « Pas de JSON par ici… » et la possibilité de réessayer.
+1. Choisir **Garder le mode manuel**. Les paramètres habituels apparaissent sans demande d’autorisation. Dans le banc d’essai, ouvrir **/texte**, puis le menu de l’extension avec **Alt + Maj + J**. Cliquer sur **Make it Pastel!** pour afficher ce JSON dans l’onglet actif. Refaire le test sur **/page.json** pour vérifier le message « Pas de JSON par ici… » et la possibilité de réessayer.
 2. Dans les paramètres, cliquer sur **Activer la détection automatique**. Refuser la demande de Firefox, puis réessayer et accepter. Ouvrir à nouveau **/texte** depuis le banc d’essai pour vérifier que JSON Pastel s’affiche automatiquement.
 3. Comparer **/nombre** et **/nombre-json**. Les deux renvoient 42. Seul le second, déclaré JSON, ouvre le visualiseur. Vérifier également **/objet-vide** et **/tableau-vide**. Les deux structures suffisent en texte brut.
 4. Essayer **/exploration**. La vue graphique s’ouvre en plein écran, panneau fermé. Chercher **Aurore**, replier une branche, parcourir les modes Coloré et Brut puis ouvrir les paramètres du rendu en haut à gauche.
@@ -21,6 +21,8 @@ La popup et les options utilisent les couleurs, la police et les tailles de `vie
 ### Premier lancement et autorisations
 
 Depuis [Firefox Add-ons](https://support.mozilla.org/fr/kb/trouver-installer-modules-firefox), l’utilisateur choisit « Ajouter à Firefox » puis confirme l’installation. Le lanceur saute la fiche du store, le téléchargement et la confirmation d’ajout. Le parcours commun commence quand Firefox signale la première installation à l’extension. JSON Pastel ouvre alors ses paramètres, y compris pour une installation temporaire. Une mise à jour ne déclenche pas cette ouverture.
+
+Le message de bienvenue est réservé au premier chargement de cet onglet. **Activer la détection automatique** déclenche la demande native de Firefox. En cas de refus, on peut réessayer ou choisir **Garder le mode manuel**. Ce choix et la touche **Échap** affichent les paramètres sans demander l’accès. Un rechargement ou une réouverture des paramètres affiche directement la page habituelle, même si on avait fermé l’accueil sans faire de choix.
 
 Le lanceur ne préaccorde aucun accès aux sites. L’interrupteur des paramètres et celui de la popup demandent l’accès aux sites HTTP et HTTPS si nécessaire. Firefox affiche sa propre demande. Un refus laisse la détection désactivée. Couper la détection conserve l’autorisation. Le lien **Autoriser** permet d’accorder l’accès seul et **Retirer l’accès** désactive également la détection.
 

@@ -6,6 +6,7 @@ import {launch} from '../firefox.mjs';
 import {cases} from '../cases.mjs';
 import {serve} from '../server.mjs';
 import {httpsFixture} from './https.mjs';
+import {checkManualWelcome} from './welcome.mjs';
 
 const tls = await httpsFixture();
 const server = await serve();
@@ -359,13 +360,18 @@ try {
   if (process.argv.includes('--en')) assert.equal(lang,'en');
   if (process.argv.includes('--fr')) assert.equal(lang,'fr');
   console.log('Langue de l’extension',lang);
-  assert.ok(await js("return document.querySelector('#hint').offsetHeight < 25"));
+  const welcome = () => js("return !!document.querySelector('#welcome').offsetHeight");
+  assert.equal(await welcome(),true);
+  assert.equal(await js("return document.title"),french()?'Bienvenue dans JSON Pastel !':'Welcome to JSON Pastel!');
+  assert.equal(await js("return document.querySelector('#welcome h1').textContent"),await js("return document.title"));
+  assert.equal(await js("return document.querySelector('#keep-manual').innerText"),french()?'Garder le mode manuel':'Keep manual mode');
+  assert.ok(await js("return document.querySelector('#theme-settings').inert && !document.querySelector('#permission').offsetHeight"));
+  assert.ok(await js("return document.documentElement.scrollWidth <= innerWidth"));
   if (process.env.PASTEL_SCREENSHOT) {
     const {writeFile} = await import('node:fs/promises');
     const {value} = await send('WebDriver:TakeScreenshot',{full:true});
     await writeFile(process.env.PASTEL_SCREENSHOT.replace('.png','-first.png'),Buffer.from(value,'base64'));
   }
-  assert.equal(await js("return document.querySelector('h1').textContent"),french()?'Paramètres':'Settings');
   assert.equal(await js("return document.querySelector('#hint').textContent.includes('Make it')"),false);
   assert.equal(await detectionEnabled(),'false');
   const accessGranted = () => js("return document.querySelector('section').dataset.allowed");
@@ -375,14 +381,20 @@ try {
   await permission(false);
   await context('content');
   await until(() => js("return !!document.querySelector('#feedback').textContent"),'refus de l’accès');
+  assert.equal(await welcome(),true);
+  assert.ok(await js("return !document.querySelector('#keep-manual').disabled"));
   assert.equal(await detectionEnabled(),'false');
   await click('#toggle');
   await context('chrome');
   await permission();
   await context('content');
   await until(async () => await detectionEnabled() === 'true','activation après refus');
+  assert.equal(await welcome(),false);
+  assert.equal(await js("return document.querySelector('main > h1').innerText"),french()?'Paramètres':'Settings');
+  assert.ok(await js("return !document.querySelector('#theme-settings').inert && document.querySelector('#permission').offsetHeight > 0"));
   await click('#toggle');
   await until(async () => await detectionEnabled() === 'false','désactivation');
+  assert.ok(await js("const h=document.querySelector('#hint').offsetHeight;return h > 0 && h < 25"));
   assert.equal(await accessGranted(),'true');
   await click('#permission');
   await until(async () => await accessGranted() === 'false','retrait de l’accès');
@@ -584,6 +596,7 @@ try {
   assert.ok(handle);
   await send('WebDriver:SwitchToWindow',{handle});
   assert.equal(await js("return location.pathname"),'/options.html');
+  assert.equal(await welcome(),false);
   const legend = await js(`
     const icons = Array.from(document.querySelectorAll('.icons img'));
     return Promise.all(icons.map(async img => {
@@ -703,3 +716,5 @@ try {
   await send('Marionette:Quit',{flags:['eForceQuit']}).catch(() => ff.stop());
   await ff.closed;
 }
+
+await checkManualWelcome();

@@ -181,5 +181,32 @@
   },
   "temporaryHost": {
     "message": "Firefox demandera un accès temporaire à ce site."
+  },
+  "welcomeTitle": {
+    "message": "Bienvenue dans JSON Pastel !"
+  },
+  "welcomeIntro": {
+    "message": "Pour profiter pleinement de JSON Pastel, on vous recommande la"
+  },
+  "welcomeFeature": {
+    "message": "détection automatique"
+  },
+  "welcomeBenefit": {
+    "message": ". Vos documents JSON s’ouvrent alors en couleurs, sans un clic de plus."
+  },
+  "welcomeAccess": {
+    "message": "Pour reconnaître les documents JSON au chargement, JSON Pastel a besoin de votre autorisation pour lire et modifier les données de tous les sites web."
+  },
+  "welcomePrivacy": {
+    "message": "Tout est traité dans Firefox. Aucune donnée n’est envoyée à un serveur."
+  },
+  "welcomeChoice": {
+    "message": "À vous de choisir. Vous pouvez aussi activer JSON Pastel onglet par onglet."
+  },
+  "keepManual": {
+    "message": "Garder le mode manuel"
+  },
+  "welcomeDenied": {
+    "message": "Accès refusé. Vous pouvez réessayer ou garder le mode manuel."
   }
 }

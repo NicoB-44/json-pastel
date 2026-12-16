@@ -19,8 +19,9 @@ p { margin:8px 0; color:light-dark(#535a6b,#b6bbc6); font-size:14px; text-wrap:p
 .note:not(#hint) { color:var(--text); }
 #hint { font-size:13px; margin-top:12px; }
 [data-msg=manualHintCompact] { display:none; }
+.activation { position:relative; margin-top:20px; }
 #toggle {
-  margin-top:20px; padding:9px 18px; min-height:44px; font-size:15px;
+  padding:9px 18px; min-height:44px; font-size:15px;
   color:var(--accent-text); background:var(--accent); border-color:var(--accent-ui);
 }
 #toggle:hover { background:var(--accent-hover); }
@@ -61,4 +62,57 @@ kbd { padding:2px 5px; background:var(--source); border:1px solid var(--border);
   small { display:none; }
   .access,.choices span { font-size:13px; gap:4px; }
   #hint { font-size:12px; gap:5px; }
+}
+
+/* Première installation uniquement. Le même interrupteur reste en place après le choix. */
+body:not(.first-install) .first-only,
+.first-install main > h1,
+.first-install #detection-title,
+.first-install #hint,
+.first-install .access,
+.first-install #theme-settings ~ * { display:none; }
+.first-install {
+  --handwriting:"Ink Free","Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",cursive;
+  color-scheme:dark;
+  background:radial-gradient(ellipse at 50% 48%,#24202d 0%,#11111b 57%,#0c0d15 100%);
+}
+.first-install :is(header,#theme-settings) { opacity:.27; }
+.first-install #detection {
+  max-width:548px; margin:17px auto 0; padding:16px 21px 8px;
+  background:#1b1924; border:0; border-radius:15px;
+}
+#welcome { position:relative; }
+#welcome h1 { margin:0; color:var(--accent); font:500 clamp(30px,5.75cqi,38px)/1.16 var(--handwriting); letter-spacing:-.025em; text-wrap:balance; }
+#welcome p { margin:12px 0 14px; color:var(--text); font:21px/1.32 var(--handwriting); }
+#welcome strong { font-weight:500; color:var(--accent); }
+#detection svg.rays { position:absolute; width:39px; height:39px; right:-8px; top:-11px; color:var(--brand-yellow); stroke-width:2.1; transform:rotate(5deg); }
+.first-install #description { font-size:14px; color:#d4d1de; }
+.first-install #detection .note:not(#hint) { color:#bcead9; margin-top:12px; }
+.first-install #detection .note svg { color:inherit; }
+.first-install .activation { margin-top:24px; }
+.first-install #toggle {
+  min-height:46px; padding:10px 16px;
+  box-shadow:0 0 0 5px #1b1924,0 0 0 7px var(--accent),0 0 40px rgb(247 200 216 / .14);
+}
+.first-install #toggle:focus-visible { outline:3px solid var(--brand-blue); outline-offset:6px; }
+#detection svg.arrow { position:absolute; width:60px; height:100px; right:-63px; bottom:17px; color:var(--accent); stroke-width:2.5; pointer-events:none; }
+.first-install #feedback { margin:18px 0 0; text-align:center; }
+.manual-choice { text-align:center; margin-top:24px; }
+.manual-choice p { margin:0; }
+#keep-manual {
+  padding:9px 6px 12px; min-height:44px; border:0; background:none;
+  color:var(--accent); font:500 19px/1.25 var(--handwriting); text-decoration:underline; text-underline-offset:4px;
+}
+#keep-manual:hover { color:var(--text); }
+@container (max-width:646px) {
+  #detection svg.arrow { display:none; }
+}
+@container (max-width:530px) {
+  .first-install #detection { padding-inline:15px; }
+  #detection svg.rays { display:none; }
+  .first-install #toggle { padding-inline:11px; }
+}
+@media (forced-colors:active) {
+  .first-install :is(header,#theme-settings) { opacity:1; }
+  .first-install #toggle { border:2px solid ButtonText; }
 }

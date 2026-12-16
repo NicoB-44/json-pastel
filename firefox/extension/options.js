@@ -5,6 +5,8 @@ import { DEFAULT_CONFIG } from './viewer/config.mjs';
 
 localize();
 
+const firstOpen = await browser.runtime.sendMessage({action:'claimWelcome'}).catch(() => false);
+
 // An options tab opened directly uses the default palette. A popup supplies
 // a one-time snapshot without changing preferences or other viewers.
 async function showPalette(colors) {
@@ -15,7 +17,10 @@ async function showPalette(colors) {
   document.querySelectorAll('img[data-active-icon]').forEach(img => { img.src = icon; });
 }
 browser.storage.session.onChanged.addListener(({optionsPalette}) => {
-  if (optionsPalette?.newValue) showPalette(optionsPalette.newValue);
+  if (optionsPalette?.newValue) {
+    finishWelcome();
+    showPalette(optionsPalette.newValue);
+  }
 });
 browser.storage.session.get('optionsPalette').then(({optionsPalette}) => showPalette(optionsPalette));
 
@@ -26,6 +31,30 @@ const permission = document.getElementById('permission');
 const section = document.getElementById('detection');
 const themeSettings = document.getElementById('theme-settings');
 const themeError = document.getElementById('theme-error');
+
+const manual = document.getElementById('keep-manual');
+function showWelcome(visible) {
+  document.body.classList.toggle('first-install',visible);
+  themeSettings.inert = visible;
+  document.title = message(visible ? 'welcomeTitle' : 'settingsTitle');
+  document.getElementById('description').textContent = message(visible ? 'welcomeAccess' : 'autoDescription');
+  document.querySelector('[data-msg=localProcessing]').textContent = message(visible ? 'welcomePrivacy' : 'localProcessing');
+}
+function finishWelcome() {
+  if (!document.body.classList.contains('first-install')) return;
+  showWelcome(false);
+  feedback.textContent = '';
+  toggle.focus({preventScroll:true});
+}
+if (firstOpen) {
+  showWelcome(true);
+  manual.onclick = finishWelcome;
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !busy) finishWelcome();
+  });
+  window.addEventListener('pagehide', finishWelcome, {once:true});
+}
+document.querySelector('main').hidden = false;
 
 async function refreshTheme() {
   const {theme} = await readDefaults();
@@ -63,7 +92,8 @@ async function refresh() {
     document.getElementById('hint').hidden = active;
     statusText.textContent = message(allowed ? 'granted' : 'notGranted');
     permission.textContent = message(allowed ? 'revoke' : 'allow');
-    toggle.disabled = permission.disabled = busy;
+    toggle.disabled = permission.disabled = manual.disabled = busy;
+    if (active) finishWelcome();
   } catch {
     feedback.textContent = message('settingsError');
   }
@@ -71,7 +101,7 @@ async function refresh() {
 
 // L’accès seul n’active jamais la détection. La demande reste dans le geste utilisateur.
 async function change(requestActivation) {
-  busy = toggle.disabled = permission.disabled = true;
+  busy = toggle.disabled = permission.disabled = manual.disabled = true;
   feedback.textContent = '';
   // Une demande depuis cette page remplace toute tentative abandonnée dans la popup.
   browser.storage.session.remove('pendingReload');
@@ -81,7 +111,7 @@ async function change(requestActivation) {
     } else if (!requestActivation && section.dataset.allowed === 'true') {
       await browser.permissions.remove(access);
     } else if (!await browser.permissions.request(access)) {
-      feedback.textContent = message('accessDenied');
+      feedback.textContent = message(document.body.classList.contains('first-install') ? 'welcomeDenied' : 'accessDenied');
     } else if (requestActivation) {
       await browser.storage.local.set({automatic:true});
     }

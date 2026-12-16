@@ -10,7 +10,7 @@ try {
   try {
     await ff.send('WebDriver:DeleteSession');
     ff.disconnect();
-    console.log('Premier usage · Clique sur « Activer la détection automatique » pour afficher la demande de Firefox.');
+    console.log('Bienvenue · Active la détection automatique ou garde le mode manuel.');
     console.log('Les scénarios de test sont dans l’autre onglet.');
     console.log('Garde cette console ouverte. Ferme le Firefox de test pour terminer.');
   } catch (e) {
