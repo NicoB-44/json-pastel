@@ -54,9 +54,11 @@ Le dernier bloc garde toujours sa couleur, même s’il est seul ou vide. Dans `
 
 Le premier élément coloré utilise la première teinte du nuancier. Trois modes déterminent la répartition des couleurs.
 
-- **Interpolé** (par défaut). Chaque parent divise sa plage de couleurs en autant de segments qu’il a d’enfants. Chaque enfant prend la couleur de départ de son segment et le subdivise à son tour. Les teintes intermédiaires suivent une roue RYB où le passage du jaune au bleu traverse le vert. La saturation et la luminosité sont interpolées linéairement.
+- **Interpolé** (par défaut). Chaque parent divise sa plage de couleurs en autant de segments qu’il a d’enfants. Chaque enfant prend la couleur de départ de son segment et le subdivise à son tour.
 - **Alterné**. Chaque objet ou tableau recommence à la première couleur et parcourt le nuancier en boucle, sans teinte intermédiaire. Avec trois couleurs, les cinq premiers éléments utilisent les indices 1, 2, 3, 1, 2.
 - **Hybride**. Le premier niveau comportant plusieurs éléments alterne les couleurs du nuancier, après les éventuelles enveloppes à enfant unique. Chaque branche reçoit la plage allant de sa couleur à la suivante, avec retour à la première après la dernière. Ses descendants subdivisent récursivement cette plage, sans recommencer le nuancier.
+
+Les modes Interpolé et Hybride calculent les nuances intermédiaires en mélangeant les couleurs voisines dans l’espace OKLab. Les réglages de profondeur s’appliquent ensuite.
 
 Dans les trois modes, **Profondeur** calcule l’intensité sur l’ensemble du document en excluant les niveaux neutres du début. La saturation passe par défaut de 100 % à 50 % et la luminosité de 100 % à 200 %. La luminosité est adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
 
@@ -99,11 +101,11 @@ La réduction automatique est désactivée par défaut. Les liens existants cons
 Le bloc **Ombres et dégradés**, avant **Affichage**, regroupe deux options indépendantes, activées par défaut avec une intensité de **50 % pour les ombres** et de **80 % pour les dégradés** :
 
 - **Ombres extérieures par niveau** : une ombre tout autour de chaque surface continue, y compris à droite. Les éléments consécutifs du même niveau restent jointifs, même si leurs couleurs diffèrent.
-- **Dégradés radiaux de couleur** : chaque élément conserve sa couleur principale à gauche, avec la couleur suivante en bas à droite. En alterné, la couleur suivante vient du nuancier (avec retour au début) ; en interpolé et en hybride, elle correspond à la fin de l’intervalle attribué à l’élément. Le dégradé couvre toute sa hauteur, sans recommencer à chaque ligne.
+- **Dégradés radiaux de couleur** — Chaque bloc garde sa couleur principale à gauche. Le dégradé la mélange en OKLab avec la couleur suivante en bas à droite, sur toute la hauteur du bloc. En mode Alterné, la couleur suivante est celle du nuancier, avec retour au début après la dernière. En modes Interpolé et Hybride, elle correspond à la fin de la plage attribuée au bloc.
 
 Les arrondis et les ombres partagent le même contour fermé ; le fond du parent apparaît dans les coins. Le retrait à droite reflète l’indentation à gauche. La largeur commune s’adapte au contenu, en réservant une marge après le texte ; les longues lignes restent accessibles par défilement horizontal. Les surfaces sont recalculées après recherche ou repliage. Les niveaux neutralisés restent sans dégradé ni ombre. Les effets sont repris dans les exports HTML et PNG.
 
-Chaque effet possède une coche, un curseur et un champ numérique de **0 à 100 %**. À 0 %, l’effet est invisible ; à 100 %, son rendu est celui de la première version. Décocher désactive l’effet et grise le curseur ainsi que le champ numérique, tout en conservant la valeur choisie. Recocher réactive l’effet à cette valeur.
+Chaque effet possède une coche, un curseur et un champ numérique de **0 à 100 %**. À 0 %, l’effet est invisible. À 100 %, il atteint sa pleine intensité. Décocher désactive l’effet et grise le curseur ainsi que le champ numérique, tout en conservant la valeur choisie. Recocher réactive l’effet à cette valeur.
 
 Le **Flou des ombres** possède son propre curseur et champ numérique, de **1 à 24 px** : une petite valeur donne un bord net, une grande valeur une ombre diffuse. La valeur par défaut est **16 px**. Le réglage est indépendant de l’intensité, grisé lorsque les ombres sont décochées et conservé pour leur prochaine activation. Il est repris dans les exports HTML et PNG.
 

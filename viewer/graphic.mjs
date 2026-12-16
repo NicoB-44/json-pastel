@@ -1,5 +1,6 @@
 import { language, t } from "./language.mjs";
 import { arrayIndexLabel } from "./engine.mjs";
+import { blockGradient } from "./surfaces.mjs";
 
 // Follow the formatter's visible rows, retaining original positions even when
 // the search excludes siblings. A closing delimiter needs no graphic of its own.
@@ -128,8 +129,7 @@ export function paintGraphicBlock(block, line, model) {
   block.classList.add("graphic-block");
   block.style.backgroundColor = line.background;
   if (model.radialGradients && line.colored && model.gradientIntensity) {
-    block.style.setProperty("--graphic-gradient",
-      `radial-gradient(ellipse 85% 110% at 100% 100%, ${line.gradientEnd}, ${line.background} 100%)`);
+    block.style.setProperty("--graphic-gradient", blockGradient(line));
     block.style.setProperty("--graphic-opacity", model.gradientIntensity / 100);
   } else {
     block.style.removeProperty("--graphic-gradient");

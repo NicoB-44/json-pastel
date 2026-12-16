@@ -46,7 +46,7 @@ test("bounds depth, source size and rendered line count", () => {
   assert.throws(() => formatTree(parseJson("[" + Array(7000).fill('{"x":0}').join(",") + "]")), /lines/);
 });
 
-test("palette interpolates anchors and follows the RYB green path from yellow to blue", () => {
+test("palette interpolates anchors and blends yellow and blue in OKLab", () => {
   PALETTE.forEach((hex, index) => {
     const expected = hexToHsl(hex);
     const actual = paletteAt(index / 4);
@@ -57,9 +57,9 @@ test("palette interpolates anchors and follows the RYB green path from yellow to
   const siblings = Array.from({ length: 10 }, (_, index) => paletteAt(index / 9));
   assert.equal(new Set(siblings.map((base) => base.h)).size, 10);
   const halfway = paletteAt(.5, [hexToHsl("#FFFF00"), hexToHsl("#0000FF")]);
-  assert.deepEqual(halfway, { h: 120, s: 100, l: 50 });
+  assert.equal(backgroundColor(halfway, { saturation: 1, brightness: 1 }, "light"), "hsl(198.13 44.92% 60.15%)");
   const customHalfway = paletteAt(.5, [hexToHsl("#EEFF00"), hexToHsl("#2B00FF")]);
-  assert.ok(customHalfway.h > 120 && customHalfway.h < 180);
+  assert.ok(Math.abs(customHalfway.h - 199.12) < .01);
   const tree = parseJson("[" + Array(10).fill("{}").join(",") + "]");
   const backgrounds = formatTree(tree).lines.slice(1, -1).map((line) => line.background);
   assert.equal(new Set(backgrounds).size, 10);
@@ -299,11 +299,12 @@ test("the last branch and descendants use the final palette interval without wra
   }
 });
 
-test("RYB hue interpolation wraps around red", () => {
+test("OKLab interpolation across red is symmetric", () => {
   const from = hexToHsl("#FF00AA");
   const to = hexToHsl("#FF3300");
   const halfway = interpolateColor(from, to, .5);
-  assert.ok(halfway.h < 15 || halfway.h > 345);
+  assert.ok(Math.abs(halfway.h - 340.80) < .01);
+  assert.ok(Math.abs(halfway.h - interpolateColor(to, from, .5).h) < 1e-8);
 });
 
 test("light and dark themes recolor both syntax and background without changing JSON", () => {

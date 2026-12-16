@@ -526,9 +526,9 @@ function applyTheme() {
   };
   setButtonLabel(themeToggle, t(labels[themeMode]));
   const paths = {
-    dark: '<path d="M15.5 9.5a6.5 6.5 0 0 1-7-7 6.5 6.5 0 1 0 7 7Z"/>',
+    dark: '<path stroke-linejoin="round" d="M9.5 1.75a7.25 7.25 0 1 0 5.5 11.5 6.4 6.4 0 0 1-5.5-11.5Z"/>',
     light: '<circle cx="9" cy="9" r="3.5"/><path d="M9 1v2m0 12v2M1 9h2m12 0h2M3.5 3.5 5 5m8 8 1.5 1.5M3.5 14.5 5 13m8-8 1.5-1.5"/>',
-    system: '<path stroke-linecap="round" stroke-linejoin="round" d="M7.5 5a4 4 0 0 0 0 8V5ZM7.5 1v1.5M7.5 15.5V17M.75 9H2M2.5 3.5l1 1m-1 10 1-1M13.5 3.5a6 6 0 0 0 3 10A5.4 5.4 0 1 1 13.5 3.5Z"/>',
+    system: '<path stroke-linecap="round" d="M13 4.5h2A1.5 1.5 0 0 1 16.5 6v7a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 13v-1M10 14.5v2.25m-3 0h6"/><circle cx="6.5" cy="6.5" r="2.4" stroke-width="1.4"/><path stroke-width="1.4" stroke-linecap="round" d="M6.5 1v1.25m0 8.5V12M1 6.5h1.25m8.5 0H12M2.7 2.7l.8.8m6 6 .8.8M2.7 10.3l.8-.8m6-6 .8-.8"/>',
   };
   $("theme-icon").innerHTML = paths[themeMode];
   $("about-link").href = localizedUrl(new URL("./about.html", siteUrl)).href;

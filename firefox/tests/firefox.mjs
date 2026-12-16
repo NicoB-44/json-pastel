@@ -161,7 +161,9 @@ async function checkUI() {
   await click('#source-toggle');
   assert.equal(await query("document.documentElement.dataset.theme"),'light');
   await click('#export-toggle');
-  assert.ok(await displayed('#export-menu [data-export=png]'));
+  for (const kind of ['png','html','json','copy']) {
+    assert.ok(await displayed('#export-menu [data-export='+kind+'] > svg[aria-hidden=true]'),kind);
+  }
   await escape();
   await escape();
   assert.ok(!await displayed('#export-menu'));
@@ -169,7 +171,7 @@ async function checkUI() {
   console.log('OK repli, recherche, modes, profondeur, panneau, thème, menu export et Échap');
   for (const kind of ['json','html','png']) {
     await click('#export-toggle');
-    await click('#export-menu [data-export='+kind+']');
+    await click('#export-menu [data-export='+kind+'] > svg');
     const file = join(ff.profile,'json-pastel.'+kind);
     const data = await until(async () => {
       const bytes = await readFile(file).catch(() => null);

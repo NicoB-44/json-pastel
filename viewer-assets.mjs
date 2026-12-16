@@ -16,6 +16,7 @@ export const viewerAssets = [
   "viewer/graphic.mjs",
   "viewer/language.mjs",
   "viewer/mode-icons.css",
+  "viewer/oklab.mjs",
   "viewer/png-export.mjs",
   "viewer/scrollbars.mjs",
   "viewer/styles.css",
