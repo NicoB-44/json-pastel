@@ -546,7 +546,7 @@ export function exportFooter(model, theme) {
   const levels = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   return {
     tiles: theme === "dark"
-      ? ["#f7c8d8", "#cfe6ff", "#d7f7f0", "#fff1c9"]
+      ? ["#ff8fb5", "#83c1ff", "#6fe3cb", "#ffda77"]
       : ["#e68ba9", "#8abcea", "#78cdbd", "#efc264"],
     url: "https://jsonpastel.net/",
     summary: `${lines} · ${levels}`,
