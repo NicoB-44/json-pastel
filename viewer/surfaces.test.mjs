@@ -117,7 +117,7 @@ test("gradient endpoints use the next alternating swatch or the end of the inter
     const siblings = model.lines.slice(1, -1);
     siblings.forEach((line, i) => {
       const endpoint = mode === "alternating" ? colors[(i + 1) % colors.length] : paletteAt((i + 1) / 3, colors);
-      assert.equal(line.gradientEnd, backgroundColor(endpoint, intensityAt(0, 1, config), "light"));
+      assert.equal(line.gradientEnd, backgroundColor(endpoint, intensityAt(0, 1, config), "light", config.transparencyStart / 100));
     });
   }
   const mono = makeModel({ palette: ["#123456"] });
@@ -160,7 +160,7 @@ test("shadows, gradients and rounding work independently and disappear on neutra
 });
 
 test("Encoding restores independent effects without altering published JP8 settings", () => {
-  const legacy = { ...freshConfig(), levelShadows: false, radialGradients: false,
+  const legacy = { ...decodeConfig("A"), levelShadows: false, radialGradients: false,
     shadowIntensity: 100, gradientIntensity: 100, shadowBlur: 6 };
   assert.deepEqual(decodeConfig("JP8.gAAA.8a7531c3"), { ...legacy, autoMinimize: true });
   for (const levelShadows of [false, true]) for (const radialGradients of [false, true]) {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { freshConfig, encodeConfig } from "./config.mjs";
+import { freshConfig, encodeConfig, decodeConfig } from "./config.mjs";
 import { createConfigStorage, resolveConfigLink, configurationUrl } from "./config-storage.mjs";
 
 function memoryStorage() {
@@ -70,7 +70,7 @@ test("links keep language, full screen and view independent of the preference co
   for (const [graphic, colored, view] of [[true, true, ""], [false, true, "&view=c"], [false, false, "&view=r"]]) {
     const code = encodeConfig({ ...freshConfig(), hierarchicalColors: colored });
     const href = configurationUrl(new URL(base + "?lang=fr"), code, graphic, colored, true);
-    assert.equal(href, base + "?lang=fr&fs=1" + view + "#cfg=A");
+    assert.equal(href, base + "?lang=fr&fs=1" + view + "#cfg=" + code);
     const result = resolveConfigLink(new URL(href), null);
     assert.equal(result.invalid, false);
     assert.equal(result.graphic, graphic);
@@ -86,7 +86,7 @@ test("shared and malformed links bypass storage, local preferences survive both"
   const local = { ...freshConfig(), fontSize: 18, themeMode: "light" };
   preferences.write(local, false);
   const open = suffix => resolveConfigLink(new URL("https://example.test/" + suffix), preferences);
-  assert.deepEqual(open("#cfg=A").config, freshConfig());
+  assert.deepEqual(open("#cfg=A").config, decodeConfig("A"));
   for (const code of ["", "AA", "JP11.gAB", "ZZZ"]) {
     const result = open("?fs=1&view=r#cfg=" + code);
     assert.ok(result.invalid && result.fullscreen && !result.graphic);
@@ -105,5 +105,5 @@ test("legacy links use the old text flag only with an explicit text view", () =>
   assert.ok(raw.fullscreen && !raw.invalid && !raw.graphic && !raw.config.hierarchicalColors);
   assert.equal(open("JP11.gABf2WheA&view=text").config.hierarchicalColors, true);
   assert.ok(open("JP11.gQAv7LQvA.ba6ac79d").graphic);
-  assert.deepEqual(open("JP11.gABf2WheQACAAgAAg.17b4bfc6").config, freshConfig());
+  assert.deepEqual(open("JP11.gABf2WheQACAAgAAg.17b4bfc6").config, decodeConfig("A"));
 });

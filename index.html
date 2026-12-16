@@ -94,7 +94,7 @@
             <p>Format and explore JSON in your browser. Each branch has its own color.</p>
           </div>
           <button id="palette-card" class="palette-card" type="button" aria-controls="settings-view" aria-label="Open palette settings" title="Open palette settings">
-            <span id="hero-palette" class="palette-swatches" aria-hidden="true"></span>
+            <canvas id="hero-palette" class="palette-swatches" width="1100" height="496" aria-hidden="true"></canvas>
             <span id="palette-caption" class="palette-caption">Endless shades.</span>
           </button>
         </section>
@@ -230,7 +230,7 @@
                       <div class="dual-range-lane">
                         <div class="dual-range-track"><div class="dual-range-fill"></div></div>
                         <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Saturation — Start" aria-valuemin="0" aria-valuemax="250" aria-valuenow="100" aria-valuetext="100% — Start"></div>
-                        <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Saturation — End" aria-valuemin="0" aria-valuemax="250" aria-valuenow="50" aria-valuetext="50% — End"></div>
+                        <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Saturation — End" aria-valuemin="0" aria-valuemax="250" aria-valuenow="165" aria-valuetext="165% — End"></div>
                       </div>
                     </div>
                     <label class="depth-toggle"><input id="brightness-enabled" data-depth-toggle="brightness" type="checkbox" checked aria-label="Enable brightness by depth">Brightness</label>
@@ -239,7 +239,7 @@
                     <div class="dual-range" data-intensity-range="brightness">
                       <div class="dual-range-lane">
                         <div class="dual-range-track"><div class="dual-range-fill"></div></div>
-                        <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Brightness — Start" aria-valuemin="50" aria-valuemax="250" aria-valuenow="100" aria-valuetext="100% — Start"></div>
+                        <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Brightness — Start" aria-valuemin="50" aria-valuemax="250" aria-valuenow="120" aria-valuetext="120% — Start"></div>
                         <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Brightness — End" aria-valuemin="50" aria-valuemax="250" aria-valuenow="200" aria-valuetext="200% — End"></div>
                       </div>
                     </div>
@@ -249,8 +249,8 @@
                     <div class="dual-range" data-intensity-range="transparency">
                       <div class="dual-range-lane">
                         <div class="dual-range-track"><div class="dual-range-fill"></div></div>
-                        <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Transparency — Start" aria-describedby="transparency-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
-                        <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Transparency — End" aria-describedby="transparency-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+                        <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Transparency — Start" aria-describedby="transparency-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55"></div>
+                        <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Transparency — End" aria-describedby="transparency-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"></div>
                       </div>
                     </div>
                   </div>
@@ -262,25 +262,25 @@
                     <button type="button" class="help-trigger" aria-label="Shadows and gradients help" aria-describedby="effects-tip"></button>
                     <div id="effects-tip" class="help-tip" role="tooltip" hidden>
                       <p>0% hides the effect. 100% applies its full intensity.</p>
-                      <p>Shadow blur controls softness: 1 px is sharp, 24 px is diffuse. The default is 16 px.</p>
+                      <p>Shadow blur controls softness: 1 px is sharp, 24 px is diffuse. The default is 14 px.</p>
                       <p>Uncheck an effect to turn it off and disable its controls. Its intensity is kept for the next time.</p>
                       <p>Shadows follow continuous levels. Gradients blend toward the next color at the bottom right of each element.</p>
                     </div>
                   </div>
                   <div class="effect-setting">
                     <label class="checkbox-field"><input id="level-shadows" type="checkbox" checked>Outer shadows by level</label>
-                    <label class="number-field"><input id="shadowIntensity" data-config-number="shadowIntensity" type="number" min="0" max="100" step="1" value="50" aria-label="Shadow intensity percentage"><span>%</span></label>
-                    <input class="effect-range" type="range" min="0" max="100" step="1" value="50" data-effect-range="shadowIntensity" aria-label="Shadow intensity">
+                    <label class="number-field"><input id="shadowIntensity" data-config-number="shadowIntensity" type="number" min="0" max="100" step="1" value="55" aria-label="Shadow intensity percentage"><span>%</span></label>
+                    <input class="effect-range" type="range" min="0" max="100" step="1" value="55" data-effect-range="shadowIntensity" aria-label="Shadow intensity">
                   </div>
                   <div class="effect-setting shadow-blur-setting">
                     <label for="shadowBlur">Shadow blur</label>
-                    <label class="number-field"><input id="shadowBlur" data-config-number="shadowBlur" type="number" min="1" max="24" step="1" value="16" aria-label="Shadow blur in pixels"><span>px</span></label>
-                    <input class="effect-range" type="range" min="1" max="24" step="1" value="16" data-effect-range="shadowBlur" aria-label="Shadow blur">
+                    <label class="number-field"><input id="shadowBlur" data-config-number="shadowBlur" type="number" min="1" max="24" step="1" value="14" aria-label="Shadow blur in pixels"><span>px</span></label>
+                    <input class="effect-range" type="range" min="1" max="24" step="1" value="14" data-effect-range="shadowBlur" aria-label="Shadow blur">
                   </div>
                   <div class="effect-setting">
                     <label class="checkbox-field"><input id="radial-gradients" type="checkbox" checked>Radial color gradients</label>
-                    <label class="number-field"><input id="gradientIntensity" data-config-number="gradientIntensity" type="number" min="0" max="100" step="1" value="80" aria-label="Gradient intensity percentage"><span>%</span></label>
-                    <input class="effect-range" type="range" min="0" max="100" step="1" value="80" data-effect-range="gradientIntensity" aria-label="Gradient intensity">
+                    <label class="number-field"><input id="gradientIntensity" data-config-number="gradientIntensity" type="number" min="0" max="100" step="1" value="70" aria-label="Gradient intensity percentage"><span>%</span></label>
+                    <input class="effect-range" type="range" min="0" max="100" step="1" value="70" data-effect-range="gradientIntensity" aria-label="Gradient intensity">
                   </div>
                   <p id="effects-error" class="field-error" role="alert" hidden></p>
                 </div>

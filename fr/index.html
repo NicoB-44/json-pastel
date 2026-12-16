@@ -95,7 +95,7 @@
             <p>Formatez et explorez votre JSON. Chaque branche a sa couleur.</p>
           </div>
           <button id="palette-card" class="palette-card" type="button" aria-controls="settings-view" aria-label="Ouvrir les paramètres du nuancier" title="Ouvrir les paramètres du nuancier">
-            <span id="hero-palette" class="palette-swatches" aria-hidden="true"></span>
+            <canvas id="hero-palette" class="palette-swatches" width="1100" height="496" aria-hidden="true"></canvas>
             <span id="palette-caption" class="palette-caption">Une infinité de nuances.</span>
           </button>
         </section>
@@ -231,7 +231,7 @@
                       <div class="dual-range-lane">
                         <div class="dual-range-track"><div class="dual-range-fill"></div></div>
                         <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Saturation — Départ" aria-valuemin="0" aria-valuemax="250" aria-valuenow="100" aria-valuetext="100 % — Départ"></div>
-                        <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Saturation — Fin" aria-valuemin="0" aria-valuemax="250" aria-valuenow="50" aria-valuetext="50 % — Fin"></div>
+                        <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Saturation — Fin" aria-valuemin="0" aria-valuemax="250" aria-valuenow="165" aria-valuetext="165 % — Fin"></div>
                       </div>
                     </div>
                     <label class="depth-toggle"><input id="brightness-enabled" data-depth-toggle="brightness" type="checkbox" checked aria-label="Activer la luminosité selon la profondeur">Luminosité</label>
@@ -240,7 +240,7 @@
                     <div class="dual-range" data-intensity-range="brightness">
                       <div class="dual-range-lane">
                         <div class="dual-range-track"><div class="dual-range-fill"></div></div>
-                        <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Luminosité — Départ" aria-valuemin="50" aria-valuemax="250" aria-valuenow="100" aria-valuetext="100 % — Départ"></div>
+                        <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Luminosité — Départ" aria-valuemin="50" aria-valuemax="250" aria-valuenow="120" aria-valuetext="120 % — Départ"></div>
                         <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Luminosité — Fin" aria-valuemin="50" aria-valuemax="250" aria-valuenow="200" aria-valuetext="200 % — Fin"></div>
                       </div>
                     </div>
@@ -250,8 +250,8 @@
                     <div class="dual-range" data-intensity-range="transparency">
                       <div class="dual-range-lane">
                         <div class="dual-range-track"><div class="dual-range-fill"></div></div>
-                        <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Transparence — Départ" aria-describedby="transparency-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
-                        <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Transparence — Fin" aria-describedby="transparency-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></div>
+                        <div class="dual-range-thumb start" role="slider" tabindex="0" data-intensity-endpoint="start" aria-label="Transparence — Départ" aria-describedby="transparency-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55"></div>
+                        <div class="dual-range-thumb end" role="slider" tabindex="0" data-intensity-endpoint="end" aria-label="Transparence — Fin" aria-describedby="transparency-help" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"></div>
                       </div>
                     </div>
                   </div>
@@ -263,25 +263,25 @@
                     <button type="button" class="help-trigger" aria-label="Aide sur les ombres et dégradés" aria-describedby="effects-tip"></button>
                     <div id="effects-tip" class="help-tip" role="tooltip" hidden>
                       <p>À 0 %, l’effet est invisible. À 100 %, son intensité est maximale.</p>
-                      <p>Le flou règle la diffusion des ombres : 1 px pour un bord net, 24 px pour une ombre diffuse. La valeur par défaut est 16 px.</p>
+                      <p>Le flou règle la diffusion des ombres : 1 px pour un bord net, 24 px pour une ombre diffuse. La valeur par défaut est 14 px.</p>
                       <p>Décochez un effet pour le désactiver et griser ses réglages. Son intensité est conservée pour la prochaine activation.</p>
                       <p>Les ombres suivent les niveaux continus. Les dégradés tendent vers la couleur suivante en bas à droite de chaque élément.</p>
                     </div>
                   </div>
                   <div class="effect-setting">
                     <label class="checkbox-field"><input id="level-shadows" type="checkbox" checked>Ombres extérieures par niveau</label>
-                    <label class="number-field"><input id="shadowIntensity" data-config-number="shadowIntensity" type="number" min="0" max="100" step="1" value="50" aria-label="Intensité de l’ombre en pourcentage"><span>%</span></label>
-                    <input class="effect-range" type="range" min="0" max="100" step="1" value="50" data-effect-range="shadowIntensity" aria-label="Intensité de l’ombre">
+                    <label class="number-field"><input id="shadowIntensity" data-config-number="shadowIntensity" type="number" min="0" max="100" step="1" value="55" aria-label="Intensité de l’ombre en pourcentage"><span>%</span></label>
+                    <input class="effect-range" type="range" min="0" max="100" step="1" value="55" data-effect-range="shadowIntensity" aria-label="Intensité de l’ombre">
                   </div>
                   <div class="effect-setting shadow-blur-setting">
                     <label for="shadowBlur">Flou des ombres</label>
-                    <label class="number-field"><input id="shadowBlur" data-config-number="shadowBlur" type="number" min="1" max="24" step="1" value="16" aria-label="Flou des ombres en pixels"><span>px</span></label>
-                    <input class="effect-range" type="range" min="1" max="24" step="1" value="16" data-effect-range="shadowBlur" aria-label="Flou des ombres">
+                    <label class="number-field"><input id="shadowBlur" data-config-number="shadowBlur" type="number" min="1" max="24" step="1" value="14" aria-label="Flou des ombres en pixels"><span>px</span></label>
+                    <input class="effect-range" type="range" min="1" max="24" step="1" value="14" data-effect-range="shadowBlur" aria-label="Flou des ombres">
                   </div>
                   <div class="effect-setting">
                     <label class="checkbox-field"><input id="radial-gradients" type="checkbox" checked>Dégradés radiaux de couleur</label>
-                    <label class="number-field"><input id="gradientIntensity" data-config-number="gradientIntensity" type="number" min="0" max="100" step="1" value="80" aria-label="Intensité du dégradé en pourcentage"><span>%</span></label>
-                    <input class="effect-range" type="range" min="0" max="100" step="1" value="80" data-effect-range="gradientIntensity" aria-label="Intensité du dégradé">
+                    <label class="number-field"><input id="gradientIntensity" data-config-number="gradientIntensity" type="number" min="0" max="100" step="1" value="70" aria-label="Intensité du dégradé en pourcentage"><span>%</span></label>
+                    <input class="effect-range" type="range" min="0" max="100" step="1" value="70" data-effect-range="gradientIntensity" aria-label="Intensité du dégradé">
                   </div>
                   <p id="effects-error" class="field-error" role="alert" hidden></p>
                 </div>

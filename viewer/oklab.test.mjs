@@ -4,7 +4,7 @@ import { freshConfig } from "./config.mjs";
 import { parseJson, formatTree, exportSnapshot } from "./engine.mjs";
 
 const palette = ["#AD0D0D", "#15FF00"];
-const config = { ...freshConfig(), palette, transparencyStart: 50 };
+const config = { ...freshConfig(), palette, brightnessStart: 100, transparencyStart: 50 };
 const row = (model, path) => model.lines.find(line => line.path === path);
 
 test("the viewer blends swatches in OKLab before applying opacity", () => {
@@ -18,7 +18,7 @@ test("the viewer blends swatches in OKLab before applying opacity", () => {
 
 test("OKLab preserves palette stops, grays and repeated colors", () => {
   const render = palette => formatTree(parseJson("[0,1,2,3]"), "light", {
-    config: { ...freshConfig(), palette },
+    config: { ...freshConfig(), palette, brightnessStart: 100, transparencyStart: 100 },
   });
   const colors = render(["#FFFF00", "#0000FF", "#FFFFFF"]);
   assert.equal(row(colors, "0.1").background, "hsl(198.13 44.92% 60.15%)");

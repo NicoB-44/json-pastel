@@ -31,8 +31,17 @@ const JP7_DEFAULTS = {
   },
 };
 
-export const DEFAULT_CONFIG = { ...structuredClone(JP7_DEFAULTS), autoMinimize: false, levelShadows: true, radialGradients: true, shadowIntensity: 50, gradientIntensity: 80, shadowBlur: 16,
-  saturationEnabled: true, brightnessEnabled: true, transparencyEnabled: true };
+export const DEFAULT_CONFIG = {
+  ...structuredClone(JP7_DEFAULTS),
+  palette: ["#8695F5", "#60D6B0"],
+  saturationEnd: 165, brightnessStart: 120, brightnessEnd: 200,
+  transparencyStart: 55, transparencyEnd: 80,
+  saturationEnabled: true, brightnessEnabled: true, transparencyEnabled: true,
+  levelShadows: true, radialGradients: true,
+  shadowIntensity: 55, gradientIntensity: 70, shadowBlur: 14,
+  fontSize: 11, lineHeight: 20, cornerRadius: 6,
+  themeMode: "system", autoMinimize: false,
+};
 export const freshConfig = () => structuredClone(DEFAULT_CONFIG);
 
 export function normalizeHex(value) {
@@ -108,10 +117,10 @@ export function validateConfig(value) {
     levelShadows: false,
     radialGradients: false,
     hierarchicalColors: true,
-    paletteMode: DEFAULT_CONFIG.paletteMode,
-    neutralSingleLevels: DEFAULT_CONFIG.neutralSingleLevels,
-    transparencyStart: DEFAULT_CONFIG.transparencyStart,
-    transparencyEnd: DEFAULT_CONFIG.transparencyEnd,
+    paletteMode: JP7_DEFAULTS.paletteMode,
+    neutralSingleLevels: JP7_DEFAULTS.neutralSingleLevels,
+    transparencyStart: JP7_DEFAULTS.transparencyStart,
+    transparencyEnd: JP7_DEFAULTS.transparencyEnd,
     ...value,
   };
   const keys = Object.keys(DEFAULT_CONFIG);

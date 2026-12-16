@@ -7,6 +7,7 @@ import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, preview
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig } from "./config.mjs";
 import { configurationUrl } from "./config-storage.mjs";
 import { applyInterfacePalette } from "./accent.mjs";
+import { paintPalette } from "./brush.mjs";
 import { buildSurfaces, surfaceMarkup, surfaceLayerStyle, withSearchContrast } from "./surfaces.mjs";
 import { bindFoldActions, createFoldMotion, linkFoldSpace } from "./fold-motion.mjs";
 import { blockCount, createGraphicLabels, graphicShadow, paintGraphicBlock, renderGraphic } from "./graphic.mjs";
@@ -566,15 +567,13 @@ function fieldError(id, message = "") {
 function updatePalettePreview() {
   applyInterfacePalette(document.documentElement.style, config.palette);
   onPaletteChange?.([...config.palette]);
+  paintPalette($("hero-palette"), config.palette);
   // Keep the picker anchor mounted while its color changes.
-  for (const id of ["hero-palette", "palette-preview"]) {
-    const swatches = $(id).children;
-    config.palette.forEach((color, index) => {
-      const swatch = swatches[index];
-      swatch.style.backgroundColor = color;
-      swatch.title = color;
-    });
-  }
+  const swatches = $("palette-preview").children;
+  config.palette.forEach((color, index) => {
+    swatches[index].style.backgroundColor = color;
+    swatches[index].title = color;
+  });
   $("palette-card").setAttribute("aria-description", t("Palette: {colors}", { colors: config.palette.join(", ") }));
   $("palette-caption").textContent = t(config.palette.length === 1 ? "{n} color. Endless shades." : "{n} colors. Endless shades.", { n: config.palette.length });
   $("palette-hex").value = config.palette.join(", ");
@@ -598,7 +597,6 @@ function renderPaletteEditor() {
   colorPicker.close();
   clearPaletteDrag();
   paletteTouch = null;
-  $("hero-palette").replaceChildren(...config.palette.map(() => document.createElement("i")));
   $("palette-preview").replaceChildren(...config.palette.map((_, index) => paletteButton(index)));
   const items = config.palette.map((color, index) => {
     const item = document.createElement("div");

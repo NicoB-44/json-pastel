@@ -51,7 +51,7 @@ test("bounds depth, source size and rendered line count", () => {
 test("palette interpolates anchors and blends yellow and blue in OKLab", () => {
   PALETTE.forEach((hex, index) => {
     const expected = hexToHsl(hex);
-    const actual = paletteAt(index / 4);
+    const actual = paletteAt(index / (PALETTE.length - 1));
     assert.ok(Math.abs(expected.h - actual.h) < 1e-8);
     assert.ok(Math.abs(expected.s - actual.s) < 1e-8);
     assert.ok(Math.abs(expected.l - actual.l) < 1e-8);
@@ -100,7 +100,7 @@ test("the final container is colored even when it is alone, empty or folded", ()
       const { lines } = formatTree(nested, "dark", { maxLevel });
       assert.equal(lines[0].background, "#14171b");
       assert.equal(lines[1].background, "#14171b");
-      assert.equal(lines[2].background, backgroundColor(paletteAt(0), intensityAt(0, 1), "dark"));
+      assert.equal(lines[2].background, backgroundColor(paletteAt(0), intensityAt(0, 1), "dark", .55));
       assert.equal(lines.at(-3).background, lines[2].background);
       assert.ok(lines[2].indents.every(indent => indent.background === "#14171b"));
     }
@@ -122,7 +122,7 @@ test("the example keeps root braces and indentation neutral with folded or expan
       const properties = lines.filter(line => line.indents.length === 1 && line.kind !== "close");
       assert.equal(properties.length, tree.children.length);
       assert.ok(properties.every(line => line.background !== surface && line.underlay === surface));
-      assert.equal(properties[0].background, backgroundColor(paletteAt(0), intensityAt(0, tree.height), theme));
+      assert.equal(properties[0].background, backgroundColor(paletteAt(0), intensityAt(0, tree.height), theme, .55));
       assert.notEqual(properties[1].background, properties[0].background);
     }
   }
@@ -157,7 +157,7 @@ test("three single-item levels stay neutral through the parent of the first sibl
 test("alternating colors wrap by sibling position and restart in every object and array", () => {
   const tree = parseJson('[0,{"x":1,"x":2,"y":3,"z":4},[5,6,7,8],9,10]');
   for (const palette of [["#FFE0DD"], ["#EEFF00", "#2B00FF", "#AAFFCE"]]) {
-    const config = { ...DEFAULT_CONFIG, palette, paletteMode: "alternating" };
+    const config = { ...DEFAULT_CONFIG, palette, paletteMode: "alternating", transparencyEnabled: false };
     const { lines } = formatTree(tree, "dark", { config });
     for (const line of lines) {
       if (line.path === "0") {
@@ -182,10 +182,10 @@ test("zero transparency matches neutral backgrounds without removing hierarchy s
       assert.deepEqual(transparent.lines.map(({ shadowed, ...line }) => line), off.lines.map(({ shadowed, ...line }) => line));
       assert.ok(transparent.lines.some(line => line.shadowed));
       assert.ok(off.lines.every(line => !line.shadowed));
-      assert.deepEqual(render({ transparencyStart: 100, transparencyEnd: 100 }), render({}));
       const ramp = render({ transparencyStart: 0, transparencyEnd: 100 });
       const reverse = render({ transparencyStart: 100, transparencyEnd: 0 });
-      const full = render({});
+      const full = render({ transparencyStart: 100, transparencyEnd: 100 });
+      assert.deepEqual(render({ transparencyEnabled: false }).lines, full.lines);
       const midpoint = render({ transparencyStart: 50, transparencyEnd: 50 });
       for (const [i, line] of ramp.lines.entries()) {
         const depth = line.indents.length;
@@ -212,10 +212,10 @@ test("intermediate transparency blends against the neutral surface, independent 
 });
 
 test("intensity interpolates saturation and brightness", () => {
-  assert.deepEqual(intensityAt(0, 4), { saturation: 1, brightness: 1 });
-  assert.deepEqual(intensityAt(2, 4), { saturation: .75, brightness: 1.5 });
-  assert.deepEqual(intensityAt(4, 4), { saturation: .5, brightness: 2 });
-  assert.deepEqual(intensityAt(0, 0), { saturation: 1, brightness: 1 });
+  assert.deepEqual(intensityAt(0, 4), { saturation: 1, brightness: 1.2 });
+  assert.deepEqual(intensityAt(2, 4), { saturation: 1.325, brightness: 1.6 });
+  assert.deepEqual(intensityAt(4, 4), { saturation: 1.65, brightness: 2 });
+  assert.deepEqual(intensityAt(0, 0), { saturation: 1, brightness: 1.2 });
 });
 
 test("indentation keeps each ancestor background and closing braces match their opening", () => {
@@ -241,8 +241,8 @@ test("global depth uses the full JSON depth for every branch by default", () => 
   const x = model.lines.find((line) => line.text.includes('"x"'));
   const parentColor = paletteAt(.5);
   const childColor = paletteAt(.5);
-  assert.equal(shallow.background, backgroundColor(parentColor, intensityAt(0, maxDepth), "dark"));
-  assert.equal(x.background, backgroundColor(childColor, intensityAt(1, maxDepth), "dark"));
+  assert.equal(shallow.background, backgroundColor(parentColor, intensityAt(0, maxDepth), "dark", .55));
+  assert.equal(x.background, backgroundColor(childColor, intensityAt(1, maxDepth), "dark", .55 + .25 / (maxDepth - 1)));
 });
 
 test("legacy dynamic depth setting still uses the global scale", () => {
@@ -255,7 +255,7 @@ test("legacy dynamic depth setting still uses the global scale", () => {
 test("children divide their parent's palette interval and use each interval start", () => {
   const children = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`child${index}`, index]));
   const source = JSON.stringify({ rose: 0, lilas: 0, blue: children, green: {}, yellow: 0 });
-  const model = formatTree(parseJson(source));
+  const model = formatTree(parseJson(source), "dark", { config: { ...DEFAULT_CONFIG, transparencyEnabled: false } });
   const hue = (line) => Number(line.background.match(/hsl\(([\d.]+)/)[1]);
   const lines = model.lines.filter((line) => line.text.includes('"child'));
   lines.forEach((line, index) => {
@@ -266,7 +266,7 @@ test("children divide their parent's palette interval and use each interval star
 });
 
 test("grandchildren subdivide their parent's palette interval without restarting the palette", () => {
-  const model = formatTree(parseJson('{"rose":0,"lilas":0,"blue":{"first":{"nested0":0,"nested1":1},"second":{"other":2}},"green":0,"yellow":0}'));
+  const model = formatTree(parseJson('{"rose":0,"lilas":0,"blue":{"first":{"nested0":0,"nested1":1},"second":{"other":2}},"green":0,"yellow":0}'), "dark", { config: { ...DEFAULT_CONFIG, transparencyEnabled: false } });
   const hue = (label) => Number(model.lines.find((line) => line.text.includes(`"${label}"`)).background.match(/hsl\(([\d.]+)/)[1]);
   assert.ok(Math.abs(hue("first") - paletteAt(.4).h) < .02);
   assert.ok(Math.abs(hue("second") - paletteAt(.5).h) < .02);
@@ -276,7 +276,7 @@ test("grandchildren subdivide their parent's palette interval without restarting
 });
 
 test("a single child inherits its parent's palette interval", () => {
-  const model = formatTree(parseJson('{"only":{"a":1,"b":{"c":2}}}'));
+  const model = formatTree(parseJson('{"only":{"a":1,"b":{"c":2}}}'), "dark", { config: { ...DEFAULT_CONFIG, transparencyEnabled: false } });
   const hue = (label) => Number(model.lines.find((line) => line.text.includes(`"${label}"`)).background.match(/hsl\(([\d.]+)/)[1]);
   assert.equal(model.lines.find(line => line.text.includes('"only"')).background, "#14171b");
   assert.ok(Math.abs(hue("a") - paletteAt(0).h) < .02);
@@ -287,7 +287,7 @@ test("a single child inherits its parent's palette interval", () => {
 test("the last branch and descendants use the final palette interval without wrapping", () => {
   for (const theme of ["dark", "light"]) {
     const root = parseJson('{"first":{"head":1},"last":{"a":1,"b":{"c":2}}}');
-    const model = formatTree(root, theme);
+    const model = formatTree(root, theme, { config: { ...DEFAULT_CONFIG, transparencyEnabled: false } });
     const hue = (label) => Number(model.lines.find((line) => line.text.includes(`"${label}"`)).background.match(/hsl\(([\d.]+)/)[1]);
     assert.ok(Math.abs(hue("first") - paletteAt(0).h) < .01);
     assert.ok(Math.abs(hue("last") - paletteAt(.5).h) < .01);
@@ -380,7 +380,7 @@ test("folding the last deep block rescales its background and preserves the firs
   const before = full.lines.find((line) => line.container?.path === "0.0.0");
   const after = folded.lines.find((line) => line.container?.path === "0.0.0");
   assert.notEqual(after.background, before.background);
-  assert.equal(after.background, backgroundColor(paletteAt(0), intensityAt(1, 2), "dark"));
+  assert.equal(after.background, backgroundColor(paletteAt(0), intensityAt(1, 2), "dark", .8));
   assert.deepEqual(after.indents, before.indents);
   assert.equal(after.container.depth, before.container.depth);
 });
