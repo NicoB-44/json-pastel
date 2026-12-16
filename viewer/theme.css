@@ -1,0 +1,54 @@
+:root {
+  color-scheme: dark;
+  --page: light-dark(#f8f8fa, #111316);
+  /* Keep the swatch's hue, but limit the tint even for vivid palettes. */
+  --tint-lightness: 22.4%;
+  --title-lightness: 79%;
+  --tint-chroma: .020;
+  --panel: light-dark(#ffffff, #191c20);
+  --source: light-dark(#fcfcfe, #15171b);
+  --text: light-dark(#242731, #f1f0f4);
+  --muted: light-dark(#697080, #93969f);
+  --faint: light-dark(#858c98, #646974);
+  --border: light-dark(#e5e7ee, #2a2d34);
+  --hover: light-dark(#eff1f6, #24282f);
+  --pressed: color-mix(in srgb, var(--hover), var(--text) 6%);
+  --accent: #f7c8d8;
+  --accent-text: #232026;
+  --accent-ink-light: #8a616f;
+  --accent-ui-light: #a67b8a;
+  --accent-ink-dark: #c19ca9;
+  --accent-ink: light-dark(var(--accent-ink-light), var(--accent-ink-dark));
+  --accent-ui: light-dark(var(--accent-ui-light), var(--accent-ink));
+  --accent-hover: color-mix(in srgb, var(--accent), var(--accent-text) 7%);
+  --accent-pressed: color-mix(in srgb, var(--accent), var(--accent-text) 12%);
+  --focus-ring: var(--accent-ui);
+  --green: light-dark(#287554, #a7dfc5);
+  --error: light-dark(#ae2944, #ffb2ba);
+  --shadow: 0 20px 60px #00000024;
+  --scroll-shadow: light-dark(#29354a24, #00000066);
+  --control-size: 38px;
+  --compact-size: 32px;
+  --selection-inset: 3px;
+  --touch-size: 44px;
+  --control-radius: 9px;
+  --compact-radius: 6px;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-synthesis: none;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --tint-lightness: 95.25%;
+  --title-lightness: 55%;
+  --tint-chroma: .0155;
+  --shadow: 0 20px 60px #29354a08;
+}
+:root[data-theme="system"] { color-scheme: light dark; }
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    --tint-lightness: 95.25%;
+    --title-lightness: 55%;
+    --tint-chroma: .0155;
+    --shadow: 0 20px 60px #29354a08;
+  }
+}

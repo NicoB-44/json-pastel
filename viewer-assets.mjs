@@ -19,5 +19,6 @@ export const viewerAssets = [
   "viewer/png-export.mjs",
   "viewer/scrollbars.mjs",
   "viewer/styles.css",
+  "viewer/theme.css",
   "viewer/surfaces.mjs",
 ];

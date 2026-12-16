@@ -11,10 +11,8 @@ const themes = {
   system: { next:'dark', label:'Thème du système. Passer au thème sombre.' }
 };
 const access = {origins: browser.runtime.getManifest().optional_host_permissions};
-$('options').onclick = async () => {
-  await browser.runtime.openOptionsPage();
-  window.close();
-};
+const options = $('options');
+options.disabled = true;
 
 function refresh(on) {
   auto.checked = on;
@@ -36,7 +34,14 @@ async function start() {
     browser.runtime.sendMessage({id,action:'status'}), readDefaults()
   ]);
   const colors = status.view?.colors ?? DEFAULT_CONFIG.palette;
-  applyInterfacePalette(document.body.style, colors);
+  applyInterfacePalette(document.documentElement.style, colors);
+  options.onclick = async () => {
+    // Pass only the opening palette, including when Firefox reuses the options tab.
+    await browser.storage.session.set({optionsPalette:colors});
+    await browser.runtime.openOptionsPage();
+    window.close();
+  };
+  options.disabled = false;
   $('icon').src = await paletteIcon(colors);
   const number = new Intl.NumberFormat('fr-FR');
   $('session').textContent = number.format(status.session);

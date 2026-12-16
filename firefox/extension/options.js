@@ -1,4 +1,20 @@
 import { readDefaults } from './preferences.mjs';
+import { applyInterfacePalette } from './viewer/accent.mjs';
+import { DEFAULT_CONFIG } from './viewer/config.mjs';
+
+// An options tab opened directly uses the default palette. A popup supplies
+// a one-time snapshot without changing preferences or other viewers.
+async function showPalette(colors) {
+  const palette = colors ?? DEFAULT_CONFIG.palette;
+  applyInterfacePalette(document.documentElement.style, palette);
+  if (colors) await browser.storage.session.remove('optionsPalette');
+  const icon = await paletteIcon(palette);
+  document.querySelectorAll('img[data-active-icon]').forEach(img => { img.src = icon; });
+}
+browser.storage.session.onChanged.addListener(({optionsPalette}) => {
+  if (optionsPalette?.newValue) showPalette(optionsPalette.newValue);
+});
+browser.storage.session.get('optionsPalette').then(({optionsPalette}) => showPalette(optionsPalette));
 
 const toggle = document.getElementById('toggle');
 const statusText = document.getElementById('status');
