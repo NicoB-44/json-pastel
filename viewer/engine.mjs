@@ -274,18 +274,42 @@ function orderedChildren(node, keyOrder) {
     .sort((a, b) => direction * keyCollator.compare(a.name, b.name));
 }
 
+// A folded block stays on its parent’s last visible level.
+function displayedDepth(lines) {
+  return lines.reduce((deepest, line) => Math.max(deepest, line.depth), 1);
+}
+
+// Keep both palette stops so filtered views can repaint without changing the full model.
+function paintLevels(lines, visibleDepth, theme, config) {
+  // Root delimiters and first children share the start value in graphic mode.
+  const start = Math.max(1, lines.find(line => line.shadowed)?.depth ?? 1);
+  // Match a fully expanded document of this height, including its original
+  // intensity curve and the transparency endpoint on the final level.
+  const colorHeight = Math.max(1, visibleDepth - start + 1);
+  const opacitySteps = Math.max(1, visibleDepth - start);
+  const neutral = neutralTextBackground(theme);
+  const indentation = " ".repeat(config.indent);
+  const ancestors = [];
+  for (const line of lines) {
+    const offset = Math.max(0, line.depth - start);
+    const intensity = intensityAt(offset, colorHeight, config);
+    const opacity = config.transparencyEnabled === false ? 1
+      : mix(config.transparencyStart, config.transparencyEnd, offset / opacitySteps) / 100;
+    line.colored = line.shadowed && opacity > 0;
+    line.background = line.colored ? backgroundColor(line.base, intensity, theme, opacity) : neutral;
+    line.gradientEnd = line.colored ? backgroundColor(line.nextBase, intensity, theme, opacity) : neutral;
+    line.indents = ancestors.slice(0, line.depth);
+    line.underlay = line.indents.at(-1)?.background ?? surfaceColor(theme);
+    if (line.kind === "open") ancestors[line.depth] = { text: indentation, background: line.background };
+  }
+}
+
 export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapsed = new Map(), config = DEFAULT_CONFIG, graphic = false, keyOrder = "source" } = {}) {
   const lines = [];
-  const neutral = neutralTextBackground(theme);
   const alternating = config.paletteMode === "alternating";
   const colors = config.palette.map(alternating ? hexToHsl : paletteStop);
   const hybrid = config.paletteMode === "hybrid";
   const firstColoredDepth = graphic ? 0 : countNeutralLevels(root);
-  // With colored root delimiters, the first children still start at intensity zero.
-  const intensityStart = Math.max(1, firstColoredDepth);
-  const colorHeight = root.height - intensityStart + 1;
-  // Reach the end value on the deepest level, independent of the current folds.
-  const opacitySteps = Math.max(1, root.height - intensityStart);
   const indentation = " ".repeat(config.indent);
   // Row corner hints are retained for the portable rich-text clipboard fallback.
   // Preview, standalone HTML and PNG derive their contours from buildSurfaces.
@@ -294,64 +318,54 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
     if (roundTop) lines[start].roundTop = true;
     if (roundBottom) lines[lines.length - 1].roundBottom = true;
   };
-  const add = (tokens, context, ancestors, path, kind = "value", container = null) => {
+  const add = (tokens, context, depth, path, kind = "value", container = null) => {
     if (lines.length >= MAX_LINES) throw new Error(t("The preview exceeds the limit of {n} lines.", { n: MAX_LINES.toLocaleString(language) }));
-    const colorDepth = Math.max(0, ancestors.length - intensityStart);
-    const opacity = config.transparencyEnabled === false ? 1 : mix(config.transparencyStart, config.transparencyEnd, colorDepth / opacitySteps) / 100;
-    const shadowed = config.hierarchicalColors !== false && ancestors.length >= firstColoredDepth;
-    const colored = shadowed && opacity > 0;
-    const background = config.hierarchicalColors === false || ancestors.length < firstColoredDepth
-      ? neutral
-      : backgroundColor(context.base, intensityAt(colorDepth, colorHeight, config), theme, opacity);
     lines.push({
       lineNumber: lines.length + 1,
       path,
       kind,
       tokens,
-      background,
-      colored,
-      shadowed,
-      gradientEnd: colored ? backgroundColor(context.nextBase ?? context.base, intensityAt(colorDepth, colorHeight, config), theme, opacity) : background,
-      indents: ancestors.map((ancestor) => ({ text: indentation, background: ancestor.background })),
-      underlay: ancestors.at(-1)?.background ?? surfaceColor(theme),
-      text: indentation.repeat(ancestors.length) + tokens.map((token) => token.text).join(""),
+      depth,
+      base: context.base,
+      nextBase: context.nextBase ?? context.base,
+      shadowed: config.hierarchicalColors !== false && depth >= firstColoredDepth,
+      text: indentation.repeat(depth) + tokens.map((token) => token.text).join(""),
       container,
     });
-    return { background };
   };
   const token = (text, type = "punctuation") => ({ text, type, color: config.syntax[theme][type] });
-  const walk = (node, key, comma, context, ancestors, path, roundTop, roundBottom) => {
+  const walk = (node, key, comma, context, depth, path, roundTop, roundBottom) => {
     const blockStart = lines.length;
     const prefix = key === undefined ? [] : [token(key, "key"), token(": ")];
     const suffix = comma ? [token(",")] : [];
     if (node.type !== "object" && node.type !== "array") {
-      add([...prefix, token(node.text, node.type), ...suffix], context, ancestors, path);
+      add([...prefix, token(node.text, node.type), ...suffix], context, depth, path);
       roundBlock(blockStart, roundTop, roundBottom);
       return;
     }
     const open = node.type === "object" ? "{" : "[";
     const close = node.type === "object" ? "}" : "]";
     if (!node.children.length) {
-      add([...prefix, token(open + close), ...suffix], context, ancestors, path);
+      add([...prefix, token(open + close), ...suffix], context, depth, path);
       roundBlock(blockStart, roundTop, roundBottom);
       return;
     }
     // The graphic root has no label or control. Retain its fold only in text views.
     const folded = !(graphic && path === "0") &&
-      (collapsed.has(path) ? collapsed.get(path) : ancestors.length > maxLevel);
+      (collapsed.has(path) ? collapsed.get(path) : depth > maxLevel);
     const container = {
       path,
-      depth: ancestors.length,
+      depth,
       expanded: !folded,
       count: node.children.length,
       label: key !== undefined ? JSON.parse(key) : path === "0" ? t("root") : arrayIndexLabel(path.split(".").at(-1)),
     };
     if (folded) {
-      add([...prefix, token(`${open} … ${close}`), ...suffix], context, ancestors, path, "collapsed", container);
+      add([...prefix, token(`${open} … ${close}`), ...suffix], context, depth, path, "collapsed", container);
       roundBlock(blockStart, roundTop, roundBottom);
       return;
     }
-    const ancestor = add([...prefix, token(open)], context, ancestors, path, "open", container);
+    add([...prefix, token(open)], context, depth, path, "open", container);
     const intervalSize = alternating ? 0 : (context.end - context.start) / node.children.length;
     orderedChildren(node, keyOrder).forEach((child, index) => {
       let childContext;
@@ -374,21 +388,24 @@ export function formatTree(root, theme = "dark", { maxLevel = Infinity, collapse
         child.key,
         index < node.children.length - 1,
         childContext,
-        [...ancestors, ancestor],
+        depth + 1,
         `${path}.${child.sourceIndex ?? index}`,
         index === 0,
         index === node.children.length - 1,
       );
     });
-    add([token(close), ...suffix], context, ancestors, path, "close");
+    add([token(close), ...suffix], context, depth, path, "close");
     roundBlock(blockStart, roundTop, roundBottom);
   };
-  walk(root, undefined, false, { base: colors[0], nextBase: alternating || hybrid ? colors[1 % colors.length] : paletteAt(1, colors), start: 0, end: 1 }, [], "0", true, true);
+  walk(root, undefined, false, { base: colors[0], nextBase: alternating || hybrid ? colors[1 % colors.length] : paletteAt(1, colors), start: 0, end: 1 }, 0, "0", true, true);
+  const visibleDepth = displayedDepth(lines);
+  paintLevels(lines, visibleDepth, theme, config);
   return {
     lines,
     keyOrder,
     text: lines.map((line) => line.text).join("\n"),
-    depth: root.height,
+    depth: Math.max(1, root.height),
+    visibleDepth,
     fontSize: config.fontSize,
     lineHeight: config.lineHeight,
     roundedLines: config.roundedLines,
@@ -469,11 +486,21 @@ function foldedSearchLine(open, close) {
   };
 }
 
-// A manual toggle can restore the default state. Only visible differences
-// matter, and ancestors shown solely for search context are always open.
-export function hasVisibleFoldOverrides({ lines, foldable }, depth) {
-  return lines.some(({ container }) => container && (!foldable || foldable.has(container.path))
-    && container.expanded !== (container.depth <= depth));
+// A container at zero-based depth d opens at level d + 1. Only offer steps
+// that change visible branches, excluding ancestors kept for search context.
+export function expansionSteps({ lines, foldable }, level, maximum) {
+  let deepestOpen = 0;
+  let firstClosed = Infinity;
+  for (const { container } of lines) {
+    if (!container || (foldable && !foldable.has(container.path))) continue;
+    if (container.expanded) deepestOpen = Math.max(deepestOpen, container.depth);
+    else firstClosed = Math.min(firstClosed, container.depth);
+  }
+  // At a limit a manual override can still be reset by pressing the same button.
+  return {
+    minus: deepestOpen ? Math.min(deepestOpen, Math.max(1, level - 1)) : null,
+    plus: firstClosed < Infinity ? Math.max(firstClosed + 1, Math.min(maximum, level + 1)) : null,
+  };
 }
 
 export function filterTreeLines(lines, query, { graphic = false, collapsed, maxLevel = Infinity } = {}) {
@@ -524,6 +551,27 @@ export function filterTreeLines(lines, query, { graphic = false, collapsed, maxL
     if (line.kind === "close" && line.path === branch) branch = null;
   }
   return { lines: visible, matchCount: hits.size, hits, foldable };
+}
+
+export function previewLines(model, query, { theme, config, ...options }) {
+  const result = filterTreeLines(model.lines, query, options);
+  if (result.lines === model.lines) return { ...result, visibleDepth: model.visibleDepth };
+  if (!result.lines.length) return { ...result, visibleDepth: null };
+
+  const visibleDepth = displayedDepth(result.lines);
+  if (visibleDepth === model.visibleDepth) return { ...result, visibleDepth };
+
+  // Hits are keyed by row identity. Keep hidden matches for next/previous navigation.
+  const lines = result.lines.map(line => {
+    const copy = { ...line };
+    if (result.hits.has(line)) {
+      result.hits.set(copy, result.hits.get(line));
+      result.hits.delete(line);
+    }
+    return copy;
+  });
+  paintLevels(lines, visibleDepth, theme, config);
+  return { ...result, lines, visibleDepth };
 }
 
 export const escapeHtml = (text) => text.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
