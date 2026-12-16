@@ -189,6 +189,19 @@ async function checkUI() {
 }
 // Comparer les pixels des accolades neutres et actives hors des deux traits.
 let neutralMask;
+async function checkPrimaryAction(selector) {
+  const [fill, expected, border] = await js(`
+    const action = getComputedStyle(document.querySelector('${selector}'));
+    const sample = document.createElement('span');
+    sample.style.backgroundColor = 'oklch(from var(--accent) l calc(c * 1.15) h)';
+    document.body.append(sample);
+    const expected = getComputedStyle(sample).backgroundColor;
+    sample.remove();
+    return [action.backgroundColor, expected, action.borderTopColor];
+  `);
+  assert.equal(fill, expected, selector);
+  assert.equal(border, 'rgba(0, 0, 0, 0)', selector);
+}
 async function checkPaletteIcon() {
   const initial = await js("return document.getElementById('palette-hex').value");
   async function apply(colors) {
@@ -217,6 +230,7 @@ async function checkPaletteIcon() {
     return samples;
   }
   const gradient = await apply('#FF0000, #00FF00, #0000FF');
+  await checkPrimaryAction('#export-toggle');
   console.log('Couleurs de la barre',gradient);
   assert.equal(gradient[0][3],0);
   assert.ok(gradient[1][0]>gradient[1][2] && gradient[2][0]<gradient[2][2]);
@@ -520,6 +534,7 @@ try {
   await send('WebDriver:SwitchToWindow',{handle});
   assert.equal(await js("return location.pathname"),'/options.html');
   assert.equal(await js("return getComputedStyle(document.body).getPropertyValue('--accent')"),optionsAccent);
+  await checkPrimaryAction('#toggle');
   assert.deepEqual(await js(`
     return ['.choices','.choices span','#toggle'].map(selector=>document.querySelector(selector).offsetHeight);
   `),[44,38,44]);
