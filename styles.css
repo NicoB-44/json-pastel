@@ -3,6 +3,7 @@
   --page: #111316;
   /* Keep the swatch's hue, but limit the tint even for vivid palettes. */
   --tint-lightness: 22.4%;
+  --title-lightness: 79%;
   --tint-chroma: .020;
   --panel: #191c20;
   --source: #15171b;
@@ -38,6 +39,7 @@
   color-scheme: light;
   --page: #f8f8fa;
   --tint-lightness: 95.25%;
+  --title-lightness: 55%;
   --tint-chroma: .0155;
   --panel: #ffffff;
   --source: #fcfcfe;
@@ -137,7 +139,20 @@ button svg { width: 18px; height: 18px; flex-shrink: 0; }
 .intro h1 { margin-top: 0; color: var(--accent-ui); }
 .eyebrow { font-size: 10px; letter-spacing: 2.1px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 h1 { font-size: clamp(35px, 3.5vw, 49px); font-weight: 600; line-height: 1.14; letter-spacing: -2px; margin: 17px 0 15px; }
-h1 > span { color: var(--muted); }
+h1 > span:last-child { color: var(--muted); }
+@media screen and (forced-colors: none) {
+  @supports (background-clip: text) {
+    .title-gradient {
+      /* Size the gradient to the capitals, independently of the heading's line spacing. */
+      display: inline-block;
+      line-height: 1.2cap;
+      background-color: var(--accent-ui);
+      background-image: var(--title-gradient, none);
+      background-clip: text;
+      color: transparent;
+    }
+  }
+}
 .intro p { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.7; }
 .palette-card { margin-top: 28px; width: 257px; flex-shrink: 0; padding: 0; border: 0; background: transparent; }
 .palette-swatches { display: flex; width: 100%; height: 66px; overflow: hidden; border-radius: 12px; transform: rotate(-3deg); box-shadow: 0 8px 25px #0000000d; }
