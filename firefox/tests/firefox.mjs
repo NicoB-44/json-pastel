@@ -202,6 +202,19 @@ async function checkUI() {
     console.log('OK export',kind,data.length,'octets');
   }
 }
+async function checkPrimaryAction(selector) {
+  const [fill, expected, border] = await js(`
+    const action = getComputedStyle(document.querySelector('${selector}'));
+    const sample = document.createElement('span');
+    sample.style.backgroundColor = 'oklch(from var(--accent) l calc(c * 1.15) h)';
+    document.body.append(sample);
+    const expected = getComputedStyle(sample).backgroundColor;
+    sample.remove();
+    return [action.backgroundColor, expected, action.borderTopColor];
+  `);
+  assert.equal(fill, expected, selector);
+  assert.equal(border, 'rgba(0, 0, 0, 0)', selector);
+}
 // Mesurer les quatre traits et les espaces du logo dans la barre à 16 px.
 async function checkPaletteIcon() {
   const initial = await js("return document.getElementById('palette-hex').value");
@@ -231,6 +244,7 @@ async function checkPaletteIcon() {
     return samples;
   }
   const gradient = await apply('#FF0000, #00FF00, #0000FF');
+  await checkPrimaryAction('#export-toggle');
   console.log('Couleurs de la barre',gradient);
   const darkToolbar = gradient.bars[0][1] === 77;
   assert.deepEqual(gradient.gaps,Array(7).fill(0));
@@ -382,6 +396,7 @@ try {
   console.log('Langue de l’extension',lang);
   const welcome = () => js("return !!document.querySelector('#welcome').offsetHeight");
   assert.equal(await welcome(),true);
+  await checkPrimaryAction('#toggle');
   assert.equal(await js("return document.title"),french()?'Bienvenue dans JSON Pastel !':'Welcome to JSON Pastel!');
   assert.equal(await js("return document.querySelector('#welcome h1').textContent"),await js("return document.title"));
   assert.equal(await js("return document.querySelector('#keep-manual').innerText"),french()?'Garder le mode manuel':'Keep manual mode');
@@ -416,6 +431,7 @@ try {
   await until(async () => await detectionEnabled() === 'false','désactivation');
   assert.ok(await js("const h=document.querySelector('#hint').offsetHeight;return h > 0 && h < 25"));
   assert.equal(await accessGranted(),'true');
+  assert.ok(await js("return document.querySelector('#toggle[aria-checked=false]:enabled:not(.primary)') !== null"));
   await click('#permission');
   await until(async () => await accessGranted() === 'false','retrait de l’accès');
   await click('#permission');

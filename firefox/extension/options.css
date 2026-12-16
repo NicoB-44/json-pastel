@@ -22,15 +22,21 @@ p { margin:8px 0; color:light-dark(#535a6b,#b6bbc6); font-size:14px; text-wrap:p
 .activation { position:relative; margin-top:20px; }
 #toggle {
   padding:9px 18px; min-height:44px; font-size:15px;
-  color:var(--accent-text); background:var(--accent); border-color:var(--accent-ui);
 }
-#toggle:hover { background:var(--accent-hover); }
-#toggle:not([aria-checked=true]) .track { background:color-mix(in srgb,var(--accent-text) 70%,var(--accent)); }
+#toggle[aria-checked=false]:not(.primary) {
+  --idle:light-dark(#e8e7eb,#2b2b31);
+  color:var(--text); background:var(--idle); border-color:light-dark(#d4d1da,#43434c);
+}
+#toggle[aria-checked=false]:not(.primary):enabled:is(:hover,:focus-visible) {
+  background:color-mix(in srgb,var(--accent) 11%,var(--idle)); border-color:var(--accent-ui);
+}
 #toggle[aria-checked=true] {
-  color:var(--green); border-color:color-mix(in srgb,var(--green) 45%,var(--border));
-  background:color-mix(in srgb,var(--green) 6%,var(--panel));
+  color:var(--green); border-color:color-mix(in srgb,var(--green) 45%,var(--panel));
+  background:color-mix(in srgb,var(--green) 10%,var(--panel));
 }
-#toggle[aria-checked=true]:hover { background:color-mix(in srgb,var(--green) 11%,var(--panel)); }
+#toggle[aria-checked=true]:enabled:is(:hover,:focus-visible) {
+  background:color-mix(in srgb,var(--green) 16%,var(--panel)); border-color:var(--green);
+}
 .access {
   margin-top:18px; border-top:1px solid color-mix(in srgb,var(--info) 16%,var(--border));
   padding-top:10px; justify-content:space-between; font-size:14px; font-weight:500;
@@ -91,9 +97,10 @@ body:not(.first-install) .first-only,
 .first-install #detection .note svg { color:inherit; }
 .first-install .activation { margin-top:24px; }
 .first-install #toggle {
-  min-height:46px; padding:10px 16px;
-  box-shadow:0 0 0 5px #1b1924,0 0 0 7px var(--accent),0 0 40px rgb(247 200 216 / .14);
+  min-height:46px; padding:10px 16px; border-color:transparent;
+  box-shadow:0 0 0 5px #1b1924,0 0 0 7px var(--accent),0 0 40px color-mix(in srgb,var(--accent) 14%,transparent);
 }
+.first-install #toggle .track { background:color-mix(in srgb,var(--accent-text) 70%,var(--accent)); }
 .first-install #toggle:focus-visible { outline:3px solid var(--brand-blue); outline-offset:6px; }
 #detection svg.arrow { position:absolute; width:60px; height:100px; right:-63px; bottom:17px; color:var(--accent); stroke-width:2.5; pointer-events:none; }
 .first-install #feedback { margin:18px 0 0; text-align:center; }

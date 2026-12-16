@@ -35,6 +35,7 @@ const themeError = document.getElementById('theme-error');
 const manual = document.getElementById('keep-manual');
 function showWelcome(visible) {
   document.body.classList.toggle('first-install',visible);
+  toggle.classList.toggle('primary',visible);
   themeSettings.inert = visible;
   document.title = message(visible ? 'welcomeTitle' : 'settingsTitle');
   document.getElementById('description').textContent = message(visible ? 'welcomeAccess' : 'autoDescription');

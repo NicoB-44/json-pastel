@@ -60,9 +60,9 @@ Le premier élément coloré utilise la première teinte du nuancier. Trois mode
 
 Les modes Interpolé et Hybride calculent les nuances intermédiaires en mélangeant les couleurs voisines dans l’espace OKLab. Les réglages de profondeur s’appliquent ensuite.
 
-Dans les trois modes, **Profondeur** calcule l’intensité sur l’ensemble du document en excluant les niveaux neutres du début. La saturation passe par défaut de 100 % à 50 % et la luminosité de 100 % à 200 %. La luminosité est adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
+Dans les trois modes, **Profondeur** calcule l’intensité sur toutes les branches visibles, jusqu’au niveau le plus profond actuellement déplié, en excluant les niveaux neutres du début. La saturation passe par défaut de 100 % à 50 % et la luminosité de 100 % à 200 %. La luminosité est adaptée au thème pour éviter l’écrêtage au blanc. Les segments d’indentation conservent les fonds de leurs ancêtres, y compris sur les lignes de fermeture.
 
-Le double curseur **Transparence** règle la part de couleur visible. À 0 %, les fonds deviennent neutres ; les ombres conservent leur intensité et leur flou. À 100 %, les couleurs restent intactes. **Départ** et **Fin** valent 100 % par défaut. La valeur varie linéairement entre le premier niveau coloré et le niveau le plus profond, même si des blocs sont repliés. S’il n’y a qu’un niveau coloré, seule la valeur de départ s’applique. Les ombres sont indépendantes de cette transparence dans l’aperçu et les exports HTML/PNG.
+Le double curseur **Transparence** règle la part de couleur visible. À 0 %, les fonds deviennent neutres ; les ombres conservent leur intensité et leur flou. À 100 %, les couleurs restent intactes. **Départ** et **Fin** valent 100 % par défaut. La valeur varie linéairement entre le premier niveau coloré et le niveau le plus profond encore visible. S’il n’y a qu’un niveau coloré, seule la valeur de départ s’applique. Les ombres sont indépendantes de cette transparence dans l’aperçu et les exports HTML/PNG.
 
 Les coches **Saturation**, **Luminosité** et **Transparence** activent chaque réglage séparément. Décocher utilise **100 % à tous les niveaux** et grise les champs et curseurs correspondants, tout en mémorisant les valeurs Départ/Fin. Recocher retrouve ces valeurs. Les liens conservent les réglages désactivés.
 
@@ -132,6 +132,8 @@ Le bouton d’agrandissement dans l’en-tête du JSON active un mode plein écr
 Le champ de recherche dans l’en-tête de l’aperçu filtre les lignes sur une correspondance littérale, insensible à la casse. Les résultats incluent leurs lignes parentes et les délimiteurs de leurs blocs pour garder le contexte ; la recherche parcourt aussi les éléments repliés sans changer leurs replis. Effacer ou fermer la recherche restaure l’affichage habituel.
 
 Utilisez **− / +** ou saisissez un entier dans **Profondeur**. Le niveau **1** affiche les propriétés ou les éléments de la racine. Chaque niveau suivant déplie une couche d’objets et de tableaux non vides. Les blocs plus profonds apparaissent sous la forme `{ … }` ou `[ … ]`. Les valeurs simples et les blocs vides restent visibles et n’ajoutent aucun cran. Lorsqu’il n’y a rien à déplier, le compteur reste à **1** et les commandes sont désactivées.
+
+Le compteur indique la profondeur réellement dépliée. Si deux branches atteignent le niveau 6, le compteur et l’échelle de couleurs changent seulement au repli de la dernière. La recherche suit les niveaux visibles dans ses résultats.
 
 Par défaut, la profondeur suit le document : les nouveaux niveaux restent ouverts pendant la saisie, même après un JSON incomplet. Choisir une profondeur inférieure conserve cette limite au fil des modifications, même si le document devient temporairement moins profond. Revenir à la profondeur maximale du document réactive le dépliage automatique.
 

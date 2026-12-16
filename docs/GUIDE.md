@@ -54,9 +54,9 @@ The first colored item uses the first palette color. Three modes control how col
 
 Interpolated and Hybrid blend neighboring palette colors in OKLab to produce intermediate shades. Depth settings apply after blending.
 
-In all three modes, **Depth** scales intensity across all branches using the maximum document depth minus the initial neutral levels. The default saturation range is 100% to 50% and the brightness range is 100% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
+In all three modes, **Depth** scales intensity across all visible branches using the deepest expanded level minus the initial neutral levels. The default saturation range is 100% to 50% and the brightness range is 100% to 200%. Brightness is mapped to a theme-appropriate range to avoid clipping to white. Indentation keeps its ancestors’ backgrounds, including on closing lines.
 
-The **Transparency** slider controls how much background color remains visible. At 0% backgrounds become neutral; shadow intensity and blur remain unchanged. At 100% the colors are unchanged. **Start** and **End** both default to 100%. The value varies linearly from the first colored level to the deepest level, regardless of folding. A single colored level uses the start value. Shadows are independent of this transparency in the preview and HTML/PNG exports.
+The **Transparency** slider controls how much background color remains visible. At 0% backgrounds become neutral; shadow intensity and blur remain unchanged. At 100% the colors are unchanged. **Start** and **End** both default to 100%. The value varies linearly from the first colored level to the deepest visible level. A single colored level uses the start value. Shadows are independent of this transparency in the preview and HTML/PNG exports.
 
 The **Saturation**, **Brightness** and **Transparency** checkboxes enable each adjustment independently. Unchecking uses **100% at every level** and disables the corresponding fields and sliders, while preserving the Start/End values. Checking again restores those values. Links preserve disabled settings.
 
@@ -124,6 +124,8 @@ The expand button in the preview header makes the editor fill the page. Use **Op
 Search is a case-insensitive literal match across the complete document, including collapsed branches. The results include their parent lines and delimiters for context. Clearing the search restores the previous view and folds.
 
 Use **− / +** or enter a whole number under **Depth**. Level **1** shows the root properties or items. Each subsequent level expands one layer of nonempty objects and arrays. Deeper containers appear as `{ … }` or `[ … ]`. Simple values and empty containers stay visible without adding a step. When there is nothing to expand, the control stays at **1** and is disabled.
+
+The counter shows the deepest expanded level. If two branches reach level 6, the counter and color scale change only when the last one folds. Search uses the levels visible in its results.
 
 By default, depth follows the document: new levels stay expanded as you type, including after incomplete JSON. Choosing a lower depth keeps that limit across edits, even if the document temporarily becomes shallower. Returning to the document’s maximum depth resumes automatic expansion.
 

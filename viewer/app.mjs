@@ -3,7 +3,7 @@ import { EXAMPLE_JSON } from "./example.mjs";
 import { EXAMPLE_JSON as EXAMPLE_JSON_FR } from "./example.fr.mjs";
 import { createFileLoader } from "./file-input.mjs";
 import { pngBlob } from "./png-export.mjs";
-import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, filterTreeLines, expansionSteps, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
+import { JsonError, parseJson, formatTree, formatCopyTarget, nodeAtPath, previewLines, expansionSteps, exportSnapshot, richHtml, randomPalette, neutralTextBackground } from "./engine.mjs";
 import { freshConfig, normalizeHex, parsePalette, movePaletteColor, validateConfig, encodeConfig } from "./config.mjs";
 import { configurationUrl } from "./config-storage.mjs";
 import { applyInterfacePalette } from "./accent.mjs";
@@ -113,15 +113,13 @@ function updateAvailability(view = null) {
   exportToggle.disabled = !available;
   $("copy-json").disabled = !available;
   menu.querySelectorAll("button").forEach((button) => { button.disabled = !available; });
-  depthSteps = available ? expansionSteps(view, maxLevelInput.valueAsNumber, fullModel.depth)
+  maxLevelInput.value = view?.visibleDepth ?? "";
+  depthSteps = available ? expansionSteps(view, view.visibleDepth, fullModel.depth)
     : { minus: null, plus: null };
   $("depth-minus").disabled = depthSteps.minus === null;
   $("depth-plus").disabled = depthSteps.plus === null;
   maxLevelInput.disabled = depthSteps.minus === null && depthSteps.plus === null;
-  if (!available) {
-    cancelDepthPress();
-    maxLevelInput.value = "";
-  }
+  if (!available) cancelDepthPress();
 }
 
 function setButtonLabel(button, label) {
@@ -229,16 +227,11 @@ function drawPreview({ tree, model, fullModel, sample = false }, { animateFolds 
     searchFolds.clear();
     searchDepth = null;
   }
-  const depth = searching ? searchDepth : maxLevel;
-  if (!sample) {
-    maxLevelInput.max = String(fullModel.depth);
-    maxLevelInput.value = String(Math.min(depth ?? fullModel.depth, fullModel.depth));
-  }
+  if (!sample) maxLevelInput.max = String(fullModel.depth);
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
-  const sourceLines = searching ? fullModel.lines : model.lines;
-  const result = filterTreeLines(sourceLines, query, {
-    graphic, collapsed: searchFolds, maxLevel: (searchDepth ?? Infinity) - 1,
+  const result = previewLines(searching ? fullModel : model, query, {
+    theme, config, graphic, collapsed: searchFolds, maxLevel: (searchDepth ?? Infinity) - 1,
   });
   updateAvailability(sample ? null : result);
   const { lines, matchCount, hits, foldable } = withSearchContrast(result, theme);
@@ -1455,16 +1448,17 @@ function setMaxLevel(value) {
   }
   maxLevelInput.setCustomValidity("");
   maxLevelInput.removeAttribute("aria-invalid");
-  maxLevelInput.value = String(value);
   const nextMaxLevel = value === fullModel.depth ? null : value;
   if (lineSearch.value.trim()) {
-    if (searchDepth === nextMaxLevel && !searchFolds.size) return;
     searchDepth = nextMaxLevel;
     searchFolds.clear();
     renderPreviewLines({ animateFolds: true, globalFold: true });
     return;
   }
-  if (maxLevel === nextMaxLevel && collapsed.size === 0) return;
+  if (maxLevel === nextMaxLevel && collapsed.size === 0) {
+    maxLevelInput.value = model.visibleDepth;
+    return;
+  }
   maxLevel = nextMaxLevel;
   collapsed.clear();
   render({ rebuildFullModel: false, animateFolds: true, globalFold: true });
