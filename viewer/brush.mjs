@@ -36,10 +36,11 @@ function makeStroke(thin) {
   function curve(x, r) {
     const t = (x - 8) / 257;
     const arc = 76 * t * (1 - t);
+    const tilt = 14 * (.5 - t);
     const top = thin ? 113 - 44 * t - arc * .72 : 83 - 72 * t - arc * 1.08;
     const bottom = thin ? 118 - 31 * t - arc * .60 : 105 - 40 * t - arc * .87;
     const tip = Math.max(0, t - .65) ** 2 * (thin ? 68 : 76);
-    return top + (bottom - top) * r + Math.sin(7 * t + 6 * r) * (thin ? .42 : 1.04) + tip;
+    return top + tilt + (bottom - top) * r + Math.sin(7 * t + 6 * r) * (thin ? .42 : 1.04) + tip;
   }
   function fiber(ctx, from, to, r, spread, size, opacity) {
     const steps = Math.max(2, Math.ceil((to - from) / 2.3));
@@ -102,18 +103,19 @@ function fillStroke(ctx, stroke, colors, thin) {
   ctx.globalCompositeOperation = "copy";
   ctx.drawImage(stroke.mask, 0, 0, width, height);
   ctx.globalCompositeOperation = "source-in";
-  const fill = ctx.createLinearGradient(thin ? 47 : 23, 0, thin ? 242 : 254, 0);
+  const fill = ctx.createLinearGradient(thin ? 55 : 23, 0, thin ? 228 : 254, 0);
   colors.forEach((color, i) => {
-    if (thin) fill.addColorStop(i / Math.max(1, colors.length - 1), color);
+    if (!thin) fill.addColorStop(i / Math.max(1, colors.length - 1), color);
     else {
       fill.addColorStop(i / colors.length, color);
       fill.addColorStop((i + 1) / colors.length, color);
     }
   });
   ctx.save();
-  if (!thin) {
-    const slope = Math.tan(12 * Math.PI / 180);
-    ctx.transform(1, 0, -slope, 1, 44 * slope, 0);
+  if (thin) {
+    // Slant the color boundaries around the middle of the lower stroke.
+    const slope = Math.tan(30 * Math.PI / 180);
+    ctx.transform(1, 0, -slope, 1, 87 * slope, 0);
   }
   ctx.fillStyle = fill;
   ctx.fillRect(-60, 0, width + 120, height);
