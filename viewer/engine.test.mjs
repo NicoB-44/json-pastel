@@ -2,6 +2,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { DEFAULT_CONFIG } from "./config.mjs";
+import { brandColors, faviconSvg } from "./brand.mjs";
 import { EXAMPLE_JSON as frenchExample } from "./example.fr.mjs";
 import { parseJson, formatTree, filterTreeLines, hasVisibleFoldOverrides, paletteAt, interpolateColor, hexToHsl, PALETTE, intensityAt, backgroundColor, SYNTAX, richHtml, MAX_DEPTH, MAX_LENGTH } from "./engine.mjs";
 
@@ -535,13 +536,18 @@ test("search respects visible escapes, exact numeric text, literal punctuation a
   assert.deepEqual(crossToken.get(token), [[0, 3]]);
 });
 
-test("dark exports use the four logo colors shared by the site and Firefox", async () => {
+test("the viewer, Firefox and offline HTML share the same logo in both themes", async () => {
   const css = await readFile(new URL("./theme.css", import.meta.url), "utf8");
-  const colors = ["pink", "blue", "mint", "yellow"].map(name =>
-    css.match(new RegExp(`--brand-${name}: light-dark\\([^,]+, (#[a-f0-9]{6})\\)`))[1]);
-  const html = richHtml(formatTree(parseJson("null")), "dark");
-  const logo = html.match(/<footer>.*?<\/svg>/)[0];
-  assert.deepEqual([...logo.matchAll(/fill="(#[a-f0-9]{6})"/g)].map(match => match[1]), colors);
+  const model = formatTree(parseJson("null"));
+  for (const [i, name] of ["pink", "blue", "mint", "yellow"].entries()) {
+    assert.ok(css.includes(`--brand-${name}: light-dark(${brandColors.light[i]}, ${brandColors.dark[i]})`));
+  }
+  for (const theme of ["light", "dark"]) {
+    const html = richHtml(model, theme);
+    assert.ok(html.includes(`href="data:image/svg+xml,${encodeURIComponent(faviconSvg())}"`));
+    const logo = html.match(/<footer>.*?<\/svg>/)[0];
+    assert.deepEqual([...logo.matchAll(/fill="(#[a-f0-9]{6})"/g)].map(match => match[1]), brandColors[theme]);
+  }
 });
 
 test("HTML is standalone, escaped, interactive and includes all backgrounds and syntax colors", () => {
@@ -558,7 +564,7 @@ test("HTML is standalone, escaped, interactive and includes all backgrounds and 
   assert.ok(html.includes("{ … }"));
   assert.ok(html.includes("button.addEventListener('click'"));
   assert.ok(html.indexOf("<footer>") > html.indexOf("</pre>"));
-  for (const [theme, ink, pink] of [["dark", "#f1f0f4", "#ff8fb5"], ["light", "#242731", "#e68ba9"]]) {
+  for (const [theme, ink, pink] of [["dark", "#f1f0f4", "#ff8fb5"], ["light", "#242731", "#db5183"]]) {
     const page = richHtml(model, theme);
     const link = page.match(/<footer>(<a .*?<\/a>)/)[1];
     assert.ok(link.includes('href="https://jsonpastel.net/" target="_blank" rel="noopener noreferrer"'));

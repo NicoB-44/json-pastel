@@ -13,10 +13,10 @@
   --border: light-dark(#e5e7ee, #2a2d34);
   --hover: light-dark(#eff1f6, #24282f);
   --pressed: color-mix(in srgb, var(--hover), var(--text) 6%);
-  --brand-pink: light-dark(#f7c8d8, #ff8fb5);
-  --brand-blue: light-dark(#cfe6ff, #83c1ff);
-  --brand-mint: light-dark(#d7f7f0, #6fe3cb);
-  --brand-yellow: light-dark(#fff1c9, #ffda77);
+  --brand-pink: light-dark(#db5183, #ff8fb5);
+  --brand-blue: light-dark(#458bda, #83c1ff);
+  --brand-mint: light-dark(#219a84, #6fe3cb);
+  --brand-yellow: light-dark(#bf8007, #ffda77);
   --accent: #f7c8d8;
   --accent-text: #232026;
   --accent-ink-light: #8a616f;

@@ -329,10 +329,10 @@ test("PNG preserves attribution and paints independent shadows even with fully t
     assert.equal(brand.text + pastel.text + dot.text, "json pastel.");
     assert.notEqual(brand.font, pastel.font);
     assert.equal(brand.color, "#242731");
-    assert.equal(dot.color, "#e68ba9");
+    assert.equal(dot.color, "#db5183");
     const logo = calls.filter(call => call.type === "roundRect").map(call => call.args);
     assert.deepEqual(logo.map(([x, y, width, height]) => [x - 32, width, height]), [[0, 12, 3], [4, 14, 3], [7, 8, 3], [0, 8, 3]]);
-    assert.deepEqual(calls.filter(call => call.type === "fill").map(call => call.color), ["#e68ba9", "#8abcea", "#78cdbd", "#efc264"]);
+    assert.deepEqual(calls.filter(call => call.type === "fill").map(call => call.color), ["#db5183", "#458bda", "#219a84", "#bf8007"]);
     assert.equal(summary.text, `${model.lines.length} lines · ${model.depth} levels`);
     assert.equal(brand.y, summary.y);
     assert.ok(brand.y > 32 + model.lines.length * model.lineHeight);

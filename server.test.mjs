@@ -86,7 +86,7 @@ test("the preview server serves only public assets and survives malformed reques
       assert.match((await request(path)).body, /<html lang="fr"/);
     }
     for (const [path, type] of [["/sitemap.xml", "application/xml"], ["/robots.txt", "text/plain"],
-      ["/social.png", "image/png"], ["/social.fr.png", "image/png"]]) {
+      ["/favicon.svg", "image/svg+xml"], ["/social.png", "image/png"], ["/social.fr.png", "image/png"]]) {
       const { headers, status } = await request(path, "HEAD");
       assert.equal(status, 200);
       assert.ok(headers["content-type"].startsWith(type));

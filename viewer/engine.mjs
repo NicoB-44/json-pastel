@@ -1,5 +1,6 @@
 import { t, language } from "./language.mjs";
 import { DEFAULT_CONFIG } from "./config.mjs";
+import { brandColors, faviconSvg } from "./brand.mjs";
 import { srgbToOklab, oklabToLinearRgb, linearToSrgb } from "./oklab.mjs";
 import { blockGradient, buildSurfaces, surfaceMarkup, surfaceLayerStyle } from "./surfaces.mjs";
 
@@ -541,16 +542,17 @@ export function exportSnapshot(kind, { tree, fullModel, graphic, theme, config }
 
 // Count formatted JSON lines, independently of grid rows or interactive folds.
 export function exportFooter(model, theme) {
+  const colors = brandColors[theme === "dark" ? "dark" : "light"];
   const count = model.lines.length;
   const lines = `${count.toLocaleString(language)} ${t(count === 1 ? "line" : "lines")}`;
   const levels = `${model.depth} ${t(model.depth === 1 ? "level" : "levels")}`;
   return {
     // Indented lines in an 18px square, shared by SVG and the 2× canvas.
     logo: [
-      { x: 0, y: 1, width: 12, color: theme === "dark" ? "#ff8fb5" : "#e68ba9" },
-      { x: 4, y: 5.5, width: 14, color: theme === "dark" ? "#83c1ff" : "#8abcea" },
-      { x: 7, y: 10, width: 8, color: theme === "dark" ? "#6fe3cb" : "#78cdbd" },
-      { x: 0, y: 14.5, width: 8, color: theme === "dark" ? "#ffda77" : "#efc264" },
+      { x: 0, y: 1, width: 12, color: colors[0] },
+      { x: 4, y: 5.5, width: 14, color: colors[1] },
+      { x: 7, y: 10, width: 8, color: colors[2] },
+      { x: 0, y: 14.5, width: 8, color: colors[3] },
     ],
     url: "https://jsonpastel.net/",
     summary: `${lines} · ${levels}`,
@@ -566,6 +568,7 @@ export function standaloneHtml(model, theme, { styles, content, script }) {
   return `<!doctype html>
 <html lang="${language}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="${theme}"><title>JSON pastel — Export</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(faviconSvg())}">
 <style>
 body { margin:0; padding:32px 32px 0; min-width:min-content; background:${surfaceColor(theme)}; }
 footer { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding-block:22px; white-space:nowrap; color:${footer.muted}; font:11px/20px "Segoe UI",sans-serif; }
