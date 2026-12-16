@@ -32,6 +32,6 @@ strong{font-size:21px;line-height:1.2;font-variant-numeric:tabular-nums;color:va
 .stats span:first-child strong{color:var(--accent-ink)}
 nav{justify-content:space-between;margin-top:12px}
 a{font-size:13px;font-weight:500;color:var(--muted);text-decoration:none}
-a:hover{color:var(--text);text-decoration:underline}
+a:hover{color:var(--text)}
 a span{margin-left:2px}
 @media(forced-colors:active){#auto{appearance:auto;position:static;width:auto;height:auto;opacity:1}#auto:before{display:none}}
