@@ -403,10 +403,28 @@
               <div class="preview-actions">
                 <div class="depth-control" role="group" aria-label="Niveau maximal de dépliage">
                   <label for="max-level" title="Niveau maximal de dépliage">
-                    <svg id="depth-icon" data-level="1" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path data-level="1" d="M1.5 1.5v13M1.5 3.5H5M1.5 8h5M1.5 12.5H5"/>
-                      <path data-level="2" d="M10.5 5h-4v6h4"/>
-                      <path data-level="3" d="M14.5 3.5h-4v3h4M14.5 9.5h-4v3h4"/>
+                    <svg id="depth-icon" data-level="1" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+                      <g data-level="1">
+                        <rect x="1" y="0" width="1" height="15"/>
+                        <rect x="2" y="1" width="4" height="1"/>
+                        <rect x="2" y="7" width="5" height="1"/>
+                        <rect x="2" y="13" width="4" height="1"/>
+                      </g>
+                      <g data-level="2">
+                        <rect x="7" y="3" width="1" height="9"/>
+                        <rect x="8" y="3" width="3" height="1"/>
+                        <rect x="8" y="11" width="3" height="1"/>
+                      </g>
+                      <g data-level="3">
+                        <rect x="11" y="3" width="1" height="1"/>
+                        <rect x="12" y="1" width="1" height="5"/>
+                        <rect x="13" y="1" width="2" height="1"/>
+                        <rect x="13" y="5" width="2" height="1"/>
+                        <rect x="11" y="11" width="1" height="1"/>
+                        <rect x="12" y="9" width="1" height="5"/>
+                        <rect x="13" y="9" width="2" height="1"/>
+                        <rect x="13" y="13" width="2" height="1"/>
+                      </g>
                     </svg>
                     <span class="sr-only">Profondeur</span>
                   </label>
