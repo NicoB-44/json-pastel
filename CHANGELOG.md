@@ -4,6 +4,7 @@
 
 ### Source et navigation
 
+- Sur ordinateur, l’éditeur s’ajuste à l’espace entre l’en-tête et le pied de page. La page défile uniquement si la fenêtre est trop basse pour afficher l’éditeur à sa hauteur minimale.
 - Les lignes du JSON sont numérotées. En cas d’erreur, survolez le triangle pour repérer le caractère concerné ou cliquez dessus pour placer le curseur à cet endroit.
 - Le bouton de mise en forme indente le JSON ou le compacte s’il est déjà indenté. Un appui long force le compactage. Le formatage conserve les clés en double, leur ordre et l’écriture des nombres.
 - Le bouton **A-Z** trie les clés de chaque objet par ordre croissant, puis décroissant. Un troisième clic rétablit l’ordre d’origine. La source et l’ordre des éléments des tableaux restent intacts.
